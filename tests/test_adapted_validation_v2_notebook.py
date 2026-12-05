@@ -153,3 +153,17 @@ def test_notebook_checks_every_validation_id_is_present():
     assert "_wanted - _present" in source
     assert "assert not _missing" in source
     assert ">= 2500" not in source, "counting files does not prove the fixed IDs exist"
+
+
+def test_rebuild_is_byte_identical():
+    """A rebuild must not change the artifact, or every rebuild looks like a diff
+    and the embedded digest records a build time instead of a content identity."""
+    import shutil
+    import tempfile
+    from pathlib import Path as _Path
+
+    committed = (ROOT / "deliverables" / "kaggle_adapted_validation_v2.ipynb").read_bytes()
+    first = BUILDER.bundle()
+    second = BUILDER.bundle()
+    assert first == second
+    assert hashlib.sha256(first).hexdigest() in committed.decode("utf-8", "ignore")
