@@ -7,7 +7,7 @@
     {
       "gate": "release-hygiene",
       "status": "pass",
-      "tracked_files": 529,
+      "tracked_files": 530,
       "findings": []
     },
     {
@@ -30,11 +30,12 @@
     {
       "gate": "tables-fresh",
       "status": "pass",
+      "mode": "v1-returned",
       "drifted": []
     },
     {
       "gate": "pytest",
-      "argv": "/home/user/Major-Project/.venv/bin/python -m pytest -q --ignore=tests/test_adapted_classifier_evaluation.py --ignore=tests/test_adversarial_operators.py --ignore=tests/test_audited_pipeline.py --ignore=tests/test_bounded_capacity_sweep.py --ignore=tests/test_classifier_impact_notebook.py --ignore=tests/test_classifier_impact_return_review.py --ignore=tests/test_classifier_return_review.py --ignore=tests/test_comparison_results_audit.py --ignore=tests/test_diagnostic_constrained_embedding.py --ignore=tests/test_diagnostic_correction_controls.py --ignore=tests/test_diagnostic_embedding_notebook.py --ignore=tests/test_diagnostic_embedding_pilot.py --ignore=tests/test_diagnostic_embedding_return_review.py --ignore=tests/test_isic_classifier_training.py --ignore=tests/test_matched_editguard_return_review.py --ignore=tests/test_matched_editguard_validation.py --ignore=tests/test_models.py --ignore=tests/test_objective_diagnostics.py --ignore=tests/test_persistence.py --ignore=tests/test_prediction_diagnostics.py --ignore=tests/test_rgb_auth_v2.py --ignore=tests/test_study.py",
+      "argv": "/home/user/Major-Project/.venv/bin/python -m pytest -q --ignore=tests/test_adapted_classifier_evaluation.py --ignore=tests/test_adversarial_operators.py --ignore=tests/test_audited_pipeline.py --ignore=tests/test_bounded_capacity_sweep.py --ignore=tests/test_classifier_impact_notebook.py --ignore=tests/test_classifier_impact_return_review.py --ignore=tests/test_classifier_return_review.py --ignore=tests/test_comparison_results_audit.py --ignore=tests/test_conference_gates.py --ignore=tests/test_diagnostic_constrained_embedding.py --ignore=tests/test_diagnostic_correction_controls.py --ignore=tests/test_diagnostic_embedding_notebook.py --ignore=tests/test_diagnostic_embedding_pilot.py --ignore=tests/test_diagnostic_embedding_return_review.py --ignore=tests/test_isic_classifier_training.py --ignore=tests/test_matched_editguard_return_review.py --ignore=tests/test_matched_editguard_validation.py --ignore=tests/test_models.py --ignore=tests/test_objective_diagnostics.py --ignore=tests/test_persistence.py --ignore=tests/test_prediction_diagnostics.py --ignore=tests/test_rgb_auth_v2.py --ignore=tests/test_study.py",
       "returncode": 0,
       "status": "pass",
       "stdout_tail": [
@@ -86,6 +87,11 @@
           "module": "test_comparison_results_audit.py",
           "reason": "FileNotFoundError",
           "detail": "returned-artifact evidence absent"
+        },
+        {
+          "module": "test_conference_gates.py",
+          "reason": "ModuleNotFoundError",
+          "detail": "needs torch (lazy import)"
         },
         {
           "module": "test_diagnostic_constrained_embedding.py",
@@ -158,7 +164,7 @@
           "detail": "No module named 'torch'"
         }
       ],
-      "skipped_count": 22
+      "skipped_count": 23
     }
   ]
 }

@@ -93,20 +93,53 @@ def gate_parity() -> dict:
 
 
 def gate_tables_fresh() -> dict:
-    """Regenerate into a temp dir and compare with the committed CSVs."""
+    """Check the committed CSVs agree with a regeneration, in the right mode.
+
+    Two modes exist. Before Gate B the committed table is derived from the returned
+    v1 records; after it, from an executed v2 run. If this gate always regenerated
+    in default mode it would start failing the instant Gate B was ingested — that
+    is, it would break exactly at the moment of success. So: if the committed table
+    already claims measured v2 outcomes for full16/full32, require a v2 run
+    directory to compare against and say so plainly if it is absent.
+    """
     import tempfile
 
-    before = {name: (ROOT / "deliverables" / name).read_text(encoding="utf-8")
-              for name in ("track_a_serialized_costs.csv", "track_a_returned_validation_summary.csv")}
+    names = ("track_a_serialized_costs.csv", "track_a_returned_validation_summary.csv")
+    missing = [name for name in names if not (ROOT / "deliverables" / name).is_file()]
+    if missing:
+        return {"gate": "tables-fresh", "status": "fail", "missing_artifacts": missing,
+                "error": "committed table artifacts are absent; a stale table cannot be reported as current"}
+    before = {name: (ROOT / "deliverables" / name).read_text(encoding="utf-8") for name in names}
+
+    with (ROOT / "deliverables/track_a_serialized_costs.csv").open(newline="", encoding="utf-8") as handle:
+        committed = {row["method_or_configuration"]: row for row in csv.DictReader(handle)}
+    promoted = {name for name in ("full16", "full32")
+                if "measured" in committed.get(name, {}).get("evidence_type", "").lower()}
+
+    argv = [PY, "scripts/build_track_a_conference_tables.py", "--out-dir", None]
+    run_dir = gate_tables_fresh.run_dir
+    if promoted:
+        if run_dir is None:
+            return {"gate": "tables-fresh", "status": "fail",
+                    "drifted": [],
+                    "error": ("the committed table already reports measured v2 outcomes for "
+                              f"{sorted(promoted)}, so it can only be verified against the "
+                              "executed run directory; pass --v2-run DIR")}
+        argv += ["--v2-run", str(run_dir)]
+
     with tempfile.TemporaryDirectory() as directory:
-        process = subprocess.run(
-            [PY, "scripts/build_track_a_conference_tables.py", "--out-dir", directory],
-            cwd=ROOT, capture_output=True, text=True)
+        argv[3] = directory
+        process = subprocess.run(argv, cwd=ROOT, capture_output=True, text=True)
         if process.returncode:
             return {"gate": "tables-fresh", "status": "fail", "stderr": process.stderr[-600:]}
-        after = {name: (Path(directory) / name).read_text(encoding="utf-8") for name in before}
-    drifted = [name for name in before if before[name] != after[name]]
-    return {"gate": "tables-fresh", "status": "pass" if not drifted else "fail", "drifted": drifted}
+        after = {name: (Path(directory) / name).read_text(encoding="utf-8") for name in names}
+    drifted = [name for name in names if before[name] != after[name]]
+    return {"gate": "tables-fresh", "status": "pass" if not drifted else "fail",
+            "mode": "v2-run" if run_dir else "v1-returned",
+            "drifted": drifted}
+
+
+gate_tables_fresh.run_dir = None  # set by main() from --v2-run
 
 
 # Modules whose tests read evidence directories returned by the owner. Those
@@ -218,13 +251,40 @@ def failing_modules(output: str) -> list[str]:
     return sorted(modules)
 
 
+# The five configurations the v2 runner actually executes. bounded64/128/320 are
+# never run by any script in this repository, so they are permanently calculations
+# and must not be treated as missing evidence.
+GATE_B_CONFIGURATIONS = ("full4", "full8", "full16", "full32", "bounded289")
+
+
 def gate_gate_b() -> dict:
+    """Fail unless all five runnable configurations carry measured outcomes.
+
+    Keyed on ``evidence_type``: that is the column stating what a row claims.
+    ``returned_validation_configuration_present`` only records whether a *returned
+    v1* record covered the configuration, which stays true for rows whose v2
+    behaviour has never been measured — checking it would pass on weaker evidence.
+
+    The non-289 bounded budgets (bounded64/128/320) are excluded by design: no
+    runner executes them, so they are labelled wire-format calculations forever and
+    demanding otherwise would make this gate impossible to satisfy.
+    """
     with (ROOT / "deliverables/track_a_serialized_costs.csv").open(newline="", encoding="utf-8") as handle:
         rows = list(csv.DictReader(handle))
-    pending = [row["method_or_configuration"] for row in rows
-               if row["returned_validation_configuration_present"] == "false"]
+    by_name = {row["method_or_configuration"]: row for row in rows}
+    measured, pending = [], []
+    for name in GATE_B_CONFIGURATIONS:
+        row = by_name.get(name)
+        if row is None:
+            pending.append(f"{name} (row missing)")
+        elif "measured" in row["evidence_type"].lower():
+            measured.append(name)
+        else:
+            pending.append(name)
     return {"gate": "gate-b-executed", "status": "pass" if not pending else "fail",
-            "unmeasured_configurations": pending}
+            "measured_configurations": measured,
+            "unmeasured_configurations": pending,
+            "not_run_by_design": [n for n in by_name if n not in GATE_B_CONFIGURATIONS]}
 
 
 def main() -> int:
@@ -233,7 +293,12 @@ def main() -> int:
                         help="also require that the Gate B validation run has executed")
     parser.add_argument("--json-out", type=Path, default=None)
     parser.add_argument("--skip-tests", action="store_true")
+    parser.add_argument("--v2-run", type=Path, default=None,
+                        help="executed adapted-validation-v2 run directory; enables the "
+                             "tables-fresh gate to verify a promoted table")
     args = parser.parse_args()
+
+    gate_tables_fresh.run_dir = args.v2_run
 
     gates = [gate_hygiene(), gate_paper(), gate_parity(), gate_tables_fresh()]
     if not args.skip_tests:
