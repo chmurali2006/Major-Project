@@ -1,0 +1,13 @@
+numpy>=1.26,<2
+scipy>=1.14
+opencv-python-headless>=4.10,<4.12
+Pillow>=11
+# Optional heavy dependency: install requirements-test.txt or
+# requirements-training.txt for the Torch-backed ML test/training workflows.
+# Keeping Torch out of this minimal runtime avoids an unnecessary large install.
+
+# Retained historical transform tests / classical tooling
+PyWavelets>=1.5
+
+# Non-embedding public-key integrity baselines
+cryptography>=43
