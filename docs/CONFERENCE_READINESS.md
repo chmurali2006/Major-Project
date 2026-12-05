@@ -16,7 +16,7 @@ Legend: **DONE** · **READY** (code/artifact exists, one action away) · **BLOCK
 | 6 | Exact wire-format accounting checked against the implementation | **DONE** | `paper/tables/bytes.tex` generated; unit test asserts every size |
 | 7 | Compiled locator with a falsifiable parity contract | **DONE** | 0/18 signing, 0/180 verdict, 0/180 map mismatches; 5.3× at the radius boundary |
 | 8 | Capacity phase transition measured across the full budget | **DONE** (synthetic) | `t ∈ {8,64,289}` × `k ∈ {0…350}`; `deliverables/track_a_capacity_latency_figure.svg` |
-| 9 | Guarded, one-command validation runner + Kaggle notebook | **DONE** | cohort digest pin, no-overwrite, attestations, key fingerprint, `test_accessed=false` |
+| 9 | Guarded, one-command validation runner + Kaggle notebook | **DONE** | cohort digest pin, no-overwrite, attestations, key fingerprint, `test_accessed=false`; the notebook's full chain has been executed on a 6-image scaled cohort (300 rows, 0 violations, packaged and ingested) |
 | 10 | Manuscript in venue-agnostic LaTeX with generated tables | **DONE** | `paper/` (8 modules), `check_paper_sources.py` passes incl. number agreement |
 | 11 | Vector figures, no rasterised photography | **DONE** | `paper/figures/capacity_latency.pdf` from SVG; photographic figures untracked |
 | 12 | Artifact-evaluation path a reviewer can follow | **DONE** | `docs/ARTIFACT_EVALUATION.md` |

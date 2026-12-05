@@ -114,7 +114,19 @@ and a line beginning `PUBLIC KEY FINGERPRINT (record out of band):`.
 3. one line confirming the run finished with `invariant_violations: 0`,
 4. whether `locator_backend` was `numba` or `python`.
 
-Then I run `--v2-run`, and the attesting gates go green.
+Then I run:
+
+```sh
+python scripts/build_track_a_conference_tables.py --v2-run <run-dir>
+python scripts/build_paper_tables.py
+python scripts/check_paper_sources.py                 # prose numbers must be re-synced
+python scripts/run_conference_gates.py --v2-run <run-dir> --strict
+```
+
+The `--v2-run` argument matters: once the committed table reports measured v2
+outcomes, the `tables-fresh` gate can only verify it against the run directory that
+produced it. Without the flag the gate fails with an explicit message rather than
+silently comparing against v1.
 
 ---
 
