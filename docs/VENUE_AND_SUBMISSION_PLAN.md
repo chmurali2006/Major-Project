@@ -49,6 +49,7 @@ which is why the limitation section says it plainly rather than hiding it.
 |---|---|---|---|---|
 | **IEEE/CVF workshop track** (e.g. a CVPR/ICCV/ECCV workshop on medical imaging or media forensics) | Strong: workshops reward a precise, well-bounded systems result and fast review | 4–8 pp | one clear question, honest limits, reproducible artifact | **1 pixel run + polish away** |
 | **ISBI / EMBS regional track** (not the retired ISBI 2027 draft — a fresh cycle) | Strong for medical-imaging framing | 4 pp | validation-stage medical relevance, ethics/licence statement | **1 pixel run away** |
+| **IEEE/CVF workshop** alternate framing: localisation-contract comparison | Strong: PFF-WM reports 83.2\% IoU on ISIC 2019, which is exactly our coverage bar | 4–8 pp | a mask-definition-matched comparison | reachable *if* the comparator's licence permits; otherwise cited, not compared |
 | **ACM IH&MMSec / media-forensics workshop** | Strong: the detached-vs-embedded contract framing is exactly their audience | 6–10 pp | matched comparator, threat model | needs at least one proactive comparator *or* a clear statement that the comparison is out of scope |
 | **Journal short communication** (e.g. *Electronics*, *J. Imaging*, MDPI/IEEE Access) | Good: rewards artifacts and negative results, no page pressure | 6–12 pp | licence compliance, data-availability statement | **pixel run + one comparator** |
 
@@ -98,15 +99,16 @@ paper cites only what is measured, and the journal extension cites the rest.
 - [ ] `python scripts/check_paper_sources.py` passes
 - [ ] Page count in target band for the chosen class (`paper/build.sh`)
 - [ ] Every figure is vector; no raster photograph of a lesion anywhere
-- [ ] Reference list verified author-by-author (three entries still say
-      "details require verification" — fix before submission)
-- [ ] AI-use statement prepared if the venue requires one (this work used an
-      agent for repository engineering; state that plainly)
+- [x] Reference list verified author-by-author (13 entries, full author lists + DOIs;
+      the checker now fails if a placeholder returns)
+- [x] AI-use statement prepared (`docs/AI_USE_DISCLOSURE.md`); paste the short form
+      into the submission system if the venue asks
 
 ### Compliance
 - [ ] ISIC CC BY-NC 4.0 attribution present in the paper's data statement
 - [ ] No EditGuard/OmniGuard checkpoint, code or derived figure redistributed
-- [ ] Double-blind: no repository URL, institution, or account in the numbered modules
+- [x] Double-blind: `check_anonymity()` enforces no repository URL, institution,
+      e-mail or acknowledgement block in the numbered modules
 - [ ] `deliverables/GATE_REPORT.json` committed at the tag
 
 ### Release

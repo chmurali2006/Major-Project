@@ -15,18 +15,26 @@ messages~\cite{sander2025wam} learns region-wise localisation directly. These ar
 the correct comparators for a \emph{watermarking} paper.
 
 \paragraph{Medical-image derivatives.}
-Proactive fragile watermarking for medical deepfake detection, with saliency-guided
-embedding~\cite{khaldi2026pffwm}, and pathology-aware adaptive watermarking for
-text-driven synthesis~\cite{medsign2025}, both target diagnostic-region
-preservation. A DWT--SVD ROI/RONI protection line also exists in the medical
+Proactive Forensic Fragile Watermarking (PFF-WM)~\cite{khaldi2026pffwm} combines a
+fragile wavelet-domain watermark with an attention-guided semi-robust DCT watermark,
+an autoencoder detector and a clinical-impact explainability layer; on ISIC 2019
+among other corpora it reports 97.6\,\% detection accuracy and 83.2\,\% tamper
+localisation IoU. MedSign~\cite{medsign2025} adapts watermark strength using
+pathology-localisation maps from cross-attention in a text-conditioned diffusion
+decoder. A reversible ROI/RONI protection line also exists in the medical
 literature. We cite these as prior art and do not compare scores with them: their
-contracts (embed, then extract) differ from ours (never touch the pixels).
+contract (embed into the pixels, then extract) differs from ours (never touch the
+pixels), and the 83.2\,\% bar is not transferable to a tile-granular map without
+matching mask definitions and target sizes. Section~\ref{sec:limitations} records
+why no matched comparison with these methods is claimed here.
 
 \paragraph{Non-embedding integrity evidence.}
 DICOM PS3.15 Annex C defines digital-signature profiles for pixel data~\cite{dicomPS315};
-signed manifests and detached sidecars are the non-embedding alternative. Non-embedding
-medical authentication using MSB-driven reference mapping has also been
-published~\cite{electronics2026nonembed}. Our comparison is therefore
+signed manifests and detached sidecars are the non-embedding alternative. Ouda
+proposes non-embedding medical authentication in which each ROI block hash bit is
+mapped to a non-ROI pixel whose most significant bit matches, with only encrypted
+coordinates stored externally~\cite{electronics2026nonembed}---distortion-free at the
+cost of a coordinate database and a reliance on NROI stability. Our comparison is therefore
 \emph{within} the non-embedding family: complete digests versus a bounded syndrome,
 i.e.\ a storage/coverage trade-off inside one trust model, not a battle between
 paradigms.

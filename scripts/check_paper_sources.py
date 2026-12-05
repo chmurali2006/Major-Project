@@ -180,6 +180,57 @@ def check_numbers() -> list[str]:
     return problems
 
 
+ANONYMITY_PATTERNS = [
+    (r"github\.com", "repository URL"),
+    (r"https?://(?!dicom\.nema\.org|doi\.org)", "outbound URL"),
+    (r"@[a-z0-9.-]+\.[a-z]{2,}", "e-mail or @handle"),
+    (r"\\section\*?\{Acknowledge?ments?\}", "acknowledgement section"),
+    (r"\\section\*?\{Funding\}", "funding section"),
+    (r"\b(University|Institute|College|Laborator(?:y|ies)|Department of)\b", "institution name"),
+]
+
+
+def check_anonymity() -> list[str]:
+    """The numbered modules must carry no identity: they go out double-blind."""
+    problems = []
+    sources = sorted(PAPER.glob("[0-9][0-9]_*.tex")) + [PAPER / "supplement.tex"]
+    for path in sources:
+        if not path.exists():
+            continue
+        text = strip_comments(read(path))
+        for pattern, label in ANONYMITY_PATTERNS:
+            for match in re.finditer(pattern, text):
+                context = text[max(0, match.start() - 40):match.end() + 40].replace("\n", " ")
+                problems.append(f"{path.name}: {label}: ...{context.strip()}...")
+    return problems
+
+
+def check_bibliography_verified() -> list[str]:
+    """No submission may carry a placeholder reference. Each entry needs real fields."""
+    problems = []
+    bib = read(PAPER / "references.bib")
+    entries = re.findall(r"@(\w+)\{([^,]+),(.*?)\n\}", bib, re.S)
+    if len(entries) < 12:
+        problems.append(f"only {len(entries)} bibliography entries; expected >= 12")
+    for kind, key, body in entries:
+        lowered = body.lower()
+        for placeholder in ("require verification", "requires verification", "author list requires",
+                            "authors}}" , "{{authors}}"):
+            if placeholder in lowered:
+                problems.append(f"{key}: placeholder text '{placeholder}' left in the bibliography")
+        if kind in ("inproceedings", "article", "book"):
+            for field in ("author", "title", "year"):
+                if f"\n  {field}" not in body and f"\n    {field}" not in body:
+                    problems.append(f"{key}: missing required field '{field}'")
+            if "others" in body.lower().replace("the others", ""):
+                problems.append(f"{key}: 'and others' is not an author list; verify the full list")
+        if kind == "inproceedings" and "booktitle" not in lowered:
+            problems.append(f"{key}: inproceedings without booktitle")
+        if kind == "article" and "journal" not in lowered:
+            problems.append(f"{key}: article without journal")
+    return problems
+
+
 def check_epistemic_statements() -> list[str]:
     problems = []
     limitations = read(PAPER / "05_limitations.tex").lower()
@@ -207,6 +258,8 @@ def main() -> int:
     }
     reference_problems, _ = check_references()
     checks["references"] = reference_problems
+    checks["bibliography"] = check_bibliography_verified()
+    checks["anonymity"] = check_anonymity()
     failures = {name: items for name, items in checks.items() if items}
     print(json.dumps({"schema": "paper-source-check-v1",
                       "modules_checked": len(MODULES),
