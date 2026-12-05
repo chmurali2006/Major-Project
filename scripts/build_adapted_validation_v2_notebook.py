@@ -29,12 +29,22 @@ FILES = [
 ]
 
 
+# A fixed timestamp and permission word make the bundle byte-reproducible. Without
+# them every rebuild changes the embedded SHA-256, so the notebook shows a spurious
+# diff and the digest records a build time rather than a content identity.
+FIXED_DATE = (1980, 1, 1, 0, 0, 0)
+
+
 def bundle() -> bytes:
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
-        for name in FILES:
-            archive.writestr(name, (ROOT / name).read_bytes())
-        archive.writestr("cohort.json", (ROOT / COHORT).read_bytes())
+        members = [(name, (ROOT / name).read_bytes()) for name in FILES]
+        members.append(("cohort.json", (ROOT / COHORT).read_bytes()))
+        for name, payload in members:
+            info = zipfile.ZipInfo(name, date_time=FIXED_DATE)
+            info.compress_type = zipfile.ZIP_DEFLATED
+            info.external_attr = 0o644 << 16
+            archive.writestr(info, payload)
     return buffer.getvalue()
 
 
