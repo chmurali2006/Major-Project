@@ -1,7 +1,14 @@
-"""Render a paper-ready SVG from the returned Track A receipt-audit summary.
+"""Render paper-ready Track A figures from numeric summaries only.
 
-This is a visualization of existing returned-validation records, not a new
-experiment or an independent pixel/operator replay.
+Two sources are supported and both are numbers-only, so this renderer can never
+embed a medical pixel:
+
+* ``--source v1`` (default) reads the returned/receipt-audited v1 analysis and
+  draws the storage / latency / coverage trade-off.
+* ``--source v2`` reads the executed adapted-validation-v2 outputs and draws the
+  capacity phase transition plus measured Python-vs-native verification latency.
+
+A figure here is a visualization of records, not a new experiment.
 """
 from __future__ import annotations
 
@@ -32,6 +39,120 @@ def line(x1, y1, x2, y2, *, stroke="#aab4bf", width=1, dash=None):
     extra = f' stroke-dasharray="{dash}"' if dash else ""
     return (f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" '
             f'stroke="{stroke}" stroke-width="{width}"{extra}/>')
+
+
+def phase_transition():
+    """Capacity phase transition from the synthetic benchmark, plus native-latency panel.
+
+    Reads ``bounded-acceleration-benchmark-v2.json``. Every point is measured, but on
+    seeded synthetic RGB, not on medical pixels; the panel footnote states this.
+    """
+    source = ROOT / "deliverables/verification-evidence/bounded-acceleration-benchmark-v2.json"
+    payload = json.loads(source.read_text(encoding="utf-8"))
+    if payload.get("schema") != "bounded-acceleration-benchmark-v2":
+        raise ValueError("unexpected acceleration-benchmark schema")
+    if payload["parity"]["signing_mismatches"] or payload["parity"]["verdict_mismatches"] or payload["parity"]["map_mismatches"]:
+        raise ValueError("refusing to plot a benchmark with non-zero parity mismatches")
+    rows = payload["rows"]
+    summary = {(row["t"], row["count"]): row for row in payload["summary"]}
+    counts = payload["grid"]["edit_counts"]
+    parts = [
+        '<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="600" viewBox="0 0 1120 600">',
+        '<rect width="1120" height="600" fill="#ffffff"/>',
+        text(560, 34, "Capacity phase transition and measured verification latency", size=21, weight="bold"),
+        text(560, 58, "Synthetic 512x512 RGB; identical packets and 0-bit verdict parity between backends", size=13, fill="#52616f"),
+    ]
+
+    # Panel A: fraction of records returning a fine map as the edit count grows.
+    left, right, top, bottom = 95.0, 520.0, 112.0, 400.0
+    x_min, x_max = -10.0, 380.0
+    parts.append(text(307, 91, "A  Fine-map availability vs. changed tiles", size=16, weight="bold"))
+
+    def xp(count):
+        return left + (count - x_min) / (x_max - x_min) * (right - left)
+
+    def yp(fraction):
+        return bottom - fraction * (bottom - top)
+
+    for pct in (0, 25, 50, 75, 100):
+        y = yp(pct / 100)
+        parts.extend([line(left, y, right, y, stroke="#e3e8ed"),
+                      text(left - 12, y + 4, str(pct), size=12, anchor="end")])
+    parts.extend([line(left, top, left, bottom, stroke="#596775", width=1.4),
+                  line(left, bottom, right, bottom, stroke="#596775", width=1.4),
+                  text((left + right) / 2, bottom + 44, "Changed 4-px tiles per image (k)", size=12),
+                  text(28, (top + bottom) / 2, "Records with fine map (%)", size=12, rotate=-90)])
+    for count in (0, 64, 128, 192, 256, 289, 350):
+        x = xp(count)
+        parts.append(text(x, bottom + 21, str(count), size=11))
+    for t in (8, 64, 289):
+        colour = {8: "#1f5a94", 64: "#38875a", 289: "#c26426"}[t]
+        points = []
+        for count in counts:
+            subset = [r for r in rows if r["t"] == t and r["count"] == count]
+            fraction = sum(1 for r in subset if r["fine_map_available"]) / len(subset)
+            points.append((xp(count), yp(fraction)))
+        if not points:
+            raise ValueError(f"no benchmark rows for t={t}")
+        path = " ".join(f"{'M' if i == 0 else 'L'}{x:.1f} {y:.1f}" for i, (x, y) in enumerate(points))
+        parts.append(f'<path d="{path}" fill="none" stroke="{colour}" stroke-width="2"/>')
+        for x, y in points:
+            parts.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="4" fill="{colour}"/>')
+        x_limit = xp(t)
+        label_y = {8: top + 46, 64: top + 30, 289: top + 14}[t]
+        parts.extend([line(x_limit, top, x_limit, bottom, stroke=colour, width=1, dash="4 4"),
+                      text(x_limit + 5, label_y, f"t={t}", size=11, fill=colour, anchor="start", weight="bold")])
+
+    # Panel B: reference vs accelerated median latency at t=289.
+    bx0, bx1, btop, bbottom = 630.0, 1055.0, 132.0, 392.0
+    parts.append(text(842, 91, f"B  Median verify time, t=289 ({payload['native_locator_backend']} locator)",
+                      size=16, weight="bold"))
+    max_seconds = 5.0
+
+    def by(seconds):
+        return bbottom - min(seconds, max_seconds) / max_seconds * (bbottom - btop)
+
+    for value in (0, 1, 2, 3, 4, 5):
+        y = by(value)
+        parts.extend([line(bx0, y, bx1, y, stroke="#e3e8ed"),
+                      text(bx0 - 12, y + 4, f"{value}s", size=11, anchor="end")])
+    parts.extend([line(bx0, btop, bx0, bbottom, stroke="#596775", width=1.4),
+                  line(bx0, bbottom, bx1, bbottom, stroke="#596775", width=1.4)])
+    shown = [0, 64, 128, 256, 289, 350]
+    width, gap = 15.0, 6.0
+    slot = (bx1 - bx0 - 30) / len(shown)
+    for index, count in enumerate(shown):
+        group = summary[(289, count)]
+        centre = bx0 + 15 + slot * (index + 0.5)
+        for offset, backend, colour in ((-1, "reference", "#6b7785"), (1, "accelerated", "#c26426")):
+            seconds = group[f"{backend}_median_seconds"]
+            x = centre + offset * (width / 2 + gap / 2) - width / 2
+            parts.append(f'<rect x="{x:.1f}" y="{by(seconds):.1f}" width="{width:.1f}" '
+                         f'height="{bbottom - by(seconds):.1f}" fill="{colour}"/>')
+            parts.append(text(x + width / 2, by(seconds) - 5, f"{seconds:.2f}", size=9, fill=colour, weight="bold"))
+        parts.append(text(centre, bbottom + 19, str(count), size=11))
+        ratio = group["ratio_of_medians"]
+        parts.append(text(centre, bbottom + 34, f"x{ratio:.1f}", size=9, fill="#52616f"))
+    parts.append(text((bx0 + bx1) / 2, bbottom + 55, "Changed tiles (k); x-factor = ratio of medians", size=11))
+    parts.extend([
+        text(bx0, bbottom + 84, "reference (pure Python)", size=11, anchor="start", fill="#6b7785", weight="bold"),
+        text(bx0, bbottom + 102, "accelerated (compiled locator)", size=11, anchor="start", fill="#c26426", weight="bold"),
+        '<rect x="865" y="468" width="12" height="12" fill="#6b7785"/>',
+        '<rect x="865" y="486" width="12" height="12" fill="#c26426"/>',
+    ])
+
+    parts += [
+        line(72, 512, 1048, 512, stroke="#ccd4dc"),
+        text(72, 534, "Interpretation:", size=12, anchor="start", weight="bold"),
+        text(162, 534, "Availability drops to zero once k exceeds the correction budget t; the decoder abstains rather than guessing.", size=12, anchor="start"),
+        text(72, 553, "Compiled locator removes most of the t=289 decode cost. Both backends emit byte-identical packets: 0/18 signing and 0/180 verdict/map mismatches.", size=11, anchor="start", fill="#52616f"),
+        text(72, 570, "Synthetic seeded RGB on one CPU; a microbenchmark, not a cross-machine or deployment throughput claim, and not an ISIC latency result.", size=11, anchor="start", fill="#52616f"),
+        text(72, 587, "Above-budget counts are expected abstentions, reported separately from zero-IoU error. Wall-clock seconds are not cryptographic attestation.", size=11, anchor="start", fill="#52616f"),
+        '</svg>',
+    ]
+    output = ROOT / "deliverables/track_a_capacity_latency_figure.svg"
+    output.write_text("\n".join(parts) + "\n", encoding="utf-8")
+    return output
 
 
 def build():
@@ -157,5 +278,17 @@ def build():
     return OUTPUT
 
 
+def main():
+    import argparse
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--source", choices=("v1", "v2", "all"), default="v1")
+    args = parser.parse_args()
+    if args.source in ("v1", "all"):
+        print(build())
+    if args.source in ("v2", "all"):
+        print(phase_transition())
+
+
 if __name__ == "__main__":
-    print(build())
+    main()
