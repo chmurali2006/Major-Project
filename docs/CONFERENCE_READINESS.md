@@ -12,7 +12,7 @@ Legend: **DONE** · **READY** (code/artifact exists, one action away) · **BLOCK
 | 2 | Licensing and attribution complete | **DONE** | `LICENSE` (MIT, scoped), `deliverables/LICENSE_COMPLIANCE.md` (ISIC CC BY-NC 4.0 + audited upstream facts) |
 | 3 | Retired venue draft removed from the deliverable set | **DONE** | archived to `docs/ARCHIVE/`; no ISBI reference in `paper/` (enforced by `check_paper_sources.py`) |
 | 4 | Legacy sprawl quarantined without breaking imports | **DONE** | `legacy/` + README; `pytest` subset green |
-| 5 | Stale PRs closed and merged branches deleted | **DONE** | PR #7 closed with a superseding note; 9 branches deleted; `main` + the working branch remain |
+| 5 | Stale PRs closed and merged branches deleted | **DONE** | PR #7 closed as superseded; 9 branches deleted after verifying each carries no unique work; `main` + the working branch remain |
 | 6 | Exact wire-format accounting checked against the implementation | **DONE** | `paper/tables/bytes.tex` generated; unit test asserts every size |
 | 7 | Compiled locator with a falsifiable parity contract | **DONE** | 0/18 signing, 0/180 verdict, 0/180 map mismatches; 5.3× at the radius boundary |
 | 8 | Capacity phase transition measured across the full budget | **DONE** (synthetic) | `t ∈ {8,64,289}` × `k ∈ {0…350}`; `deliverables/track_a_capacity_latency_figure.svg` |
@@ -27,9 +27,10 @@ Legend: **DONE** · **READY** (code/artifact exists, one action away) · **BLOCK
 | 17 | C1 capacity sweep on 100 authorized validation images | **BLOCKED** | needs #14 + owner run approval |
 | 18 | C2 licensed neural comparator (EditGuard/OmniGuard) | **BLOCKED** | **licence**: neither upstream repo ships one; needs a written grant before any number is published |
 | 19 | C3 external patient-grouped cohort (SIIM-ISIC 2020) | **BLOCKED** | owner authorization + GPU + pHash/dHash screen before any inference |
-| 20 | Reference list verified author-by-author | **READY** | three `references.bib` entries carry "requires verification" notes; fix before submission |
+| 19a | Single entry point for all gates + CI on every push | **DONE** | `scripts/run_conference_gates.py` → 5/5 pass; `.github/workflows/conference-gates.yml` |
+| 20 | Reference list verified author-by-author | **DONE** | 13 entries with full author lists, venues and DOIs; the `requires verification` placeholders are gone and `check_paper_sources.py` now *fails* if one returns |
 | 21 | Page count fitted to the chosen class | **READY** | `paper/build.sh` (no TeX engine in the build sandbox) |
-| 22 | Double-blind anonymisation + AI-use statement | **READY** | `paper/README.md` describes the switch; statement text not yet written |
+| 22 | Double-blind anonymisation + AI-use statement | **DONE** | `check_anonymity()` fails on any institution, URL, e-mail or acknowledgement block in the numbered modules (mutation-tested); statement text in `docs/AI_USE_DISCLOSURE.md` |
 | 23 | Release tag `v1.0-conference` | **READY** | `python scripts/run_conference_gates.py --strict` must pass first; `CITATION.cff` present |
 
 ## The critical path in one sentence
