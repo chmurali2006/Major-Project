@@ -19,6 +19,7 @@ this repository is context, history or a separate study line.
 | 4. Or run it on Kaggle | upload `deliverables/kaggle_adapted_validation_v2.ipynb` | Same run, self-contained; prints the returned public-key fingerprint for out-of-band recording |
 | 5. Rebuild tables and figures from measured outputs | `python scripts/build_track_a_conference_tables.py` and `python scripts/build_track_a_conference_figure.py --source all` | `deliverables/track_a_*.csv` and the SVG figures; both read numeric summaries only and never open an image |
 | 6. Write-up | `paper/` (LaTeX modules) | Venue-agnostic 6–8 pages core text; compile for IEEE 6 pp, ACM 6–10 pp or Springer LNCS 8–10 pp |
+| 7. Check everything before tagging | `python scripts/run_conference_gates.py --strict` | Five gates: hygiene, paper sources, benchmark parity, table freshness, test suite (+ Gate B executed) |
 
 **Hard boundaries encoded in that pipeline.** The 500-image ISIC 2019 internal
 holdout and PH2 are never opened, predicted on, tuned on or cited as confirmatory
@@ -53,6 +54,10 @@ Historical PH2 work is also present; we do not describe PH2 as an unused externa
 
 **Historical transition record:** the earlier mid-review/poster concerned a different ISIC 2018 fragile-watermarking study. Its reported figures are archived with limitations and unresolved date/provenance warnings in [the transition record](deliverables/MIDREVIEW_POSTER_TRANSITION_RECORD.md); do not mix them with current T1 results.
 
+- [**Conference readiness matrix**](docs/CONFERENCE_READINESS.md) — one page: what is done, what is blocked, what the critical path is.
+- [**Venue and submission plan**](docs/VENUE_AND_SUBMISSION_PLAN.md) — honest evidence ledger, venue ladder, submission checklist.
+- [**Artifact evaluation guide**](docs/ARTIFACT_EVALUATION.md) — how a reviewer reproduces the paper in ten minutes.
+- [Phase C authorization gate](docs/PHASE_C_AUTHORIZATION_GATE.md) — the owner gates for the GPU-tier upgrades.
 - [Current safe run instructions and boundaries](RUNNING.md)
 - [Protocol-v2 method specification](PROTOCOL_V2.md) — separate research line; its historical stage plan is not authorization to access any holdout.
 - [Open technical questions](docs/DESIGN_REVIEW.md#5-open-questions)
@@ -126,6 +131,7 @@ claim. See each output's source fingerprint and scope before using its numbers.
 
 - `src/`, `scripts/`, `tests/`: implementation, runners and tests.
 - `paper/`: venue-agnostic LaTeX manuscript modules.
+- `.github/workflows/conference-gates.yml`: CI enforcing hygiene, parity, table freshness, paper sources and tests.
 - `notebooks/keyswm_isic2019.ipynb`: generated standalone Kaggle notebook (protocol-v2 line).
 - `deliverables/`: machine-readable checks, tables and figures; archives are Release-only.
 - `legacy/`: archived Phase-1 receipts and PH2 preparation scripts, excluded from results.
