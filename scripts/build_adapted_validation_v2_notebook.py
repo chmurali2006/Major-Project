@@ -21,7 +21,6 @@ FILES = [
     "src/index_syndrome.py", "src/sparse_refinement.py", "src/bounded_syndrome.py",
     "src/bounded_acceleration.py", "src/paper_aligned_operators.py",
     "src/persistence.py", "src/paired_coding_analysis.py",
-    "scripts/prepare_adapted_isic_cohort.py",
     "scripts/prepare_adapted_validation_v2.py",
     "scripts/experiment_adapted_validation_v2.py",
     "scripts/run_adapted_validation_v2.py",
@@ -79,14 +78,29 @@ os.environ['MKL_NUM_THREADS'] = '2'
 from pathlib import Path
 
 COHORT_SHA256 = '""" + COHORT_SHA256 + """'
-# Change only these three paths if your layout differs.
-PREPARATION = Path('/kaggle/working/adapted-isic2500-preparation-v2')
+import subprocess
+# Change only OUT if your layout differs.
+# Attach the dataset with Add Input -> Datasets -> andrewmvd/isic-2019.
+# The images land at INPUT/<dataset-slug>/ISIC_2019_Training_Input/; the code below
+# searches recursively, so any nesting depth is fine. If the archive is still a .zip,
+# add a cell that extracts it into /kaggle/working first, or unzip it before attaching.
+INPUT = Path('/kaggle/input')
 OUT = Path('/kaggle/working/adapted-validation-v2-500')
-INPUT = Path('/kaggle/input')          # attached original ISIC 2019 dataset
-PREPARED_IMAGES = Path('/kaggle/working')  # fallback image root if preparation already exists
+PREPARATION = OUT / 'preparation'   # created by the launcher, not by this notebook
 
 import numpy, PIL, cryptography, sys
-print('Dependencies:', sys.version.split()[0], numpy.__version__, PIL.__version__, cryptography.__version__)
+# Numba is optional but strongly preferred: it compiles the locator used by
+# bounded289. Without it the run still completes with byte-identical output, but
+# the attestation records locator_backend='python' and the raw run is slower.
+try:
+    import numba
+    NUMBA = numba.__version__
+except Exception:
+    subprocess.run([sys.executable, '-m', 'pip', 'install', '-q', 'numba'], check=True)
+    import numba
+    NUMBA = numba.__version__ + ' (installed at runtime)'
+print('Dependencies:', sys.version.split()[0], 'numpy', numpy.__version__,
+      'Pillow', PIL.__version__, 'cryptography', cryptography.__version__, 'numba', NUMBA)
 assert not OUT.exists(), 'Choose a fresh OUT; this notebook never overwrites earlier results'
 print('test_accessed = False (declared and enforced by the runner)')
 """)
@@ -109,25 +123,34 @@ print('Cohort verified:', COHORT_SHA256)
 
     add("code", """import shutil
 free = shutil.disk_usage('/kaggle/working').free
-assert free > 6 * 1024**3, f'need at least 6 GiB free for preparation, packets and maps; have {free / 1024**3:.1f} GiB'
-image_root = INPUT
-if not (PREPARATION / 'preparation.json').is_file():
-    assert INPUT.is_dir(), 'Attach the original ISIC 2019 dataset under /kaggle/input'
-    print('Rebuilding the identical fixed 2,500-image cohort; no replacements or split changes.', flush=True)
-    subprocess.run([sys.executable, str(CODE / 'scripts/prepare_adapted_isic_cohort.py'),
-                    '--manifest', str(cohort), '--images', str(INPUT), '--out', str(PREPARATION)], check=True)
-else:
-    print('Reusing existing preparation:', PREPARATION)
-print('Preparation ready:', (PREPARATION / 'preparation.json').is_file())
+assert free > 6 * 1024**3, f'need at least 6 GiB free; have {free / 1024**3:.1f} GiB'
+assert INPUT.is_dir(), ('Attach the ISIC 2019 dataset with Add Input -> Datasets. '
+                        'It must appear under ' + str(INPUT))
+import json as _json
+_wanted = {r['image_id'] for r in _json.loads(cohort.read_text())['selected']
+           if r['split'] == 'validation'}
+_present = {p.stem for p in INPUT.rglob('ISIC_*')
+            if p.suffix.lower() in ('.jpg', '.jpeg', '.png')}
+_missing = sorted(_wanted - _present)
+print('Validation images required:', len(_wanted), '| found under', INPUT, ':', len(_wanted & _present))
+assert not _missing, (
+    'Missing ' + str(len(_missing)) + ' of ' + str(len(_wanted)) + ' fixed validation images, '
+    'first few: ' + str(_missing[:5]) + '. The usual cause is that the attached archive is still '
+    'a .zip, or it is attached under a different input than /kaggle/input. Only validation IDs are '
+    'needed here; TRAIN and TEST pixels are never opened.')
+# The launcher creates PREPARATION itself: it verifies the frozen cohort digest,
+# writes the authorization attestations the runner requires, and refuses to
+# overwrite an existing directory. Do not pre-build it with another script.
+print('Preparation will be built by the launcher into:', PREPARATION)
 """)
 
     add("code", """# The launcher refuses a wrong cohort digest, an existing OUT, or a missing attestation.
+# Do not pass --preparation/--reuse-prepared here: those tell the launcher to skip
+# building the preparation, and nothing has built it yet. Let it create OUT/preparation.
 process = subprocess.run([
     sys.executable, str(CODE / 'scripts/run_adapted_validation_v2.py'),
     '--manifest', str(cohort),
     '--images', str(INPUT),
-    '--preparation', str(PREPARATION),
-    '--reuse-prepared',
     '--out', str(OUT),
     '--source-image-license-reviewed',
     '--authorize-validation-only-run',
@@ -150,6 +173,9 @@ fingerprint = attestation['public_key']['sha256']
 print('PUBLIC KEY FINGERPRINT (record out of band):', fingerprint)
 assert attestation['test_accessed'] is False
 assert attestation['invariant_violations'] == 0, 'Invariant violations present; do not report these rows'
+assert attestation['observed_rows'] == attestation['expected_rows'], (
+    'Row-count mismatch: the run is incomplete, so the table cells stay unmeasured')
+print('Locator backend:', attestation['locator_backend'], '(record this in the PR)')
 """)
 
     add("code", """# Independent ZIP parts, each below 90 MB. Upload ALL parts; never upload prepared pixels.

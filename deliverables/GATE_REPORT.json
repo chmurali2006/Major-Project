@@ -7,7 +7,7 @@
     {
       "gate": "release-hygiene",
       "status": "pass",
-      "tracked_files": 520,
+      "tracked_files": 529,
       "findings": []
     },
     {
@@ -34,18 +34,131 @@
     },
     {
       "gate": "pytest",
-      "argv": "/home/user/Major-Project/.venv/bin/python -m pytest -q --ignore=tests/test_adapted_classifier_evaluation.py --ignore=tests/test_adversarial_operators.py --ignore=tests/test_audited_pipeline.py --ignore=tests/test_classifier_impact_notebook.py --ignore=tests/test_classifier_impact_return_review.py --ignore=tests/test_classifier_return_review.py --ignore=tests/test_comparison_results_audit.py --ignore=tests/test_diagnostic_constrained_embedding.py --ignore=tests/test_diagnostic_correction_controls.py --ignore=tests/test_diagnostic_embedding_notebook.py --ignore=tests/test_diagnostic_embedding_pilot.py --ignore=tests/test_diagnostic_embedding_return_review.py --ignore=tests/test_isic_classifier_training.py --ignore=tests/test_matched_editguard_return_review.py --ignore=tests/test_matched_editguard_validation.py --ignore=tests/test_models.py --ignore=tests/test_objective_diagnostics.py --ignore=tests/test_persistence.py --ignore=tests/test_rgb_auth_v2.py --ignore=tests/test_study.py",
+      "argv": "/home/user/Major-Project/.venv/bin/python -m pytest -q --ignore=tests/test_adapted_classifier_evaluation.py --ignore=tests/test_adversarial_operators.py --ignore=tests/test_audited_pipeline.py --ignore=tests/test_bounded_capacity_sweep.py --ignore=tests/test_classifier_impact_notebook.py --ignore=tests/test_classifier_impact_return_review.py --ignore=tests/test_classifier_return_review.py --ignore=tests/test_comparison_results_audit.py --ignore=tests/test_diagnostic_constrained_embedding.py --ignore=tests/test_diagnostic_correction_controls.py --ignore=tests/test_diagnostic_embedding_notebook.py --ignore=tests/test_diagnostic_embedding_pilot.py --ignore=tests/test_diagnostic_embedding_return_review.py --ignore=tests/test_isic_classifier_training.py --ignore=tests/test_matched_editguard_return_review.py --ignore=tests/test_matched_editguard_validation.py --ignore=tests/test_models.py --ignore=tests/test_objective_diagnostics.py --ignore=tests/test_persistence.py --ignore=tests/test_prediction_diagnostics.py --ignore=tests/test_rgb_auth_v2.py --ignore=tests/test_study.py",
       "returncode": 0,
       "status": "pass",
       "stdout_tail": [
-        "........................................................................ [ 16%]",
-        "........................................................................ [ 32%]",
-        "........................................................................ [ 48%]",
-        "........................................................................ [ 64%]",
-        "........................................................................ [ 80%]",
-        ".....................................................................................                                                          [100%]"
+        "........................................................................ [ 31%]",
+        "........................................................................ [ 47%]",
+        "........................................................................ [ 63%]",
+        "........................................................................ [ 79%]",
+        "........................................................................ [ 95%]",
+        "....................                                                   [100%]"
       ],
-      "stderr_tail": []
+      "stderr_tail": [],
+      "skipped_modules": [
+        {
+          "module": "test_adapted_classifier_evaluation.py",
+          "reason": "ModuleNotFoundError",
+          "detail": "No module named 'torch'"
+        },
+        {
+          "module": "test_adversarial_operators.py",
+          "reason": "ModuleNotFoundError",
+          "detail": "No module named 'torch'"
+        },
+        {
+          "module": "test_audited_pipeline.py",
+          "reason": "ModuleNotFoundError",
+          "detail": "No module named 'torch'"
+        },
+        {
+          "module": "test_bounded_capacity_sweep.py",
+          "reason": "ModuleNotFoundError",
+          "detail": "No module named 'torch'"
+        },
+        {
+          "module": "test_classifier_impact_notebook.py",
+          "reason": "ModuleNotFoundError",
+          "detail": "No module named 'torch'"
+        },
+        {
+          "module": "test_classifier_impact_return_review.py",
+          "reason": "ModuleNotFoundError",
+          "detail": "No module named 'torch'"
+        },
+        {
+          "module": "test_classifier_return_review.py",
+          "reason": "ModuleNotFoundError",
+          "detail": "No module named 'torch'"
+        },
+        {
+          "module": "test_comparison_results_audit.py",
+          "reason": "FileNotFoundError",
+          "detail": "returned-artifact evidence absent"
+        },
+        {
+          "module": "test_diagnostic_constrained_embedding.py",
+          "reason": "ModuleNotFoundError",
+          "detail": "No module named 'torch'"
+        },
+        {
+          "module": "test_diagnostic_correction_controls.py",
+          "reason": "ModuleNotFoundError",
+          "detail": "No module named 'torch'"
+        },
+        {
+          "module": "test_diagnostic_embedding_notebook.py",
+          "reason": "ModuleNotFoundError",
+          "detail": "No module named 'torch'"
+        },
+        {
+          "module": "test_diagnostic_embedding_pilot.py",
+          "reason": "ModuleNotFoundError",
+          "detail": "No module named 'torch'"
+        },
+        {
+          "module": "test_diagnostic_embedding_return_review.py",
+          "reason": "ModuleNotFoundError",
+          "detail": "No module named 'torch'"
+        },
+        {
+          "module": "test_isic_classifier_training.py",
+          "reason": "ModuleNotFoundError",
+          "detail": "No module named 'torch'"
+        },
+        {
+          "module": "test_matched_editguard_return_review.py",
+          "reason": "FileNotFoundError",
+          "detail": "returned-artifact evidence absent"
+        },
+        {
+          "module": "test_matched_editguard_validation.py",
+          "reason": "ModuleNotFoundError",
+          "detail": "needs torch (lazy import)"
+        },
+        {
+          "module": "test_models.py",
+          "reason": "ModuleNotFoundError",
+          "detail": "No module named 'torch'"
+        },
+        {
+          "module": "test_objective_diagnostics.py",
+          "reason": "ModuleNotFoundError",
+          "detail": "No module named 'torch'"
+        },
+        {
+          "module": "test_persistence.py",
+          "reason": "ModuleNotFoundError",
+          "detail": "No module named 'torch'"
+        },
+        {
+          "module": "test_prediction_diagnostics.py",
+          "reason": "ModuleNotFoundError",
+          "detail": "needs torch (fails in subprocess)"
+        },
+        {
+          "module": "test_rgb_auth_v2.py",
+          "reason": "ModuleNotFoundError",
+          "detail": "No module named 'torch'"
+        },
+        {
+          "module": "test_study.py",
+          "reason": "ModuleNotFoundError",
+          "detail": "No module named 'torch'"
+        }
+      ],
+      "skipped_count": 22
     }
   ]
 }

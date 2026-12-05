@@ -59,14 +59,19 @@ jobs:
           python scripts/build_paper_figures.py
           python scripts/check_paper_sources.py
 
-      - name: Gate 5 — test suite (public-fixture subset)
-        run: python -m pytest -q $(python - <<'PY'
-          import importlib.util, pathlib
+      - name: Gate 5 — full suite, minus modules this environment cannot import
+        run: |
+          # The gate discovers the skippable set itself and writes the reasons into
+          # deliverables/GATE_REPORT.json, so CI and a local run cannot disagree.
+          python - <<'PY'
+          import importlib.util, json, pathlib, subprocess, sys
           spec = importlib.util.spec_from_file_location("g", "scripts/run_conference_gates.py")
           module = importlib.util.module_from_spec(spec); spec.loader.exec_module(module)
-          print(" ".join(f"--ignore={name}" for name in module.UNRUN_MODULES))
+          result = module.gate_tests()
+          print(result["stdout_tail"])
+          print("skipped:", result.get("skipped_count"), "modules")
+          sys.exit(0 if result["status"] == "pass" else 1)
           PY
-          )
 
       - name: Upload the gate report
         if: always()
