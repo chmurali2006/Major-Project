@@ -1,5 +1,16 @@
 # Running and reproducing the project
 
+## Before you run anything: confirm the artifact state
+
+```sh
+python scripts/check_release_hygiene.py        # fails closed if a pixel, weight, key or archive is tracked
+python scripts/run_conference_gates.py         # all five submission gates
+```
+
+The second command also regenerates and diffs the tables, so a stale artifact cannot
+be reported as current. Nothing below is authorized to touch the internal holdout or
+PH2.
+
 **Current status (2026-10-19 UTC):** T1 multi-architecture classifier validation has been returned and ingested. Its scope is the fixed 1,500 TRAIN / 500 validation cohort only. No TEST pixels, labels, predictions, or outcomes were accessed in T1. See [`deliverables/T1_VALIDATION_RESULTS.md`](deliverables/T1_VALIDATION_RESULTS.md).
 
 > **Critical boundary:** this repository contains several distinct runners and cohorts. Do not treat this guide, `PROTOCOL_V2.md`, the T1 Kaggle notebook, historical receipts, or a plan as interchangeable. The historical `isic-study-v2` run accessed 1,000 test records; its exact membership is unrecoverable from retained evidence. The later 500-image holdout is non-confirmatory development evidence, and must not be opened for more outcomes or described as untouched. A new confirmatory study requires a genuinely new, provenance-audited cohort and a frozen protocol. PH2 also has prior project use and is not a clean confirmatory external cohort.

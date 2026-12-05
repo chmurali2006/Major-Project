@@ -1,0 +1,82 @@
+name: conference-gates
+
+# Five checks that decide whether this repository is submittable. Everything here
+# runs on CPU in a few minutes; no medical pixel, checkpoint or GPU is involved.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+
+      - name: Install runtime + test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt pytest numba svglib reportlab pypdf
+
+      - name: Gate 1 — release hygiene (fail-closed)
+        run: python scripts/check_release_hygiene.py
+
+      - name: Gate 2 — benchmark parity is 0-bit
+        run: |
+          python - <<'PY'
+          import json, pathlib
+          p = json.loads(pathlib.Path(
+              "deliverables/verification-evidence/bounded-acceleration-benchmark-v2.json"
+          ).read_text())
+          parity = p["parity"]
+          assert parity["signing_mismatches"] == 0, parity
+          assert parity["verdict_mismatches"] == 0, parity
+          assert parity["map_mismatches"] == 0, parity
+          assert parity["locator_mismatches"] == 0, parity
+          print("0-bit parity:", parity)
+          PY
+
+      - name: Gate 3 — tables regenerate identically
+        run: |
+          python scripts/build_track_a_conference_tables.py --out-dir /tmp/tables
+          diff -u deliverables/track_a_serialized_costs.csv /tmp/tables/track_a_serialized_costs.csv
+          diff -u deliverables/track_a_returned_validation_summary.csv /tmp/tables/track_a_returned_validation_summary.csv
+
+      - name: Gate 4 — manuscript sources and number agreement
+        run: |
+          python scripts/build_paper_tables.py
+          python scripts/build_paper_figures.py
+          python scripts/check_paper_sources.py
+
+      - name: Gate 5 — full suite, minus modules this environment cannot import
+        run: |
+          # The gate discovers the skippable set itself and writes the reasons into
+          # deliverables/GATE_REPORT.json, so CI and a local run cannot disagree.
+          python - <<'PY'
+          import importlib.util, json, pathlib, subprocess, sys
+          spec = importlib.util.spec_from_file_location("g", "scripts/run_conference_gates.py")
+          module = importlib.util.module_from_spec(spec); spec.loader.exec_module(module)
+          result = module.gate_tests()
+          print(result["stdout_tail"])
+          print("skipped:", result.get("skipped_count"), "modules")
+          sys.exit(0 if result["status"] == "pass" else 1)
+          PY
+
+      - name: Upload the gate report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gate-report
+          path: deliverables/GATE_REPORT.json
+          if-no-files-found: warn

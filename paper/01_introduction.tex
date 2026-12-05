@@ -1,0 +1,62 @@
+\section{Introduction}
+
+Integrity verification and localisation are often discussed as one problem. They
+are two. A signed digest answers whether a received image matches a signed
+reference under a trusted key; it says nothing by itself about \emph{where} the
+pixels changed. A mismatch map helps a human inspect an alteration, but its storage
+cost, its granularity and its behaviour when decoding fails decide whether the map
+can be trusted at all.
+
+This paper asks one narrow systems question: \emph{under a fixed
+$512\times512$ RGB representation, how do serialized evidence size, verification
+time and fine-map coverage trade off between complete signed tile digests and a
+bounded signed syndrome representation?} We deliberately do not ask whether a
+lesion was removed, whether a diagnosis changed, or whether one family of methods
+beats another. Ground truth throughout is the exact decoded-RGB difference, not
+semantic tissue change. A localised Gaussian-blur patch is a surrogate operation;
+it is not validated lesion removal.
+
+Our contributions are bounded and each is tied to an artifact:
+
+\begin{enumerate}
+  \item An exact serialized-byte accounting for five detached-evidence
+        configurations at $512\times512$, with packet overhead made explicit and
+        with every configuration's size reproducible from a closed-form
+        expression (Section~\ref{sec:wire}).
+  \item A measured coverage result for the three configurations with validation
+        outcomes: fine maps are available for all 500 images on the localised
+        conditions, but the bounded decoder abstains on all 3{,}500
+        global-operation records while complete digests still return maps
+        (Section~\ref{sec:coverage}). We report
+        abstention separately from zero-overlap error, because the two mean
+        different things to a deployer.
+  \item A measured capacity/latency characterisation: the bounded decoder returns a
+        map exactly while the changed-tile count $k$ does not exceed the
+        correction budget $t$, and a compiled locator removes most of the
+        \cfg{bounded289} verification cost while preserving bit-identical
+        packets and verdicts (Section~\ref{sec:capacity}).
+\end{enumerate}
+
+We use established cryptographic and coding ingredients: SHA-256 tile digests,
+Ed25519 signatures, and Berlekamp--Massey decoding over
+$\mathrm{GF}(2^{16})$. Nothing here is offered as a new hash, a new signature
+scheme, a new error-correcting code, or a state-of-the-art result. The
+contribution is the accounting and the measurement, reported together for the first
+time on a matched comparison grid.
+
+\paragraph{Provenance and reproducibility.}
+The validation stage exists in two versions. Version~1 was executed elsewhere; its
+returned records were checked for cardinality, packet structure, signature
+consistency against the returned public key, and recomputed map metrics, but the
+operators were not replayed from source pixels in our environment, so we label
+those numbers \emph{returned validation records}. Version~2 adds \cfg{full16},
+\cfg{full32} and an accelerated \cfg{bounded289}, is fully specified in this
+repository, and is launched by a single command that refuses a mismatched cohort
+digest, an existing output directory, or a missing authorization attestation; the
+synthetic fixture path and every safeguard are covered by the test suite. Version~2
+has not been executed on medical pixels for this submission, because no ISIC image
+is available in the environment used to write this paper. Consequently
+\cfg{full16} and \cfg{full32} appear in Table~\ref{tab:bytes} as wire-format
+calculations with no outcome column, and no claim about their behaviour is made
+anywhere in this paper. The capacity/latency results of Section~\ref{sec:capacity} are measured,
+but on seeded synthetic RGB.

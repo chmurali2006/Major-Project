@@ -1,0 +1,46 @@
+cff-version: 1.2.0
+title: >-
+  Detached integrity evidence under a localisation budget: storage, verification
+  latency, and map coverage for 512x512 RGB images
+message: >-
+  If you use this artifact, cite the manuscript plus the release tag you ran.
+  The version field below matches the release tag; a DOI will be added when one
+  is issued.
+type: software
+authors:
+  - family-names: "Author"
+    given-names: "One"
+  - family-names: "Author"
+    given-names: "Two"
+  # Replace with the real author list before archiving. Kept anonymised here
+  # because the manuscript is prepared for double-blind review.
+repository-code: "https://github.com/chmurali2006/Major-Project"
+license: MIT
+version: "0.9.0-rc1"
+date-released: "2026-12-05"
+abstract: >-
+  Reference implementation and measurement artifact for a systems comparison of
+  detached image-integrity evidence at 512x512 RGB: complete signed tile digests
+  at 4/8/16/32 pixels versus a bounded signed syndrome with a correction budget
+  t=289. Includes the exact wire-format accounting, a compiled-locator benchmark
+  with a 0-bit parity contract, a fail-closed release-hygiene gate, guarded
+  validation runners, and the venue-agnostic LaTeX manuscript with generated
+  tables.
+keywords:
+  - image integrity
+  - tamper localisation
+  - detached evidence
+  - signed hashes
+  - bounded decoding
+  - reproducibility
+identifiers:
+  - type: url
+    value: "https://github.com/chmurali2006/Major-Project/pull/14"
+    description: "Conference packaging pull request"
+references:
+  - type: software
+    title: "Numba-compiled Berlekamp-Massey locator parity benchmark"
+    repository-code: "https://github.com/chmurali2006/Major-Project"
+    notes: >-
+      Run `python scripts/benchmark_bounded_acceleration.py` to regenerate
+      deliverables/verification-evidence/bounded-acceleration-benchmark-v2.json.
