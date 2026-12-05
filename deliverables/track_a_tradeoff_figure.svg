@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="650" viewBox="0 0 1120 650">
+<rect width="1120" height="650" fill="#ffffff"/>
+<text x="560.0" y="34.0" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="21" font-weight="bold" fill="#202b36">Detached integrity evidence: storage, verification time and map coverage</text>
+<text x="560.0" y="59.0" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="13" font-weight="normal" fill="#52616f">Returned validation records; 500 images per condition; image-level, not patient-level</text>
+<text x="310.0" y="91.0" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="16" font-weight="bold" fill="#202b36">A  Evidence size vs. verification time</text>
+<line x1="95.0" y1="112.0" x2="95.0" y2="418.0" stroke="#e3e8ed" stroke-width="1"/>
+<text x="95.0" y="441.0" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="12" font-weight="normal" fill="#202b36">10 kB</text>
+<line x1="336.8" y1="112.0" x2="336.8" y2="418.0" stroke="#e3e8ed" stroke-width="1"/>
+<text x="336.8" y="441.0" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="12" font-weight="normal" fill="#202b36">100 kB</text>
+<line x1="505.9" y1="112.0" x2="505.9" y2="418.0" stroke="#e3e8ed" stroke-width="1"/>
+<text x="505.9" y="441.0" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="12" font-weight="normal" fill="#202b36">500 kB</text>
+<line x1="95.0" y1="418.0" x2="525.0" y2="418.0" stroke="#e3e8ed" stroke-width="1"/>
+<text x="83.0" y="422.0" text-anchor="end" font-family="Arial,Helvetica,sans-serif" font-size="12" font-weight="normal" fill="#202b36">0.01</text>
+<line x1="95.0" y1="294.5" x2="525.0" y2="294.5" stroke="#e3e8ed" stroke-width="1"/>
+<text x="83.0" y="298.5" text-anchor="end" font-family="Arial,Helvetica,sans-serif" font-size="12" font-weight="normal" fill="#202b36">0.1</text>
+<line x1="95.0" y1="170.9" x2="525.0" y2="170.9" stroke="#e3e8ed" stroke-width="1"/>
+<text x="83.0" y="174.9" text-anchor="end" font-family="Arial,Helvetica,sans-serif" font-size="12" font-weight="normal" fill="#202b36">1</text>
+<line x1="95.0" y1="112.0" x2="95.0" y2="418.0" stroke="#596775" stroke-width="1.4"/>
+<line x1="95.0" y1="418.0" x2="525.0" y2="418.0" stroke="#596775" stroke-width="1.4"/>
+<text x="310.0" y="466.0" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="12" font-weight="normal" fill="#202b36">Serialized evidence per image (log scale)</text>
+<text x="28.0" y="265.0" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="12" font-weight="normal" fill="#202b36" transform="rotate(-90 28 265.0)">Mean verify seconds (log scale)</text>
+<circle cx="510.9" cy="322.7" r="6.5" fill="#1f5a94" stroke="#ffffff" stroke-width="1.5"/>
+<rect x="505.4" y="321.9" width="11" height="11" fill="#1f5a94" stroke="#ffffff" stroke-width="1.3"/>
+<text x="520.9" y="311.9" text-anchor="start" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="bold" fill="#1f5a94">Full4 (4 px)</text>
+<circle cx="365.3" cy="375.1" r="6.5" fill="#38875a" stroke="#ffffff" stroke-width="1.5"/>
+<rect x="359.8" y="373.8" width="11" height="11" fill="#38875a" stroke="#ffffff" stroke-width="1.3"/>
+<text x="373.3" y="363.3" text-anchor="start" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="bold" fill="#38875a">Full8 (8 px)</text>
+<circle cx="160.3" cy="135.2" r="6.5" fill="#c26426" stroke="#ffffff" stroke-width="1.5"/>
+<rect x="154.8" y="134.0" width="11" height="11" fill="#c26426" stroke="#ffffff" stroke-width="1.3"/>
+<text x="151.3" y="123.4" text-anchor="end" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="bold" fill="#c26426">bounded289 (4 px, t=289)</text>
+<circle cx="145" cy="496" r="5" fill="#52616f"/>
+<text x="158.0" y="500.0" text-anchor="start" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="normal" fill="#202b36">Copy32</text>
+<rect x="225" y="491" width="10" height="10" fill="#52616f"/>
+<text x="242.0" y="500.0" text-anchor="start" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="normal" fill="#202b36">Local blur surrogate</text>
+<text x="842.0" y="91.0" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="16" font-weight="bold" fill="#202b36">B  Fine-map availability</text>
+<line x1="630.0" y1="418.0" x2="1055.0" y2="418.0" stroke="#e3e8ed" stroke-width="1"/>
+<text x="618.0" y="422.0" text-anchor="end" font-family="Arial,Helvetica,sans-serif" font-size="12" font-weight="normal" fill="#202b36">0</text>
+<line x1="630.0" y1="344.8" x2="1055.0" y2="344.8" stroke="#e3e8ed" stroke-width="1"/>
+<text x="618.0" y="348.8" text-anchor="end" font-family="Arial,Helvetica,sans-serif" font-size="12" font-weight="normal" fill="#202b36">25</text>
+<line x1="630.0" y1="271.5" x2="1055.0" y2="271.5" stroke="#e3e8ed" stroke-width="1"/>
+<text x="618.0" y="275.5" text-anchor="end" font-family="Arial,Helvetica,sans-serif" font-size="12" font-weight="normal" fill="#202b36">50</text>
+<line x1="630.0" y1="198.2" x2="1055.0" y2="198.2" stroke="#e3e8ed" stroke-width="1"/>
+<text x="618.0" y="202.2" text-anchor="end" font-family="Arial,Helvetica,sans-serif" font-size="12" font-weight="normal" fill="#202b36">75</text>
+<line x1="630.0" y1="125.0" x2="1055.0" y2="125.0" stroke="#e3e8ed" stroke-width="1"/>
+<text x="618.0" y="129.0" text-anchor="end" font-family="Arial,Helvetica,sans-serif" font-size="12" font-weight="normal" fill="#202b36">100</text>
+<line x1="630.0" y1="125.0" x2="630.0" y2="418.0" stroke="#596775" stroke-width="1.4"/>
+<line x1="630.0" y1="418.0" x2="1055.0" y2="418.0" stroke="#596775" stroke-width="1.4"/>
+<text x="604.0" y="271.5" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="12" font-weight="normal" fill="#202b36" transform="rotate(-90 604 271.5)">Images with fine map (%)</text>
+<rect x="680.5" y="125.0" width="23.0" height="293.0" fill="#1f5a94"/>
+<text x="692.0" y="118.0" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="10" font-weight="bold" fill="#1f5a94">100%</text>
+<rect x="708.5" y="125.0" width="23.0" height="293.0" fill="#38875a"/>
+<text x="720.0" y="118.0" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="10" font-weight="bold" fill="#38875a">100%</text>
+<rect x="736.5" y="125.0" width="23.0" height="293.0" fill="#c26426"/>
+<text x="748.0" y="118.0" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="10" font-weight="bold" fill="#c26426">100%</text>
+<text x="720.0" y="440.0" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="normal" fill="#202b36">Copy32</text>
+<rect x="810.5" y="125.0" width="23.0" height="293.0" fill="#1f5a94"/>
+<text x="822.0" y="118.0" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="10" font-weight="bold" fill="#1f5a94">100%</text>
+<rect x="838.5" y="125.0" width="23.0" height="293.0" fill="#38875a"/>
+<text x="850.0" y="118.0" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="10" font-weight="bold" fill="#38875a">100%</text>
+<rect x="866.5" y="125.0" width="23.0" height="293.0" fill="#c26426"/>
+<text x="878.0" y="118.0" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="10" font-weight="bold" fill="#c26426">100%</text>
+<text x="850.0" y="440.0" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="normal" fill="#202b36">Local blur</text>
+<text x="850.0" y="454.0" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="normal" fill="#202b36">surrogate</text>
+<rect x="940.5" y="125.0" width="23.0" height="293.0" fill="#1f5a94"/>
+<text x="952.0" y="118.0" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="10" font-weight="bold" fill="#1f5a94">100%</text>
+<rect x="968.5" y="125.0" width="23.0" height="293.0" fill="#38875a"/>
+<text x="980.0" y="118.0" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="10" font-weight="bold" fill="#38875a">100%</text>
+<rect x="996.5" y="418.0" width="23.0" height="0.0" fill="#c26426"/>
+<text x="1008.0" y="410.0" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="10" font-weight="bold" fill="#c26426">0%</text>
+<text x="980.0" y="440.0" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="normal" fill="#202b36">Seven global</text>
+<text x="980.0" y="454.0" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="normal" fill="#202b36">conditions</text>
+<rect x="703.0" y="487.0" width="12" height="12" fill="#1f5a94"/>
+<text x="721.0" y="498.0" text-anchor="start" font-family="Arial,Helvetica,sans-serif" font-size="10" font-weight="normal" fill="#202b36">Full4 (4 px)</text>
+<rect x="833.0" y="487.0" width="12" height="12" fill="#38875a"/>
+<text x="851.0" y="498.0" text-anchor="start" font-family="Arial,Helvetica,sans-serif" font-size="10" font-weight="normal" fill="#202b36">Full8 (8 px)</text>
+<rect x="963.0" y="487.0" width="12" height="12" fill="#c26426"/>
+<text x="981.0" y="498.0" text-anchor="start" font-family="Arial,Helvetica,sans-serif" font-size="10" font-weight="normal" fill="#202b36">bounded289 (4 px, t=289)</text>
+<line x1="72.0" y1="532.0" x2="1048.0" y2="532.0" stroke="#ccd4dc" stroke-width="1"/>
+<text x="72.0" y="555.0" text-anchor="start" font-family="Arial,Helvetica,sans-serif" font-size="12" font-weight="bold" fill="#202b36">Interpretation:</text>
+<text x="162.0" y="555.0" text-anchor="start" font-family="Arial,Helvetica,sans-serif" font-size="12" font-weight="normal" fill="#202b36">bounded289 is compact but slower; localization abstains on the seven global conditions.</text>
+<text x="72.0" y="578.0" text-anchor="start" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="normal" fill="#52616f">Points are returned mean timings (no technical repeats); bars pool returned map availability by condition family.</text>
+<text x="72.0" y="597.0" text-anchor="start" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="normal" fill="#52616f">Maps/IoU were receipt-audited, not independently replayed from source pixels. Local blur is a surrogate, not lesion-removal ground truth.</text>
+<text x="72.0" y="622.0" text-anchor="start" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="normal" fill="#52616f">Validation/development evidence only; image resampling is not patient-level inference. The global-operation pooled value is 3,500 records per method.</text>
+</svg>

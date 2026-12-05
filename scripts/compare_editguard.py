@@ -14,7 +14,6 @@ ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
 import numpy as np
 from PIL import Image
-import torch
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from src import authentication as A,signed_manifest as S
 from src.editguard_adapter import EditGuard
@@ -46,6 +45,8 @@ def main():
         expected={r['image_id']+'.png':r['prepared_file_sha256'] for r in selected}
         actual={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in args.images}
         if len(actual)!=len(args.images) or actual!=expected:ap.error('input images do not match exact preparation selection/hashes')
+    # Validate requested input provenance before loading the optional ML runtime.
+    import torch
     torch.set_num_threads(args.threads)
     model=EditGuard(args.checkout,args.checkpoint,args.device)
     report={'schema':'editguard-matched-smoke-v1','synthetic':args.synthetic,

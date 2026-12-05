@@ -1,0 +1,9 @@
+method_or_configuration,grid_block_pixels,bounded_t,sidecar_bytes_512_rgb,delta_bytes_vs_full4,percent_saving_vs_full4,returned_validation_configuration_present,evidence_type
+full4,4,,524378,0,0.0000,true,returned configuration
+full8,8,,131162,-393216,74.9871,true,returned configuration
+full16,16,,32858,-491520,93.7339,false,wire-format calculation only
+full32,32,,8282,-516096,98.4206,false,wire-format calculation only
+bounded64,,64,4220,-520158,99.1952,false,wire-format calculation only
+bounded128,,128,8316,-516062,98.4141,false,wire-format calculation only
+bounded289,,289,18620,-505758,96.4491,true,returned configuration
+bounded320,,320,20604,-503774,96.0708,false,wire-format calculation only
