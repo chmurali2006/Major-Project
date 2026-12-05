@@ -13,13 +13,6 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / 'scripts')]
 import numpy as np
-import run_matrix as R
-import run_isic_study as S
-from src.authentic_training import pretrain_authentic
-from src.isic_meta import Metadata
-from src.names import model_name
-from src.persistence import atomic_json, atomic_write, source_digest
-from src.prediction_diagnostics import map_diagnostics, collapse_summary
 
 
 def training_indices(n, count):
@@ -34,16 +27,24 @@ def operating_point_audit(samples, blocks, pixels):
     Kept separate from training: independent thresholds are a diagnostic contrast,
     not an approved study amendment or evidence of generalisation.
     """
-    tau, k = S.learned_rule(samples, list(zip(blocks, pixels)))
-    metrics, _ = S.verdicts(samples, list(zip(blocks, pixels)), tau, k)
-    choices = [(float(np.mean([R.M.iou(p > t, sample.gt_pixel)
+    import run_matrix as R
+    from src.decision import fit_boundary
+    from src.metrics import iou
+    from src.prediction_diagnostics import map_diagnostics, collapse_summary
+
+    _, tau, k = fit_boundary(samples, blocks, pixels)
+    pred_blocks = [b > tau for b in blocks]
+    pred_pixels = [p > tau for p in pixels]
+    pred_classes = [int(b.sum() > k) for b in pred_blocks]
+    metrics = R.score(samples, pred_blocks, pred_pixels, pred_classes)
+    choices = [(float(np.mean([iou(p > t, sample.gt_pixel)
                                for p, sample in zip(pixels, samples) if sample.cls])), float(t))
                for t in np.linspace(.05, .95, 19)]
     best_iou, pixel_tau = max(choices, key=lambda item: (item[0], -item[1]))
     intact = [int((p > pixel_tau).sum()) for p,sample in zip(pixels, samples) if not sample.cls]
-    local_ious = [R.M.iou(p > pixel_tau, sample.gt_pixel) for p,sample in zip(pixels, samples)
+    local_ious = [iou(p > pixel_tau, sample.gt_pixel) for p,sample in zip(pixels, samples)
                   if sample.cls and sample.family != 'B1:jpeg75']
-    by_family = {family: float(np.mean([R.M.iou(p > pixel_tau, sample.gt_pixel)
+    by_family = {family: float(np.mean([iou(p > pixel_tau, sample.gt_pixel)
                                       for p,sample in zip(pixels, samples) if sample.cls and sample.family == family]))
                  for family in sorted({sample.family for sample in samples if sample.cls})}
     return {'shared_rule': {'tau': tau, 'k': k, 'balanced_accuracy': metrics['balanced_accuracy'],
@@ -57,6 +58,16 @@ def operating_point_audit(samples, blocks, pixels):
 
 
 def main():
+    # Keep analysis-only helpers importable without the optional Torch runtime.
+    # The heavier training stack is needed only when the CLI is actually run.
+    import run_matrix as R
+    import run_isic_study as S
+    from src.authentic_training import pretrain_authentic
+    from src.isic_meta import Metadata
+    from src.names import model_name
+    from src.persistence import atomic_json, atomic_write, source_digest
+    from src.prediction_diagnostics import map_diagnostics, collapse_summary
+
     ap = argparse.ArgumentParser(__doc__)
     ap.add_argument('--synthetic', action='store_true')
     ap.add_argument('--data', type=Path)

@@ -29,9 +29,6 @@ def residual_mask(recovered, threshold=.2):
 
 class EditGuard:
     def __init__(self,checkout,checkpoint,device='cpu'):
-        import torch
-        import yaml
-        self.torch=torch;self.device=device
         checkout=Path(checkout).resolve();checkpoint=Path(checkpoint).resolve()
         commit=subprocess.check_output(['git','-C',str(checkout),'rev-parse','HEAD'],text=True).strip()
         if commit!=PINNED_COMMIT:raise ValueError('reviewed pinned EditGuard commit required')
@@ -39,6 +36,10 @@ class EditGuard:
         if dirty:raise ValueError('upstream code checkout must have no tracked changes')
         digest=hashlib.md5(checkpoint.read_bytes()).hexdigest()
         if digest!=CLEAN_MD5:raise ValueError('expected reviewed official clean checkpoint bytes')
+        # Check checkout/checkpoint provenance before importing heavyweight runtimes.
+        import torch
+        import yaml
+        self.torch=torch;self.device=device
         if 'models' in sys.modules:raise RuntimeError('upstream models module namespace already occupied; use a fresh process')
         self.temp=tempfile.TemporaryDirectory(prefix='editguard-adapter-')
         root=Path(self.temp.name);shutil.copytree(checkout/'code'/'models',root/'models',ignore=shutil.ignore_patterns('__pycache__','*.pyc'))
