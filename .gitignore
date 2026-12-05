@@ -25,3 +25,15 @@ kaggle.json
 
 # Returned experiment archives stay local; retain compact derived evidence instead
 /google_drive/*.zip
+
+# Archives are distributed via GitHub Releases, never tracked.
+*.zip
+*.7z
+*.tar
+*.tar.gz
+*.tgz
+
+# Synthetic-only figures are regenerated locally; photo-bearing figures are never tracked.
+docs/figures/*.png
+docs/figures/*.jpg
+docs/figures/*.svg

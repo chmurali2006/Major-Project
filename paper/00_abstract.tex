@@ -1,0 +1,26 @@
+\begin{abstract}
+Detached evidence can certify an image without altering a single pixel, but the
+representation of that evidence governs three costs that are usually reported one
+at a time: how many bytes must travel with the image, how long verification takes,
+and how much spatial detail survives a detected change. On a fixed 500-image
+validation split of $512\times512$ RGB dermoscopic images under ten deterministic
+operators, we compare complete signed tile digests at four grid resolutions with a
+bounded signed-syndrome configuration. Complete digests span \SI{524378}{\byte}
+(\cfg{full4}) and \SI{131162}{\byte} (\cfg{full8}); the 16- and 32-pixel grids give
+\SI{32858}{\byte} and \SI{8282}{\byte} by closed-form accounting. The bounded
+configuration \cfg{bounded289} occupies \SI{18620}{\byte}, a 96.45\,\% reduction
+against \cfg{full4}. On the two localised-edit conditions \cfg{bounded289} returns a
+map for all 500 images and matches \cfg{full4} pixel for pixel at its 4-pixel grid,
+while \cfg{full8} loses about $0.15$ IoU at a quarter of the storage. On the seven
+global-operation conditions \cfg{bounded289} abstains on all 3{,}500 records instead
+of emitting a zero-overlap map. A compiled implementation of the decoder's
+Berlekamp--Massey locator lowers \cfg{bounded289} verification from
+\SI{4.24}{\second} to \SI{0.79}{\second} at the correction-radius boundary
+($5.3\times$), with byte-identical packets and bit-identical verdicts. We report this
+as a storage--latency--coverage trade-off measured on validation data, not as a
+superior method, and we mark every cell that is a wire-format calculation rather
+than an observation.
+\end{abstract}
+
+\noindent\textbf{Keywords:} image integrity; tamper localisation; detached evidence;
+signed hashes; bounded decoding; systems evaluation

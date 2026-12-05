@@ -1,0 +1,47 @@
+\section{Related work}
+
+\paragraph{Embedded watermarking for localisation.}
+Proactive watermarking hides evidence in the pixels and localises from the
+extracted signal. Wong's public-key watermark established verifiable image
+authentication with block-level localisation~\cite{wong1998}; Yeung and Mintzer
+gave the canonical fragile scheme~\cite{yeung1997}; Fridrich analysed the security
+of localisation under attack~\cite{fridrich2002}; Celik \emph{et al.} generalised
+to hierarchical, multi-level localisation~\cite{celik2002}. Learned replacements
+now outperform hand-crafted carriers on natural photographs: EditGuard combines a
+learned invertible network with a tamper localiser~\cite{zhang2024editguard}, and
+OmniGuard extends this to hybrid manipulation localisation with degradation-aware
+extraction~\cite{zhang2025omniguard}. Watermark Anything with localized
+messages~\cite{sander2025wam} learns region-wise localisation directly. These are
+the correct comparators for a \emph{watermarking} paper.
+
+\paragraph{Medical-image derivatives.}
+Proactive fragile watermarking for medical deepfake detection, with saliency-guided
+embedding~\cite{khaldi2026pffwm}, and pathology-aware adaptive watermarking for
+text-driven synthesis~\cite{medsign2025}, both target diagnostic-region
+preservation. A DWT--SVD ROI/RONI protection line also exists in the medical
+literature. We cite these as prior art and do not compare scores with them: their
+contracts (embed, then extract) differ from ours (never touch the pixels).
+
+\paragraph{Non-embedding integrity evidence.}
+DICOM PS3.15 Annex C defines digital-signature profiles for pixel data~\cite{dicomPS315};
+signed manifests and detached sidecars are the non-embedding alternative. Non-embedding
+medical authentication using MSB-driven reference mapping has also been
+published~\cite{electronics2026nonembed}. Our comparison is therefore
+\emph{within} the non-embedding family: complete digests versus a bounded syndrome,
+i.e.\ a storage/coverage trade-off inside one trust model, not a battle between
+paradigms.
+
+\paragraph{Coding ingredients.}
+Berlekamp--Massey decoding of power-sum syndromes over a finite field is textbook
+coding theory; we use it as a bounded-distance decoder for changed-tile positions.
+Ed25519 follows RFC~8032~\cite{rfc8032} and SHA-256 follows FIPS~180-4~\cite{fips180}.
+None of these is claimed as a contribution.
+
+\paragraph{Positioning.}
+The closest conceptual neighbour is a signed Merkle manifest: both are detached and
+both localise at tile granularity. The difference is the trade-off axis. A Merkle
+proof grows with the number of changed tiles, while a bounded syndrome sidecar is
+fixed at $124+64t$ bytes and refuses to answer past its budget. Section~\ref{sec:capacity}
+quantifies the refusal boundary; we leave the Merkle baseline as stated future work
+with a fully specified proof format (Appendix~\ref{app:merkle}) rather than an
+unmeasured claim.

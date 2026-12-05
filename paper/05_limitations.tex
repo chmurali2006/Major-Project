@@ -1,0 +1,54 @@
+\section{Limitations}
+
+\paragraph{Two configurations are calculations, not observations.}
+\cfg{full16} (\SI{32858}{\byte}) and \cfg{full32} (\SI{8282}{\byte}) follow from
+Equation~\eqref{eq:full}; their table cells are a wire-format calculation, and this
+paper reports no validation outcome for them.
+Anyone who reads the size table as a result is reading it wrong; the table says so
+in its own last column. The v2 runner that would produce those outcomes exists and
+is guarded, but it needs authorized ISIC pixels that were not available here.
+
+\paragraph{Two evidence sources, deliberately separated.}
+Coverage numbers on medical pixels are returned validation records whose signatures
+were checked against the returned key and whose maps were recomputed, but whose
+operators were not replayed from source pixels in our environment. Capacity and
+latency numbers are our own measurement, on synthetic pixels. Neither source
+validates the other, and we do not present them as a single experiment.
+
+\paragraph{No patient-level inference.}
+The ISIC 2019 validation cohort supports image-level descriptive intervals only. It
+carries no usable patient grouping in this study, so nothing here is a
+patient-clustered estimate and no confidence interval should be read as one.
+
+\paragraph{Excluded splits.}
+The 500-image internal holdout and PH2 are not used, not predicted on and not cited.
+This is a validation-stage systems evaluation, not a confirmation study.
+
+\paragraph{No external cohort, no neural baselines.}
+The planned external evaluation (SIIM-ISIC 2020, patient-grouped) and the planned
+proactive-watermark comparison (EditGuard, OmniGuard) were not run. For the neural
+baselines the obstacle is not only compute: neither upstream repository ships a
+license file, so publishing numbers computed from those checkpoints, and certainly
+redistributing them, is not something we are willing to do on an assumed permission.
+The comparison is therefore absent rather than unfavourable or favourable.
+
+\paragraph{Surrogate operators.}
+The local Gaussian-blur patch is a surrogate for a localised edit. It is not
+verified lesion removal, and no semantic or diagnostic conclusion may be drawn from
+the IoU on that condition. All ten operators treat any exact RGB change, including
+recompression and filtering, as an integrity failure; a method that intends to
+tolerate benign transformations needs a different contract.
+
+\paragraph{Epistemic limits of the mechanisms.}
+(a) Perceptual hashing, if used for duplicate screening in a future external cohort,
+screens for likely near-duplicates and does not prove zero image or patient overlap.
+(b) Wall-clock timestamps record system run time; they are not cryptographic
+attestation. (c) Packaging a public key with its SHA-256 fingerprint binds a return
+internally; it does not authenticate the issuer's identity without an out-of-band
+trusted fingerprint. (d) Maps are tile-granular: a matched tile is not a
+pixel-exact localisation.
+
+\paragraph{Benchmark scope.}
+The latency panel is one CPU, two seeds, three repetitions per cell, with warm-up
+excluded. It supports a within-machine comparison of two implementations and
+nothing more.

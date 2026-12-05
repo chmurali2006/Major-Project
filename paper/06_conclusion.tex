@@ -1,0 +1,27 @@
+\section{Conclusion}
+
+For a fixed $512\times512$ RGB representation, detached integrity evidence offers a
+range of operating points, and the choice among them is a budget decision rather
+than a quality ranking. Complete tile digests at a coarse grid buy small sidecars at
+the price of localisation resolution: dropping from a 4-pixel to an 8-pixel grid
+saves \SI{393216}{\byte} per image and costs about $0.15$ pixel IoU on localised
+edits. A bounded signed syndrome reaches \SI{18620}{\byte} at the 4-pixel grid,
+matches the finest complete-digest map on localised edits, and refuses to answer at
+all when more than 289 tiles change. That refusal is the point: it is a known,
+sharp boundary rather than a silent, optimistic map.
+
+Compiling the decoder's locator changes the cost of the bounded operating point
+without changing its semantics, reducing verification at the radius boundary by a
+factor of $5.3$ while producing byte-identical packets and bit-identical verdicts.
+We report it as an implementation improvement to a textbook algorithm, not as a
+new result.
+
+Three follow-ups would complete the picture, and each is gated on evidence we do
+not yet have: executing the guarded five-configuration validation run to replace the
+two calculated cells with observations; adding a signed Merkle baseline with the
+proof format specified in Appendix~\ref{app:merkle}; and, if an external
+patient-grouped cohort and a licensed neural baseline become available, asking
+whether verified-tile evidence improves small-edit localisation over block
+expansion. Until then the honest summary is the one in the tables: a measured
+storage, latency and coverage trade-off on validation data, with its unmeasured
+cells marked as such.

@@ -132,7 +132,7 @@ Do not claim a new clinically reliable method, clinical benefit/safety, patient-
 
 ## Context-package contents and exclusions
 
-A curated project context package has been built at [`deliverables/PROJECT_CONTEXT_BUNDLE_2026-10-19.zip`](deliverables/PROJECT_CONTEXT_BUNDLE_2026-10-19.zip). It contains source, tests, protocols, current and historical status documents, source-only sanitized notebooks, and derived text/JSON/CSV audit records with a SHA-256 manifest. It intentionally excludes original medical pixels, restricted model weights, credentials/private keys, image-bearing/raw result ZIPs (including the T1 return archive with visual panels), opaque NPZ/map binaries, full-text papers, images, and Git internals. It is a complete **project-context and reproducibility-source package within privacy/licensing limits**, not a byte-for-byte clone or data/model package. Exact included paths/hashes are in `deliverables/PACKAGE_MANIFEST.csv`; exclusions are described in the archive-root `PACKAGE_EXCLUSIONS.md` and `deliverables/PROJECT_CONTEXT_PACKAGE_README.md`.
+A curated project context package has been built at `deliverables/PROJECT_CONTEXT_BUNDLE_2026-10-19.zip` (Release-only; rebuild with `python scripts/build_context_package.py`). It contains source, tests, protocols, current and historical status documents, source-only sanitized notebooks, and derived text/JSON/CSV audit records with a SHA-256 manifest. It intentionally excludes original medical pixels, restricted model weights, credentials/private keys, image-bearing/raw result ZIPs (including the T1 return archive with visual panels), opaque NPZ/map binaries, full-text papers, images, and Git internals. It is a complete **project-context and reproducibility-source package within privacy/licensing limits**, not a byte-for-byte clone or data/model package. Exact included paths/hashes are in `deliverables/PACKAGE_MANIFEST.csv`; exclusions are described in the archive-root `PACKAGE_EXCLUSIONS.md` and `deliverables/PROJECT_CONTEXT_PACKAGE_README.md`.
 ```
 
 ### 02. deliverables/PROJECT_CONTEXT_PACKAGE_README.md
@@ -626,7 +626,7 @@ Do **not** claim:
 | File/location | Role |
 |---|---|
 | `PROJECT_CONTEXT_MASTER.md` | Authoritative crosswalk/status snapshot; start here. |
-| `deliverables/PROJECT_CONTEXT_BUNDLE_2026-10-19.zip` and `deliverables/PACKAGE_MANIFEST.csv` | Curated source/context/evidence package with per-file SHA-256 inventory; raw pixels, weights and unscreened archives excluded. |
+| `deliverables/PROJECT_CONTEXT_BUNDLE_2026-10-19.zip` (Release-only; rebuild with `python scripts/build_context_package.py`) and `deliverables/PACKAGE_MANIFEST.csv` | Curated source/context/evidence package with per-file SHA-256 inventory; raw pixels, weights and unscreened archives excluded. |
 | `README.md`, `RUNNING.md`, `PROTOCOL_V2.md` | Root project entry point, safe current run guidance, and the separate RGB-HMAC v2 protocol. Legacy `heldout` workflow is revoked. |
 | `src/`, `scripts/`, `tests/` | Implementation, runners, audits and software verification. Tests are engineering evidence, not research outcomes. |
 | `deliverables/TEST_SPLIT_RECOVERY_DECISION.md` | Controlling recovery-closed decision and condition for reopening. |
@@ -1138,7 +1138,7 @@ Historical PH2 work is also present in this repository; we do not describe PH2 a
 - [Open technical questions](docs/DESIGN_REVIEW.md#5-open-questions)
 - [References and bibliography caveats](docs/LITERATURE.md)
 - [Complete narrative compilation](deliverables/PROJECT_COMPLETE_DOCUMENT_COMPILATION.md) (documentation-only compilation).
-- [Curated full project context/source bundle](deliverables/PROJECT_CONTEXT_BUNDLE_2026-10-19.zip) with included-file hashes and documented exclusions; not a raw-data or weights package. See [package guide](deliverables/PROJECT_CONTEXT_PACKAGE_README.md).
+- Curated full project context/source bundle (Release-only, not tracked; rebuild with `python scripts/build_context_package.py`) with included-file hashes and documented exclusions; not a raw-data or weights package. See [package guide](deliverables/PROJECT_CONTEXT_PACKAGE_README.md).
 
 The current fragile verifier uses block-local RGB HMAC tags. The main learned
 model estimates pixel localisation; the attention-enhanced model and seven
