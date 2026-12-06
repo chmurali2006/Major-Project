@@ -42,7 +42,7 @@ from src import paper_aligned_operators as O
 from src import wam_metrics as W
 
 # Pinned, because a baseline whose weights drift is not a baseline.
-WAM_COMMIT = "9a1f4e2a4ae3a3e0e1a30d6c6c8f0b2ba7c4ee4e"
+WAM_COMMIT = "2c08af04d037d5667c02f6ddebbda9ff04581c3e"
 WAM_CHECKPOINT_URL = "https://dl.fbaipublicfiles.com/watermark_anything/wam_mit.pth"
 WAM_LICENSE = "MIT"
 MESSAGE_BITS = 32
@@ -406,6 +406,13 @@ def summarise(records: list[dict]) -> dict:
 def run(preparation: Path, out: Path, *, checkpoint: Path, device: str,
         cohort_sha256: str, repo: Path | None = None) -> dict:
     """Drive the whole protocol. Refuses to overwrite, and refuses to invent weights."""
+    # Same contradiction as the M1 runner, and the same shipped notebooks: preparation
+    # under OUT/preparation makes OUT exist before the run starts. Name the cause.
+    if preparation == out or out in preparation.parents:
+        raise SystemExit(
+            f"output directory {out} is inside the preparation directory {preparation}; "
+            "the runner creates its output directory, so it cannot live inside one that "
+            "already exists. Point --out somewhere that does not exist yet.")
     if out.exists():
         raise SystemExit(f"refusing to overwrite existing output: {out}")
     if not checkpoint.is_file():

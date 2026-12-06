@@ -102,20 +102,29 @@ external-cohort or patient-level claim, and the elliptical inpaint is an OpenCV 
 *surrogate* for lesion removal, not lesion removal.
 """)
 
-    add("code", """import os, subprocess, sys
+    add("code", """import os, shutil, subprocess, sys
 os.environ['OMP_NUM_THREADS'] = '2'
 from pathlib import Path
 
 INPUT = Path('/kaggle/input')
 WORK = Path('/kaggle/working')
 OUT = WORK / 'wam-mit-validation-500'
-PREPARATION = OUT / 'preparation'
+PREPARATION = WORK / 'wam-mit-validation-500-preparation'
+# The runner creates OUT and refuses to run if it already exists, so PREPARATION must
+# NOT be nested inside OUT. It was, in the version that failed on Kaggle.
+# Re-entrant: preparation.json is the completion marker, so a half-written preparation
+# is discarded rather than trusted. OUT is only removed when there is no summary to
+# lose, which means no completed result can be destroyed by a rerun.
+if PREPARATION.exists() and not (PREPARATION / 'preparation.json').is_file():
+    shutil.rmtree(PREPARATION)
+if OUT.exists() and not all((OUT / n).is_file() for n in ('rows.json', 'summary.json')):
+    shutil.rmtree(OUT)
 
 # The checkpoint lives only in this session's working directory. It is never written
 # anywhere that could be committed, and its digest is recorded in the summary.
 CHECKPOINT_DIR = WORK / 'wam-weights'
 CHECKPOINT = CHECKPOINT_DIR / 'wam_mit.pth'
-WAM_COMMIT = '9a1f4e2a4ae3a3e0e1a30d6c6c8f0b2ba7c4ee4e'
+WAM_COMMIT = '2c08af04d037d5667c02f6ddebbda9ff04581c3e'
 
 print('GPU:', subprocess.run(['nvidia-smi', '--query-gpu=name,memory.total',
                               '--format=csv,noheader'], capture_output=True, text=True).stdout
@@ -156,10 +165,21 @@ print('Cohort verified:', {COHORT_SHA256!r})
 
     add("code", """# Upstream code at a pinned commit, so the architecture matches the weights.
 WAM_REPO = WORK / 'watermark-anything'
+# Both steps are needed on every run, not just the first: a resumed session can have a
+# clone at the wrong revision, and skipping the checkout would then run different code
+# from the one recorded in the summary.
 if not WAM_REPO.exists():
-    subprocess.run(['git', 'clone', '--quiet', 'https://github.com/facebookresearch/watermark-anything',
+    subprocess.run(['git', 'clone', '--quiet',
+                    'https://github.com/facebookresearch/watermark-anything',
                     str(WAM_REPO)], check=True)
-    subprocess.run(['git', '-C', str(WAM_REPO), 'checkout', '--quiet', WAM_COMMIT], check=True)
+subprocess.run(['git', '-C', str(WAM_REPO), 'fetch', '--quiet', '--depth', '1', 'origin',
+                WAM_COMMIT], check=False)
+subprocess.run(['git', '-C', str(WAM_REPO), 'checkout', '--quiet', WAM_COMMIT], check=True)
+_head = subprocess.run(['git', '-C', str(WAM_REPO), 'rev-parse', 'HEAD'],
+                       capture_output=True, text=True, check=True).stdout.strip()
+assert _head == WAM_COMMIT, (
+    'checked-out revision is ' + _head + ', not the pinned ' + WAM_COMMIT +
+    '. The weights are only valid for the architecture at the pinned commit.')
 subprocess.run([sys.executable, '-m', 'pip', 'install', '-q', '-e', str(WAM_REPO)], check=True)
 licence = (WAM_REPO / 'LICENSE').read_text()
 assert 'MIT License' in licence, 'upstream licence is not the MIT text this run assumes'
@@ -206,7 +226,9 @@ assert not _missing, (
     'Missing ' + str(len(_missing)) + ' of ' + str(len(_wanted)) + ' validation images, '
     'first few: ' + str(_missing[:5]) + '. Usually an unextracted .zip or the wrong '
     'attachment. TRAIN and TEST pixels are never opened.')
-assert not OUT.exists(), 'Choose a fresh OUT; this notebook never overwrites earlier runs'
+assert not OUT.exists(), ('The runner refuses an existing OUT. If this fires after a '
+                          'completed run, download the export first, then delete '
+                          + str(OUT))
 """)
 
     add("code", """# Preparation hashes each prepared 512x512 RGB; the runner checks every image against
