@@ -31,14 +31,12 @@ tile level, and we report it as a consistency check rather than an independent
 result.
 
 The two grid controls bought at a ninety-plus percent size saving cost far more
-localisation than the coarser neighbour they were expected to resemble.
-\cfg{full8} reports $0.6797$ and $0.6436$, losing $0.158$ and $0.151$ IoU.
+localisation than the coarser neighbour they were expected to resemble:
+\cfg{full8} reports $0.6797$ and $0.6436$.
 \cfg{full16} saves \SI{491520}{\byte} against \cfg{full4} and falls to $0.4658$ and
 $0.4409$; \cfg{full32} saves \SI{516096}{\byte} and falls to $0.2641$ and $0.2498$.
-Measured on the same 500 images and the same operators, fine-map quality degrades
-far faster than the byte saving grows: the 16-pixel and 32-pixel grids give up
-roughly half and three quarters of the tile-level IoU respectively. The dominance
-statement differs by configuration, and we state each case exactly.
+Fine-map quality therefore degrades far faster than the byte saving grows. The
+dominance statement differs by configuration, and we state each case exactly.
 \cfg{bounded289} (\SI{18620}{\byte}) strictly dominates \cfg{full4}, \cfg{full8} and
 \cfg{full16} on both axes: it is smaller than each of them and matches or beats
 their IoU. Against \cfg{full32} (\SI{8282}{\byte}) it does \emph{not} dominate:
@@ -131,7 +129,32 @@ throughput claim, and not an ISIC latency result.
   \label{fig:capacity}
 \end{figure}
 
-\input{tables/latency}
+The complete latency curve is plotted in panel~B of Figure~\ref{fig:capacity}; we do
+not repeat it as a table, because the same ten measurements in two forms would spend a
+quarter of a page restating a figure.
+
+\subsection{A measured Merkle comparator}
+\label{sec:merkle}
+
+Appendix~\ref{app:merkle} previously costed a signed Merkle manifest without running
+it. We now execute it on the same seeded synthetic pixels as Section~\ref{sec:capacity}: a fixed
+\SI{122}{\byte} sidecar plus \SI{482}{\byte} per changed tile
+(Table~\ref{tab:merkle}), against \cfg{bounded289}'s flat \SI{18620}{\byte}. Neither
+dominates. Below $k=39$ the Merkle answer is smaller; by $k=289$ it is
+\SI{139420}{\byte}, $7.5\times$ larger, and it does not exceed \cfg{full4} until
+$k=1{,}088$. The bounded construction buys generality up to a hard radius; Merkle buys
+exactness for arbitrary $k$ at a cost that grows with the damage.
+
+The security properties differ more than the byte counts. A Merkle path proves one tile
+was genuine at signing and has since changed, because the path must reproduce the signed
+root, and a fabricated original leaf is rejected. It does not prove the receiver was told
+about \emph{every} changed tile, since a sender can withhold proofs; establishing the
+absence of other changes costs a full walk of $16{,}384\times482$ bytes, which we do not
+claim as a practical cost. The bounded decoder either answers completely or abstains.
+That is a different contract, not a better one, which is why the two are reported side
+by side rather than ranked.
+
+\input{tables/merkle}
 
 \subsection{Summary of what is and is not measured}
 

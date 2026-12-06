@@ -50,6 +50,8 @@ The closest conceptual neighbour is a signed Merkle manifest: both are detached 
 both localise at tile granularity. The difference is the trade-off axis. A Merkle
 proof grows with the number of changed tiles, while a bounded syndrome sidecar is
 fixed at $124+64t$ bytes and refuses to answer past its budget. Section~\ref{sec:capacity}
-quantifies the refusal boundary; we leave the Merkle baseline as stated future work
-with a fully specified proof format (Appendix~\ref{app:merkle}) rather than an
-unmeasured claim.
+quantifies the refusal boundary, and Section~\ref{sec:merkle} measures the Merkle
+construction against it on a common wire format and edit grid rather than leaving it
+as a specification (Appendix~\ref{app:merkle}). The comparison is reported as an
+exchange, not a ranking: Merkle is exact for arbitrary $k$ at linear cost, the bounded
+syndrome is fixed-cost up to a hard radius and then abstains.
