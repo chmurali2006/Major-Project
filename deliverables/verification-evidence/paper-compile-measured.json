@@ -3,7 +3,7 @@
   "note": "Measured page counts from a real TeX Live compile, not the estimator. Recorded here because the CI artifact and job log are not reachable from the development sandbox, and a page count that exists only inside an artifact is not a reported measurement.",
   "source_run": {
     "workflow": "paper-compile",
-    "run_id": 47623561011,
+    "run_id": 47623844471,
     "head_sha": "see git log for the commit that last updated this file",
     "all_venues": "success"
   },
@@ -17,11 +17,11 @@
       "overfull_hboxes": 0
     },
     "lncs": {
-      "body_pages": 6,
-      "total_pages": 11,
+      "body_pages": 9,
+      "total_pages": 16,
       "ceiling": 10,
       "within_ceiling": true,
-      "overfull_hboxes": 0
+      "overfull_hboxes": 2
     },
     "acm": {
       "body_pages": 3,
@@ -39,17 +39,60 @@
   "history": [
     {
       "run_id": 47620708371,
-      "ieee": {"body_pages": 4, "total_pages": 7, "overfull_hboxes": 9},
-      "acm": {"body_pages": 4, "total_pages": 7, "overfull_hboxes": 10},
-      "lncs": {"body_pages": 9, "total_pages": 16, "overfull_hboxes": 6},
+      "ieee": {
+        "body_pages": 4,
+        "total_pages": 7,
+        "overfull_hboxes": 9
+      },
+      "acm": {
+        "body_pages": 4,
+        "total_pages": 7,
+        "overfull_hboxes": 10
+      },
+      "lncs": {
+        "body_pages": 9,
+        "total_pages": 16,
+        "overfull_hboxes": 6
+      },
       "note": "first fully successful compile of all three venues"
     },
     {
       "run_id": 47623561011,
-      "ieee": {"body_pages": 4, "total_pages": 8, "overfull_hboxes": 0},
-      "acm": {"body_pages": 3, "total_pages": 8, "overfull_hboxes": 3},
-      "lncs": {"body_pages": 6, "total_pages": 11, "overfull_hboxes": 0},
+      "ieee": {
+        "body_pages": 4,
+        "total_pages": 8,
+        "overfull_hboxes": 0
+      },
+      "acm": {
+        "body_pages": 3,
+        "total_pages": 8,
+        "overfull_hboxes": 3
+      },
+      "lncs": {
+        "body_pages": 6,
+        "total_pages": 11,
+        "overfull_hboxes": 0
+      },
       "note": "after the overfull-box fixes: \\path for file paths, tight table padding, minipage table notes, emergencystretch, and \\iftwocol table* floats. The IEEE total grew by one page because the four tables now span both columns rather than being squeezed into one."
+    },
+    {
+      "run_id": 47623844471,
+      "ieee": {
+        "body_pages": 4,
+        "total_pages": 8,
+        "overfull_hboxes": 0
+      },
+      "acm": {
+        "body_pages": 3,
+        "total_pages": 8,
+        "overfull_hboxes": 3
+      },
+      "lncs": {
+        "body_pages": 9,
+        "total_pages": 16,
+        "overfull_hboxes": 2
+      },
+      "note": "llncs margins reverted to the class default. The LNCS length under Springer's own template is 9 body pages, not 6: the earlier 6 came from widened margins that the venue will not use. 9 still fits the 10-page ceiling with one page of headroom."
     }
   ],
   "estimator_comparison": {
@@ -58,8 +101,8 @@
     "estimator_lncs": 9.49,
     "measured_ieee_body": 4,
     "measured_acm_body": 3,
-    "measured_lncs_body": 6,
-    "note": "The estimator previously used words-per-column as words-per-page for the two two-column classes, which doubled its text cost and predicted 6.5 pp for a 4-page IEEE paper. It now agrees with the compile to within 0.4 pp on the two-column venues. It is deliberately pessimistic for LNCS (9.5 predicted, 6 measured) because it assumes llncs's default narrow text block, while the compile widens the margins.",
+    "measured_lncs_body": 9,
+    "note": "The estimator previously used words-per-column as words-per-page for the two two-column classes, which doubled its text cost and predicted 6.5 pp for a 4-page IEEE paper. It now agrees with the compile within 0.5 pp on all three venues under their own templates.",
     "consequence": "Every venue has real headroom: IEEE 2 pp, ACM 7 pp, LNCS 4 pp. Nothing needs to be cut to fit any of the three."
   },
   "open_quality_item": {
