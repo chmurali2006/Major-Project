@@ -28,7 +28,7 @@ class StubBackend:
     def __init__(self, probability_seed=5):
         self.probability_seed = probability_seed
 
-    def embed(self, rgb, message, scaling_w):
+    def embed(self, rgb, message):
         out = rgb.astype(np.int16).copy()
         out[0, 0, 0] += 1
         return np.clip(out, 0, 255).astype(np.uint8)
@@ -216,3 +216,57 @@ class TestShippedNotebook:
         assert "not a head-to-head ranking" in text.lower()
         assert "sidecar bytes" in text
         assert "cryptographic proof" in text
+
+
+class TestUpstreamApiContract:
+    """Every assertion here is a mistake the first wrapper made against upstream.
+
+    None of these could fail in this sandbox -- they need torch and the checkpoint -- so
+    they are pinned as source-level facts instead of being discovered on a GPU box hours
+    into a run.
+    """
+
+    def test_scaling_w_is_not_passed_to_embed(self):
+        source = open("scripts/experiment_wam_mit_validation.py").read()
+        assert "scaling_w=scaling_w" not in source
+        assert ".embed(image, bits)" in source, "embed takes (imgs, msgs) and nothing else"
+
+    def test_model_is_built_from_params_json_not_a_bare_state_dict(self):
+        source = open("scripts/experiment_wam_mit_validation.py").read()
+        assert "load_model_from_checkpoint" in source
+        assert "params.json" in source
+        assert "state = torch.load" not in source
+
+    def test_detect_output_is_read_as_preds_not_preds_w(self):
+        source = open("scripts/experiment_wam_mit_validation.py").read()
+        assert 'outputs["preds_w"]' not in source
+        assert '[\"preds\"]' in source or '["preds"]' in source
+
+    def test_detect_shape_is_validated_before_use(self):
+        source = open("scripts/experiment_wam_mit_validation.py").read()
+        assert "expected " in source and "1+nbits" in source
+
+    def test_message_decoding_weights_bits_by_the_mask(self):
+        """Averaging over the whole image would decode background noise as signal."""
+        import numpy as np
+
+        class Tiny:
+            def __init__(self, a): self.a = np.asarray(a, dtype=np.float64)
+            def unsqueeze(self, d): return Tiny(np.expand_dims(self.a, d))
+            def sum(self, dim=None): return Tiny(self.a.sum(axis=dim))
+            def clamp_min(self, v): return Tiny(np.maximum(self.a, v))
+            def __truediv__(self, other): return Tiny(self.a / other.a)
+            def __mul__(self, other): return Tiny(self.a * other.a)
+            def __gt__(self, v): return Tiny(self.a > v)
+            def float(self): return self
+            def cpu(self): return self
+            def numpy(self): return self.a
+
+        logits = np.array([[[[-2., 9.], [9., 9.]], [[2., -9.], [-9., -9.]]]])
+        mask = np.array([[[1., 0.], [0., 0.]]])
+        assert WAM.message_from_preds(Tiny(logits), Tiny(mask)).tolist() == [[0, 1]]
+
+    def test_the_notebook_passes_the_repo_path(self):
+        notebook = json.loads(open("deliverables/kaggle_wam_mit_validation.ipynb").read())
+        text = "\n".join("".join(c["source"]) for c in notebook["cells"])
+        assert "'--repo', str(WAM_REPO)" in text, "params.json lives in the checkout"
