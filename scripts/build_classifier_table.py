@@ -106,16 +106,16 @@ def classifier_table(payload: dict) -> str:
         r"\centering",
         TIGHT,
         r"\caption{What the ten deterministic operators do to the adapted DenseNet121 "
-        r"(no augmentation) on the 500-image validation split, ordered by the change in "
-        r"the melanoma margin. The margin is "
-        r"$\ln(p_{\mathrm{nonMEL}}/p_{\mathrm{MEL}})$ averaged over the MEL images of that "
-        r"condition, so a positive $\Delta$ means the melanoma images moved toward a "
-        r"non-melanoma verdict; rows above the rule cross zero. The margin is recovered "
+        r"(no augmentation) on the 500-image validation split, ordered by the change "
+        r"in the melanoma margin $\ln(p_{\mathrm{nonMEL}}/p_{\mathrm{MEL}})$ averaged over "
+        r"that condition's MEL images, so a positive $\Delta$ means they moved toward a "
+        r"non-melanoma verdict and rows above the rule cross zero. The margin is recovered "
         r"\emph{exactly} from the returned two-class probabilities "
         r"($a-b=\ln p_0-\ln p_1$), not from re-run inference: the archive holds no "
         r"logits and no checkpoints, and absolute logits are not recoverable. "
-        r"\emph{Reading} is the descriptive rule $\Delta\mathrm{AUC}>-0.02\Rightarrow$ "
-        r"ranking preserved, otherwise discriminability lost; it is not a test.}",
+        r"\emph{Reading} is the descriptive rule "
+        r"$\Delta\mathrm{AUC}>-0.02\Rightarrow$ ranking preserved, else "
+        r"discriminability lost; it is not a test.}",
         r"\label{tab:classifier}",
         r"\begin{tabular}{l r r r r r l}",
         r"\toprule",

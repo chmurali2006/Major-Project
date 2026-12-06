@@ -205,7 +205,8 @@ class TestPaperTable:
     def test_the_caption_states_the_margin_direction(self):
         # The sign convention is the whole point: a reader must know which way is bad.
         table = self._table()
-        assert "positive $\\Delta$ means the melanoma images moved toward a" in table
+        assert "positive $\\Delta$ means they moved toward a" in table
+        assert "non-melanoma verdict" in table
 
     def test_the_unmodified_row_sits_inside_the_sorted_block(self):
         """Sorting by the margin change is what makes the sign flip visible."""

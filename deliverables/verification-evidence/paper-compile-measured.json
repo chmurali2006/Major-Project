@@ -3,29 +3,30 @@
   "note": "Measured page counts from a real TeX Live compile, not the estimator. Recorded here because the CI artifact and job log are not reachable from the development sandbox, and a page count that exists only inside an artifact is not a reported measurement.",
   "source_run": {
     "workflow": "paper-compile",
-    "run_id": 47628309552,
-    "head_sha": "see git log for the commit that last updated this file",
-    "all_venues": "success"
+    "run_id": 47632977859,
+    "head_sha": "1df1e73",
+    "all_venues": "success",
+    "note": "run id is the paper-compile run for commit 1df1e73; the page counts below are read from its check-run annotations, which are the only part of a CI run reachable from the development sandbox."
   },
   "engine": "pdflatex via latexmk, TeX Live on ubuntu-latest",
   "measured": {
     "ieee": {
       "body_pages": 4,
-      "total_pages": 8,
+      "total_pages": 9,
       "ceiling": 6,
       "within_ceiling": true,
       "overfull_hboxes": 0
     },
     "lncs": {
-      "body_pages": 9,
-      "total_pages": 16,
+      "body_pages": 10,
+      "total_pages": 18,
       "ceiling": 10,
       "within_ceiling": true,
       "overfull_hboxes": 0
     },
     "acm": {
-      "body_pages": 3,
-      "total_pages": 8,
+      "body_pages": 4,
+      "total_pages": 9,
       "ceiling": 10,
       "within_ceiling": true,
       "overfull_hboxes": 0
@@ -131,17 +132,57 @@
         "overfull_hboxes": 0
       },
       "note": "all three venues build with zero overfull boxes. The last two were the appendix path list, cured by \\raggedright."
+    },
+    {
+      "run_id": 47632465575,
+      "head_sha": "50b8e28",
+      "ieee": {
+        "body_pages": 4,
+        "total_pages": 9,
+        "overfull_hboxes": 1
+      },
+      "acm": {
+        "body_pages": 4,
+        "total_pages": 9,
+        "overfull_hboxes": 0
+      },
+      "lncs": {
+        "body_pages": 10,
+        "total_pages": 18,
+        "overfull_hboxes": 0
+      },
+      "note": "the M3 classifier section and its seven-column table land here. The table was a single-column float in a two-column venue and produced exactly one overfull box in IEEE; the page count did not move, so the cost was a margin violation, not length."
+    },
+    {
+      "run_id": 47632977859,
+      "head_sha": "1df1e73",
+      "ieee": {
+        "body_pages": 4,
+        "total_pages": 9,
+        "overfull_hboxes": 0
+      },
+      "acm": {
+        "body_pages": 4,
+        "total_pages": 9,
+        "overfull_hboxes": 0
+      },
+      "lncs": {
+        "body_pages": 10,
+        "total_pages": 18,
+        "overfull_hboxes": 0
+      },
+      "note": "the classifier table starred with \\\\iftwocol. All three venues build with zero overfull boxes and inside their ceilings. LNCS is now at its 10-page ceiling with 0 pages of headroom: the M3 section cost LNCS one body page (9 -> 10), and the next addition to the manuscript will not fit LNCS without a cut."
     }
   ],
   "estimator_comparison": {
-    "estimator_ieee": 4.28,
-    "estimator_acm": 4.39,
-    "estimator_lncs": 9.49,
+    "estimator_ieee": 4.89,
+    "estimator_acm": 5.02,
+    "estimator_lncs": 10.74,
     "measured_ieee_body": 4,
-    "measured_acm_body": 3,
-    "measured_lncs_body": 9,
-    "note": "The estimator previously used words-per-column as words-per-page for the two two-column classes, which doubled its text cost and predicted 6.5 pp for a 4-page IEEE paper. It now agrees with the compile within 0.5 pp on all three venues under their own templates.",
-    "consequence": "Every venue has real headroom: IEEE 2 pp, ACM 7 pp, LNCS 4 pp. Nothing needs to be cut to fit any of the three."
+    "measured_acm_body": 4,
+    "measured_lncs_body": 10,
+    "note": "The estimator over-predicts by 0.89 pp on IEEE, 1.02 on ACM and 0.74 on LNCS, because it cannot see how efficiently tables and figures fill a column. It is a cross-check, not the authority.",
+    "consequence": "CIE: measured headroom is IEEE 2 pp, ACM 6 pp, LNCS 0 pp. LNCS has no room left."
   },
   "open_quality_item": {
     "item": "overfull hboxes",
