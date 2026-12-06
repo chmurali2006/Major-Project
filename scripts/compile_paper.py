@@ -97,10 +97,10 @@ CLASSES = {
     },
     "lncs": {
         "documentclass": r"\documentclass[runningheads]{llncs}",
-        # llncs defaults to a narrow text block. Widening it removes most of the
-        # overfull lines the compile reported (long identifiers and \texttt paths),
-        # without changing the class's own spacing conventions.
-        "margin_package": r"""\usepackage[left=2cm,right=2cm,top=2.2cm,bottom=2.2cm]{geometry}""",
+        # No margin override. Widening llncs's text block did remove overfull lines,
+        # but it also made the compiled paper disagree with the template a reviewer
+        # will use, and it hid a real length question: how long is this paper under
+        # Springer's own margins? Keep the class default and measure that.
         "packages": r"""\usepackage{amsmath,amssymb}
 \usepackage{booktabs}
 \usepackage{graphicx}
