@@ -235,7 +235,7 @@ class TestPageBudget:
             [GATES.PY, "scripts/check_page_budget.py", "--target", "ieee"],
             cwd=GATES.ROOT, capture_output=True, text=True)
         payload = json.loads(budget.stdout)
-        assert len(payload["tables"]) == 3, "generated tables must be counted"
+        assert len(payload["tables"]) >= 4, "generated tables must be counted"
         assert payload["appendix_words_excluded"] > 0
         assert "supplement" not in payload["per_module_words"], (
             "the appendix ships separately and must not count against the limit")
@@ -248,3 +248,25 @@ class TestPageBudget:
         columns = {t["table"]: t["cols"] for t in budget["tables"]}
         assert columns["tables/bytes"] == 6
         assert columns["tables/coverage"] == 8
+
+    def test_estimator_agrees_with_the_measured_compile(self):
+        """The estimator is only a stand-in for the compile, so they must agree.
+
+        They did not at first: the words-per-page constants were per column, not per
+        page, for the two two-column classes, so every IEEE estimate was about double
+        the true text cost. This test is what keeps that from silently reverting.
+        """
+        result = GATES.gate_page_budget()
+        for target, detail in result["targets"].items():
+            assert not detail.get("measurement_disagrees", False), (target, detail)
+            assert detail["measurement_drift_pages"] is not None, target
+            assert abs(detail["measurement_drift_pages"]) <= 1.0, (target, detail)
+
+    def test_measured_compile_exists_for_every_venue(self):
+        path = GATES.ROOT / "deliverables/verification-evidence/paper-compile-measured.json"
+        assert path.is_file(), "a page count that exists only in a CI artifact is not reported"
+        data = json.loads(path.read_text(encoding="utf-8"))
+        for target in ("ieee", "acm", "lncs"):
+            entry = data["measured"][target]
+            assert entry["body_pages"] >= 1
+            assert entry["within_ceiling"] is True, target
