@@ -23,7 +23,9 @@ Everything below is what the repository can *currently* defend.
 | Sharp capacity phase transition at `k = t + 1` for `t ∈ {8, 64, 289}` | **measured, synthetic seeded RGB** | `deliverables/verification-evidence/bounded-acceleration-benchmark-v2.json` |
 | Compiled locator: 5.3× at the radius boundary, 3.2× at `k=64`, 0-bit packet/verdict/map parity | **measured, synthetic seeded RGB, one CPU** | same |
 | `full16` / `full32` behaviour | **measured** — and they lose far more localisation than their byte saving suggests | `paper/tables/coverage.tex` |
-| Neural baselines (EditGuard, OmniGuard) | **not run; upstream licence absent** | `deliverables/LICENSE_COMPLIANCE.md` |
+| Signed Merkle comparator | **measured** — 122 B sidecar + 482 B/tile; crosses `bounded289` at k=39 | `deliverables/verification-evidence/merkle-comparator-v1.json`, `paper/tables/merkle.tex` |
+| Multi-scale edit battery (6 conditions) | **implemented and unit-tested, not executed** | `src/multiscale_edits.py`, `scripts/experiment_multiscale_edits_v3.py` |
+| Neural baselines (EditGuard, OmniGuard) | **not run; upstream licence absent**. The MIT-licensed Meta FAIR WAM checkpoint is the legally clean alternative and is the next comparator to acquire | `deliverables/LICENSE_COMPLIANCE.md` |
 | External cohort (SIIM-ISIC 2020) | **not run; gated on owner authorization** | `docs/PHASE_C_AUTHORIZATION_GATE.md` |
 
 ### Why that is enough for *some* venues and not others

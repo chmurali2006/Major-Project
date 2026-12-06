@@ -32,7 +32,11 @@ Legend: **DONE** · **READY** (code/artifact exists, one action away) · **BLOCK
 | 21 | Page count fitted to the chosen class | **DONE (estimated)** | `scripts/check_page_budget.py`, now a gate: IEEE 4.76 pp / ACM 4.93 pp / LNCS 6.97 pp against ceilings of 6 / 10 / 10. No TeX engine exists here, so this is a calibrated estimate with a half-page allowance, not a compile. |
 | 22 | Double-blind anonymisation + AI-use statement | **DONE** | `check_anonymity()` fails on any institution, URL, e-mail or acknowledgement block in the numbered modules (mutation-tested); statement text in `docs/AI_USE_DISCLOSURE.md` |
 | 23 | Fresh clone verifies its own tables | **DONE** | `--derived` path added; `--strict` passes on a clean checkout using the committed 40 KB aggregate |
-| 24 | Release tag `v1.0-conference` | **READY** | all six gates pass, including `--strict`; needs only the author details in `CITATION.cff` |
+| 24 | Executed Merkle comparator | **DONE** | `src/merkle_localization.py` + `scripts/benchmark_merkle_comparator.py`; 122 B sidecar + 482 B per changed tile, crossing `bounded289` at k=39. Table 4, Section 4.6. |
+| 25 | Multi-scale / irregular edit battery | **READY (not executed)** | `src/multiscale_edits.py` (6 conditions, tile bands unit-tested so copy64 lands inside t=289 and copy80 outside) + `scripts/experiment_multiscale_edits_v3.py`, verified on a synthetic cohort with 0 invariant violations. Needs the prepared validation pixels. |
+| 26 | Real TeX compile of all three classes | **READY (CI)** | `scripts/compile_paper.py` generates IEEEtran/acmart/llncs variants (verified structurally here); `.github/workflows/paper-compile.yml` compiles them on TeX Live. No TeX engine or release-binary access in this sandbox. |
+| 27 | Anti-contradiction rule in CI | **DONE** | `check_measured_claims_agree_with_tables()` fails when prose denies an outcome for a measured configuration; verified by injecting the old sentence. |
+| 28 | Release tag `v1.0-conference` | **READY** | all six gates pass, including `--strict`; needs the author details in `CITATION.cff` and a green `paper-compile` run |
 
 ## The critical path in one sentence
 
