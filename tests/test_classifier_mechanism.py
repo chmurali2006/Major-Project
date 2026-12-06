@@ -223,9 +223,14 @@ class TestPaperTable:
 
     def test_the_page_budget_still_agrees_with_the_measured_compile(self):
         """The M3 section must not push the estimator off the last real compile."""
-        import subprocess, json as js
-        out = subprocess.run([".venv/bin/python", "scripts/check_page_budget.py", "--target", "ieee"],
-                             capture_output=True, text=True, cwd=".")
+        import subprocess, sys, json as js
+        from pathlib import Path
+        root = Path(__file__).resolve().parents[1]
+        # sys.executable, not a hardcoded virtualenv: this test runs in CI too, where
+        # `.venv/bin/python` does not exist and the hardcoded path failed the gate.
+        out = subprocess.run([sys.executable, "scripts/check_page_budget.py", "--target", "ieee"],
+                             capture_output=True, text=True, cwd=root)
+        assert out.returncode in (0, 1), out.stderr[-400:]
         payload = js.loads(out.stdout)
         assert abs(payload["estimate_vs_measured_pages"]) <= 1.0, payload["estimate_vs_measured_pages"]
         assert payload["fits"] is True, payload
