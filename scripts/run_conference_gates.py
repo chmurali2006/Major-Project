@@ -195,6 +195,29 @@ def unimportable_modules() -> list[tuple[str, str, str]]:
     return [tuple(row) for row in json.loads(process.stdout.strip().splitlines()[-1])]
 
 
+def gate_page_budget() -> dict:
+    """The manuscript must fit the length ceiling of every venue in the plan.
+
+    This is an estimate, not a compile: no TeX engine is available here. It exists so
+    that a section that grows past a page limit is caught at commit time rather than
+    at submission.
+    """
+    results = {}
+    for target in ("ieee", "acm", "lncs"):
+        process = subprocess.run([PY, "scripts/check_page_budget.py", "--target", target],
+                                 cwd=ROOT, capture_output=True, text=True)
+        try:
+            payload = json.loads(process.stdout)
+        except json.JSONDecodeError:
+            return {"gate": "page-budget", "status": "fail",
+                    "stderr": process.stderr[-400:]}
+        results[target] = {"estimated_pages": payload["estimated_pages"]["total"],
+                           "band": payload["band"], "fits": payload["fits"]}
+    overflow = {name: row for name, row in results.items() if not row["fits"]}
+    return {"gate": "page-budget", "status": "pass" if not overflow else "fail",
+            "targets": results, "overflowing": sorted(overflow)}
+
+
 def gate_tests() -> dict:
     """Run the suite, skipping only what genuinely cannot run here.
 
@@ -316,7 +339,8 @@ def main() -> int:
 
     gate_tables_fresh.run_dir = args.v2_run
 
-    gates = [gate_hygiene(), gate_paper(), gate_parity(), gate_tables_fresh()]
+    gates = [gate_hygiene(), gate_paper(), gate_parity(), gate_tables_fresh(),
+             gate_page_budget()]
     if not args.skip_tests:
         gates.append(gate_tests())
     if args.strict:
