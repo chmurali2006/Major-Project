@@ -3,12 +3,9 @@
 
 \paragraph{Three budgets are sizes, not observations.}
 \cfg{bounded64} (\SI{4220}{\byte}), \cfg{bounded128} (\SI{8316}{\byte}) and
-\cfg{bounded320} (\SI{20604}{\byte}) follow from the wire format, and no runner
-executes them; those table cells are a wire-format calculation with no outcome
-column and support no claim.
-Anyone who reads the size table as a result is reading it wrong; the table says so
-in its own last column. The five configurations that were executed are labelled as
-measured in the same column.
+\cfg{bounded320} (\SI{20604}{\byte}) follow from the wire format; no runner executes
+them, so each is a wire-format calculation that supports no claim, and the table says
+so in its own last column.
 
 \paragraph{Two evidence sources, deliberately separated.}
 The coverage numbers on medical pixels come from two validation stages that must not
@@ -24,14 +21,11 @@ number in Table~\ref{tab:coverage} is a version~2 result. Capacity and latency
 numbers are a third source: our own measurement on synthetic pixels. No source
 validates another, and we never present them as a single experiment.
 
-\paragraph{No patient-level inference.}
-The ISIC 2019 validation cohort supports image-level descriptive intervals only. It
-carries no usable patient grouping in this study, so nothing here is a
-patient-clustered estimate and no confidence interval should be read as one.
-
-\paragraph{Excluded splits.}
-The 500-image internal holdout and PH2 are not used, not predicted on and not cited.
-This is a validation-stage systems evaluation, not a confirmation study.
+\paragraph{No patient-level inference, and no excluded split.}
+The ISIC 2019 validation cohort supports image-level descriptive statistics only: it
+carries no usable patient grouping here, so nothing is a patient-clustered estimate.
+The 500-image internal holdout and PH2 are not used, not predicted on and not cited;
+this is a validation-stage systems evaluation, not a confirmation study.
 
 \paragraph{No external cohort, no neural baselines.}
 The planned external evaluation (SIIM-ISIC 2020, patient-grouped) and the planned
@@ -40,6 +34,16 @@ baselines the obstacle is not only compute: neither upstream repository ships a
 license file, so publishing numbers computed from those checkpoints, and certainly
 redistributing them, is not something we are willing to do on an assumed permission.
 The comparison is therefore absent rather than unfavourable or favourable.
+
+\paragraph{The edit battery is small.}
+The executed battery is two fixed $32\times32$ squares plus seven global operations.
+A tile-granular map is exactly the instrument whose behaviour depends on edit shape
+and size, so this is the weakest part of the evidence. A six-condition multi-scale
+battery is implemented and unit-tested -- $16^{2}$, $32^{2}$, $64^{2}$ and $80^{2}$
+squares, an elliptical inpaint surrogate and three scattered $24\times24$ patches,
+sized so that $\cfg{copy64}$ lands inside the correction budget and $\cfg{copy80}$
+outside it -- but it needs the prepared validation pixels and has not been executed,
+so no number from it appears above. We report the instrument, not a result.
 
 \paragraph{Surrogate operators.}
 The local Gaussian-blur patch is a surrogate for a localised edit. It is not

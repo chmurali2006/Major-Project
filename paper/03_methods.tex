@@ -3,7 +3,7 @@
 \subsection{Evidence configurations and wire format}
 \label{sec:wire}
 
-All configurations, and the Merkle baseline we specify in Appendix~\ref{app:merkle}, leave the image pixels untouched; the evidence is a
+All configurations, including the Merkle baseline measured in Section~\ref{sec:merkle} and specified in Appendix~\ref{app:merkle}, leave the image pixels untouched; the evidence is a
 detached, signed byte string. For a $512\times512$ RGB image and a $b\times b$
 tile grid, a complete-digest packet is a 26-byte header, one 32-byte SHA-256 digest
 per tile, and a 64-byte Ed25519 signature:
