@@ -20,9 +20,12 @@ global-operation conditions \cfg{bounded289} abstains on all 3{,}500 records ins
 of emitting a zero-overlap map. A compiled implementation of the decoder's
 Berlekamp--Massey locator lowers \cfg{bounded289} verification from
 \SI{4.24}{\second} to \SI{0.79}{\second} at the correction-radius boundary
-($5.3\times$), with byte-identical packets and bit-identical verdicts. We report this
-as a storage--latency--coverage trade-off measured on validation data, not as a
-superior method. Five of eight configurations are executed on the 500-image
+($5.3\times$), with byte-identical packets and bit-identical verdicts. On the same
+split, a frozen DenseNet121's melanoma sensitivity falls from $58.9$ to $39.3\,\\%$
+under JPEG $q{=}70$ while its accuracy \emph{rises} from $86.4$ to $89.2\,\\%$, and the
+recovered logit margin shows the melanoma images crossing the decision boundary. We
+report this as the motivation for certifying pixels, not as a diagnostic result. We
+report the trade-off as measured on validation data, not as a superior method. Five of eight configurations are executed on the 500-image
 validation split and carry behavioural outcomes; the remaining three are reported as
 wire-format sizes with no behavioural claim.
 \end{abstract}

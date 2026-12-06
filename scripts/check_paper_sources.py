@@ -424,6 +424,47 @@ def check_unit_macros_defined() -> list[str]:
             f"with \\DeclareSIUnit; the PDF will not compile")
     return problems
 
+# ---------------------------------------------------------------------------
+# The M3 tables are generated from a committed artifact, so the check is that the
+# file on disk is byte-identical to what the generator produces from that artifact
+# right now. This exists because the first draft of the Section~\ref{sec:classifier}
+# tables was typed by hand and carried a margin from the wrong architecture: the
+# prose checker only proves a number appears *somewhere*, so it passed.
+#
+# Byte equality, rather than "every number is a value in the artifact", is deliberate.
+# A membership test was tried first and accepted a substituted value, because a
+# two-decimal rendering of one field collided with a percentage rendering of another.
+# Regenerating cannot collide with itself.
+# ---------------------------------------------------------------------------
+
+CLASSIFIER_ARTIFACT = ROOT / "deliverables/verification-evidence/classifier-mechanism-v1.json"
+CLASSIFIER_TABLES = ("classifier.tex",)
+
+
+def check_classifier_tables_reproduce_from_the_artifact() -> list[str]:
+    on_disk = [PAPER / "tables" / name for name in CLASSIFIER_TABLES]
+    present = [path for path in on_disk if path.is_file()]
+    if not present:
+        return []
+    if not CLASSIFIER_ARTIFACT.is_file():
+        return [f"{[p.name for p in present]} exist but the M3 artifact is missing"]
+    payload = json.loads(read(CLASSIFIER_ARTIFACT))
+    if payload.get("schema") != "classifier-mechanism-v1":
+        return [f"unexpected M3 artifact schema: {payload.get('schema')!r}"]
+    sys.path.insert(0, str(ROOT / "scripts"))
+    try:
+        from build_classifier_table import classifier_table
+    except Exception as error:  # pragma: no cover - import failure is a real defect
+        return [f"cannot import the classifier table generator: {error}"]
+    expected = {"classifier.tex": classifier_table(payload)}
+    problems = []
+    for path in present:
+        if read(path) != expected[path.name]:
+            problems.append(
+                f"{path.name} differs from a fresh generation; run "
+                "scripts/build_classifier_table.py instead of editing the table")
+    return problems
+
 
 def main() -> int:
     checks = {
@@ -434,6 +475,7 @@ def main() -> int:
         "epistemics": check_epistemic_statements(),
         "unit_macros": check_unit_macros_defined(),
         "tex_escapes": check_generated_tex_is_escapable(),
+        "classifier_tables": check_classifier_tables_reproduce_from_the_artifact(),
     }
     reference_problems, _ = check_references()
     checks["references"] = reference_problems
