@@ -3,7 +3,7 @@
   "note": "Measured page counts from a real TeX Live compile, not the estimator. Recorded here because the CI artifact and job log are not reachable from the development sandbox, and a page count that exists only inside an artifact is not a reported measurement.",
   "source_run": {
     "workflow": "paper-compile",
-    "run_id": 47623844471,
+    "run_id": 47628008191,
     "head_sha": "see git log for the commit that last updated this file",
     "all_venues": "success"
   },
@@ -21,14 +21,14 @@
       "total_pages": 16,
       "ceiling": 10,
       "within_ceiling": true,
-      "overfull_hboxes": 2
+      "overfull_hboxes": 0
     },
     "acm": {
       "body_pages": 3,
       "total_pages": 8,
       "ceiling": 10,
       "within_ceiling": true,
-      "overfull_hboxes": 3
+      "overfull_hboxes": 2
     }
   },
   "definitions": {
@@ -93,6 +93,25 @@
         "overfull_hboxes": 2
       },
       "note": "llncs margins reverted to the class default. The LNCS length under Springer's own template is 9 body pages, not 6: the earlier 6 came from widened margins that the venue will not use. 9 still fits the 10-page ceiling with one page of headroom."
+    },
+    {
+      "run_id": 47628008191,
+      "ieee": {
+        "body_pages": 4,
+        "total_pages": 8,
+        "overfull_hboxes": 0
+      },
+      "acm": {
+        "body_pages": 3,
+        "total_pages": 8,
+        "overfull_hboxes": 2
+      },
+      "lncs": {
+        "body_pages": 9,
+        "total_pages": 16,
+        "overfull_hboxes": 0
+      },
+      "note": "figure reference rewrapped, appendix paths moved from verbatim into itemized \\path. IEEE and LNCS now build with zero overfull boxes."
     }
   ],
   "estimator_comparison": {

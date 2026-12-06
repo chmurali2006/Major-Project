@@ -26,7 +26,7 @@
       "id": 4,
       "item": "Real TeX compilation, three venues",
       "state": "fail",
-      "detail": "acm: 3 overfull boxes; lncs: 2 overfull boxes",
+      "detail": "acm: 2 overfull boxes",
       "evidence": ""
     },
     {
@@ -82,7 +82,7 @@
       "id": 12,
       "item": "Hygiene scanner and double-blind clean",
       "state": "pass",
-      "detail": "563 tracked files, zero pixels/weights/keys/archives, anonymity clean, AI-use statement ready",
+      "detail": "565 tracked files, zero pixels/weights/keys/archives, anonymity clean, AI-use statement ready",
       "evidence": "scripts/check_release_hygiene.py"
     }
   ],
