@@ -31,7 +31,9 @@ are of the files as committed; regenerate them with
 \texttt{sha256sum} before trusting a copy.
 
 \begin{small}
-\begin{itemize}\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}
+% Ragged right: this is a list of file paths. Justifying it only creates gaps or, in the
+% narrower ACM column, overflow -- there is no useful right margin to align to.
+\begin{itemize}\raggedright\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}
 \item \path{deliverables/track_a_serialized_costs.csv}
 \item \path{deliverables/track_a_returned_validation_summary.csv}
 \item \path{deliverables/verification-evidence/adapted-validation500-v1/analysis.json}
