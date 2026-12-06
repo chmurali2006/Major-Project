@@ -6,12 +6,15 @@
 
 Table~\ref{tab:bytes} gives every configuration's exact packet size. The
 complete-digest family spans more than two orders of magnitude,
-\SI{524378}{\byte} at a 4-pixel grid down to \SI{8282}{\byte} at 32 pixels, while
+\SI{524378}{\byte} at a 4-pixel grid, \SI{131162}{\byte} at 8 pixels and
+\SI{32858}{\byte} at 16 pixels, down to \SI{8282}{\byte} at 32 pixels, while
 the bounded configuration reaches \SI{18620}{\byte} at the 4-pixel grid of
-\cfg{full4}: \SI{505758}{\byte} smaller, a 96.45\,\% reduction. The last two columns
-deliberately separate what was observed from what was calculated: \cfg{full16} and
-\cfg{full32} appear because their byte counts follow from
-Equation~\eqref{eq:full}, not because a validation outcome exists for them.
+\cfg{full4}: \SI{505758}{\byte} smaller, a 96.45\,\% reduction. The last column
+separates the five configurations that were executed on all 500 validation images
+from the three bounded budgets whose size follows from Equation~\eqref{eq:bounded}
+without any runner executing them. Every size, including the three unexecuted
+budgets, agrees exactly with the closed form and with the byte count the runner
+itself recorded.
 
 \input{tables/bytes}
 
@@ -34,20 +37,38 @@ localisation than the coarser neighbour they were expected to resemble.
 $0.4409$; \cfg{full32} saves \SI{516096}{\byte} and falls to $0.2641$ and $0.2498$.
 Measured on the same 500 images and the same operators, fine-map quality degrades
 far faster than the byte saving grows: the 16-pixel and 32-pixel grids give up
-roughly half and three quarters of the tile-level IoU respectively. For the same
-order of saving, \cfg{bounded289} gives up \SI{505758}{\byte} and loses nothing on
-these conditions. A
-design that reaches for a coarse grid to buy bytes is therefore dominated on both
-axes by the bounded construction, at the cost described next.
+roughly half and three quarters of the tile-level IoU respectively. The dominance
+statement differs by configuration, and we state each case exactly.
+\cfg{bounded289} (\SI{18620}{\byte}) strictly dominates \cfg{full4}, \cfg{full8} and
+\cfg{full16} on both axes: it is smaller than each of them and matches or beats
+their IoU. Against \cfg{full32} (\SI{8282}{\byte}) it does \emph{not} dominate:
+\cfg{bounded289} pays \SI{10338}{\byte} more, and buys $+0.573$ IoU on the copy
+condition and $+0.545$ on the blur surrogate, with $14\times$ fewer extra
+false-positive pixels (205 against 2{,}953 per image; Figure~\ref{fig:pareto} draws
+the whole family in one view). A designer who values bytes
+above localisation should take \cfg{full32}; a designer who needs a usable map at a
+ninety-six percent saving should take \cfg{bounded289}. The bounded construction
+costs what it saves, and the cost is the abstention described next.
 
 \input{tables/coverage}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/bytes_vs_iou.pdf}
+  \caption{The byte/localisation cliff, drawn from the same executed 500-image
+  validation split as Table~\ref{tab:coverage}. The complete-digest family walks down
+  a cliff as the grid coarsens, while \cfg{bounded289} sits off that curve: a
+  96.45\,\% saving at the \cfg{full4} map. Points are measured, not calculated; the
+  three unexecuted budgets are omitted rather than plotted as if they behaved.}
+  \label{fig:pareto}
+\end{figure}
 
 \subsection{Abstention on global operations}
 \label{sec:abstain}
 
 The seven global conditions (JPEG 70/85/95, resize, two contrast factors, Gaussian
 $\sigma=0.5$) change most tiles, so the bounded decoder's support exceeds
-$t=289$ and it refuses: zero maps across $7\times500=3{,}500$ records. Both
+$t=289$ and it refuses: zero maps across $7\times500=3{,}500$ records. All four
 complete-digest configurations with outcomes return a full map for every one of
 those records.
 \cfg{full4} then reports large \emph{extra} pixel counts rather than missed ones
@@ -55,6 +76,16 @@ those records.
 every tile, and the map is honest about that. We count abstention separately from
 zero-IoU error throughout: a decoder that says ``I cannot localise this'' is
 informative, whereas a map of zeros presented as a localisation would be wrong.
+
+The per-condition IoU column in Table~\ref{tab:coverage} must be read with care on
+these seven conditions. When almost every tile genuinely changes, ground truth
+covers nearly the whole frame, so IoU is dominated by the size of the true changed
+region and saturates: every grid configuration lands between $0.5589$ and $0.9992$,
+and the spread between them is much smaller than the spread on a localised edit. We
+therefore quote only the Gaussian $\sigma=0.5$ condition, the one case in this block
+where the changed region is a minority of the frame and the statistic still
+separates configurations; for the rest we report coverage and extra pixels, and we
+do not read the IoU ordering as a quality ranking.
 
 \subsection{Capacity phase transition}
 \label{sec:capacity}
@@ -104,10 +135,11 @@ throughput claim, and not an ISIC latency result.
 
 \subsection{Summary of what is and is not measured}
 
-Table~\ref{tab:bytes} lists eight sizes; five configurations have validation
-outcomes and three are wire-format only. \cfg{bounded64}, \cfg{bounded128} and
-\cfg{bounded320} appear as sizes because the wire format fixes them, and no runner
-executes them, so they carry no outcome column and no claim. The capacity and
+Table~\ref{tab:bytes} lists eight sizes. Five configurations were executed on all
+500 validation images and carry outcomes: \cfg{full4}, \cfg{full8}, \cfg{full16},
+\cfg{full32} and \cfg{bounded289}. Three -- \cfg{bounded64}, \cfg{bounded128} and
+\cfg{bounded320} -- appear as sizes because the wire format fixes them and no runner
+executes them, so they carry no outcome and no claim. The capacity and
 latency results are measured on synthetic pixels. The coverage and abstention
 results on medical pixels are measurements on the 500-image validation split. No
 cell in this paper mixes the two sources, and no interval is patient-level: the

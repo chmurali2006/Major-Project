@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="560" viewBox="0 0 1120 560">
+<rect width="1120" height="560" fill="#ffffff"/>
+<text x="560.0" y="36.0" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="22" font-weight="bold" fill="#202b36">Serialized evidence size against localisation quality</text>
+<text x="560.0" y="62.0" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="13" font-weight="normal" fill="#52616f">Executed 500-image ISIC 2019 validation split; IoU on the Copy32 condition</text>
+<line x1="198.2" y1="130.0" x2="198.2" y2="430.0" stroke="#eef1f4" stroke-width="1"/>
+<text x="198.2" y="448.0" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="normal" fill="#52616f">10k</text>
+<line x1="330.6" y1="130.0" x2="330.6" y2="430.0" stroke="#eef1f4" stroke-width="1"/>
+<text x="330.6" y="448.0" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="normal" fill="#52616f">20k</text>
+<line x1="505.7" y1="130.0" x2="505.7" y2="430.0" stroke="#eef1f4" stroke-width="1"/>
+<text x="505.7" y="448.0" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="normal" fill="#52616f">50k</text>
+<line x1="638.2" y1="130.0" x2="638.2" y2="430.0" stroke="#eef1f4" stroke-width="1"/>
+<text x="638.2" y="448.0" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="normal" fill="#52616f">100k</text>
+<line x1="770.6" y1="130.0" x2="770.6" y2="430.0" stroke="#eef1f4" stroke-width="1"/>
+<text x="770.6" y="448.0" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="normal" fill="#52616f">200k</text>
+<line x1="945.7" y1="130.0" x2="945.7" y2="430.0" stroke="#eef1f4" stroke-width="1"/>
+<text x="945.7" y="448.0" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="normal" fill="#52616f">500k</text>
+<line x1="130.0" y1="430.0" x2="1010.0" y2="430.0" stroke="#eef1f4" stroke-width="1"/>
+<text x="120.0" y="434.0" text-anchor="end" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="normal" fill="#52616f">0.0</text>
+<line x1="130.0" y1="370.0" x2="1010.0" y2="370.0" stroke="#eef1f4" stroke-width="1"/>
+<text x="120.0" y="374.0" text-anchor="end" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="normal" fill="#52616f">0.2</text>
+<line x1="130.0" y1="310.0" x2="1010.0" y2="310.0" stroke="#eef1f4" stroke-width="1"/>
+<text x="120.0" y="314.0" text-anchor="end" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="normal" fill="#52616f">0.4</text>
+<line x1="130.0" y1="250.0" x2="1010.0" y2="250.0" stroke="#eef1f4" stroke-width="1"/>
+<text x="120.0" y="254.0" text-anchor="end" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="normal" fill="#52616f">0.6</text>
+<line x1="130.0" y1="190.0" x2="1010.0" y2="190.0" stroke="#eef1f4" stroke-width="1"/>
+<text x="120.0" y="194.0" text-anchor="end" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="normal" fill="#52616f">0.8</text>
+<line x1="130.0" y1="430.0" x2="1010.0" y2="430.0" stroke="#aab4bf" stroke-width="1"/>
+<line x1="130.0" y1="130.0" x2="130.0" y2="430.0" stroke="#aab4bf" stroke-width="1"/>
+<text x="570.0" y="480.0" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="13" font-weight="normal" fill="#202b36">serialized evidence size per image (bytes, log scale)</text>
+<text x="48.0" y="280.0" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="13" font-weight="normal" fill="#202b36" transform="rotate(-90 48 280.0)">Copy32 pixel IoU</text>
+<line x1="954.8" y1="178.8" x2="690.0" y2="226.1" stroke="#c8d3e0" stroke-width="2.5" stroke-dasharray="6,4"/>
+<line x1="690.0" y1="226.1" x2="425.5" y2="290.3" stroke="#c8d3e0" stroke-width="2.5" stroke-dasharray="6,4"/>
+<line x1="425.5" y1="290.3" x2="162.1" y2="350.8" stroke="#c8d3e0" stroke-width="2.5" stroke-dasharray="6,4"/>
+<text x="420.4" y="310.0" text-anchor="start" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="bold" fill="#8b98a6">coarser grid</text>
+<circle cx="954.8" cy="178.8" r="5.5" fill="#1f5a94" stroke="#ffffff" stroke-width="1.5"/>
+<text x="954.8" y="162.8" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="11.5" font-weight="bold" fill="#1f5a94">full4: 524,378 B, IoU 0.8373</text>
+<circle cx="690.0" cy="226.1" r="5.5" fill="#3b7f5c" stroke="#ffffff" stroke-width="1.5"/>
+<text x="690.0" y="210.1" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="11.5" font-weight="bold" fill="#3b7f5c">full8: 131,162 B, IoU 0.6797</text>
+<circle cx="425.5" cy="290.3" r="5.5" fill="#b07a1e" stroke="#ffffff" stroke-width="1.5"/>
+<text x="439.5" y="280.3" text-anchor="start" font-family="Arial,Helvetica,sans-serif" font-size="11.5" font-weight="bold" fill="#b07a1e">full16: 32,858 B, IoU 0.4658</text>
+<circle cx="162.1" cy="350.8" r="5.5" fill="#a02f2f" stroke="#ffffff" stroke-width="1.5"/>
+<text x="176.1" y="362.8" text-anchor="start" font-family="Arial,Helvetica,sans-serif" font-size="11.5" font-weight="bold" fill="#a02f2f">full32: 8,282 B, IoU 0.2641</text>
+<circle cx="316.9" cy="178.8" r="8" fill="#7a2f8f" stroke="#ffffff" stroke-width="1.5"/>
+<text x="316.9" y="158.8" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="11.5" font-weight="bold" fill="#7a2f8f">bounded289: 18,620 B, IoU 0.8373</text>
+<line x1="316.9" y1="178.8" x2="162.1" y2="350.8" stroke="#7a2f8f" stroke-width="1.5" stroke-dasharray="2,4"/>
+<text x="188.4" y="265.0" text-anchor="start" font-family="Arial,Helvetica,sans-serif" font-size="11.5" font-weight="bold" fill="#7a2f8f">bounded289 sits off the grid curve</text>
+<line x1="130.0" y1="495.0" x2="1010.0" y2="495.0" stroke="#ccd4dc" stroke-width="1"/>
+<text x="130.0" y="517.0" text-anchor="start" font-family="Arial,Helvetica,sans-serif" font-size="12" font-weight="bold" fill="#202b36">Reading:</text>
+<text x="190.0" y="517.0" text-anchor="start" font-family="Arial,Helvetica,sans-serif" font-size="11.5" font-weight="normal" fill="#202b36">Coarsening the grid buys bytes along a cliff. full32 is 2.25x smaller than bounded289 and retains IoU 0.2641 against 0.8373,</text>
+<text x="130.0" y="535.0" text-anchor="start" font-family="Arial,Helvetica,sans-serif" font-size="11.5" font-weight="normal" fill="#52616f">with 14x more extra false-positive pixels (2,953 against 205 per image). bounded289 buys 96.45% of the bytes and gives back only abstention on global edits.</text>
+</svg>

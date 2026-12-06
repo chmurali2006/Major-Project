@@ -18,6 +18,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SVG = ROOT / "deliverables/track_a_capacity_latency_figure.svg"
 DEST = ROOT / "paper/figures/capacity_latency.pdf"
+PARETO_SVG = ROOT / "deliverables/track_a_pareto_figure.svg"
+PARETO_DEST = ROOT / "paper/figures/bytes_vs_iou.pdf"
 
 
 def main() -> int:
@@ -25,9 +27,9 @@ def main() -> int:
     parser.add_argument("--rebuild", action="store_true",
                         help="regenerate the SVG from the benchmark before converting")
     args = parser.parse_args()
-    if args.rebuild or not SVG.is_file():
+    if args.rebuild or not SVG.is_file() or not PARETO_SVG.is_file():
         subprocess.run([sys.executable, str(ROOT / "scripts/build_track_a_conference_figure.py"),
-                        "--source", "v2"], check=True)
+                        "--source", "all"], check=True)
     DEST.parent.mkdir(parents=True, exist_ok=True)
     try:
         from reportlab.graphics import renderPDF
@@ -37,12 +39,13 @@ def main() -> int:
               "    python -m pip install svglib reportlab\n"
               "Refusing to substitute a raster figure.", file=sys.stderr)
         return 127
-    drawing = svg2rlg(str(SVG))
-    if drawing is None:
-        print("svg2rlg could not parse the figure", file=sys.stderr)
-        return 2
-    renderPDF.drawToFile(drawing, str(DEST))
-    print(f"{DEST} ({DEST.stat().st_size} bytes, vector)")
+    for source, dest in ((SVG, DEST), (PARETO_SVG, PARETO_DEST)):
+        drawing = svg2rlg(str(source))
+        if drawing is None:
+            print(f"svg2rlg could not parse {source.name}", file=sys.stderr)
+            return 2
+        renderPDF.drawToFile(drawing, str(dest))
+        print(f"{dest.relative_to(ROOT)} ({dest.stat().st_size} bytes, vector)")
     return 0
 
 

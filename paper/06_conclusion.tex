@@ -17,11 +17,13 @@ We report it as an implementation improvement to a textbook algorithm, not as a
 new result.
 
 Three follow-ups would complete the picture, and each is gated on evidence we do
-not yet have: executing the guarded five-configuration validation run to replace the
-two calculated cells with observations; adding a signed Merkle baseline with the
-proof format specified in Appendix~\ref{app:merkle}; and, if an external
-patient-grouped cohort and a licensed neural baseline become available, asking
-whether verified-tile evidence improves small-edit localisation over block
-expansion. Until then the honest summary is the one in the tables: a measured
-storage, latency and coverage trade-off on validation data, with its unmeasured
-cells marked as such.
+not yet have: measuring the signed Merkle baseline whose proof format we specify in
+Appendix~\ref{app:merkle}, which is the one comparator this contract clearly needs
+and which we have so far only costed; extending the operator set beyond the two
+fixed $32\times32$ localised edits, since a realistic edit battery is where a
+tile-granular map is most likely to fail; and, if an external patient-grouped cohort
+and a permissively licensed neural baseline become available, asking whether
+verified-tile evidence improves small-edit localisation over block expansion. Until
+then the honest summary is the one in the tables: a measured storage, latency and
+coverage trade-off on validation data, with the three unexecuted budgets marked as
+sizes rather than results.

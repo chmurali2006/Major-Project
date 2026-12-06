@@ -8,7 +8,7 @@ Legend: **DONE** · **READY** (code/artifact exists, one action away) · **BLOCK
 
 | # | Requirement | Status | Evidence / blocker |
 |---|---|---|---|
-| 1 | No medical pixels, weights or keys tracked in a public repo | **DONE** | `scripts/check_release_hygiene.py` → exit 0, 520 tracked files, 4/4 gates pass |
+| 1 | No medical pixels, weights or keys tracked in a public repo | **DONE** | `scripts/check_release_hygiene.py` → exit 0, 540 tracked files, 4/4 internal checks pass |
 | 2 | Licensing and attribution complete | **DONE** | `LICENSE` (MIT, scoped), `deliverables/LICENSE_COMPLIANCE.md` (ISIC CC BY-NC 4.0 + audited upstream facts) |
 | 3 | Retired venue draft removed from the deliverable set | **DONE** | archived to `docs/ARCHIVE/`; no ISBI reference in `paper/` (enforced by `check_paper_sources.py`) |
 | 4 | Legacy sprawl quarantined without breaking imports | **DONE** | `legacy/` + README; `pytest` subset green |
@@ -20,14 +20,14 @@ Legend: **DONE** · **READY** (code/artifact exists, one action away) · **BLOCK
 | 10 | Manuscript in venue-agnostic LaTeX with generated tables | **DONE** | `paper/` (8 modules), `check_paper_sources.py` passes incl. number agreement |
 | 11 | Vector figures, no rasterised photography | **DONE** | `paper/figures/capacity_latency.pdf` from SVG; photographic figures untracked |
 | 12 | Artifact-evaluation path a reviewer can follow | **DONE** | `docs/ARTIFACT_EVALUATION.md` |
-| 13 | CI that enforces all of the above on every push | **DONE** | `.github/workflows/conference-gates.yml` (5 gates) |
+| 13 | CI that enforces all of the above on every push | **DONE** | `.github/workflows/conference-gates.yml` (6 gates) |
 | 14 | **Gate B executed on ISIC validation pixels** | **DONE** | 25,000 rows, 0 invariant violations, `test_accessed: false`; see `deliverables/verification-evidence/GATE_B_DISCREPANCY_REPORT.md` |
 | 15 | `full16` / `full32` behaviour measured | **DONE** | and it contradicts the earlier assumption: 0.4658 / 0.2641 IoU for copy32, so a coarse grid is dominated by `bounded289` on both axes |
 | 16 | Discrepancy report vs. the v1 returned records | **DONE** | 6/6 exact reproduction of IoU and extra-pixel counts; 0 unexplained discrepancies |
 | 17 | C1 capacity sweep on 100 authorized validation images | **BLOCKED** | needs #14 + owner run approval |
 | 18 | C2 licensed neural comparator (EditGuard/OmniGuard) | **BLOCKED** | **licence**: neither upstream repo ships one; needs a written grant before any number is published |
 | 19 | C3 external patient-grouped cohort (SIIM-ISIC 2020) | **BLOCKED** | owner authorization + GPU + pHash/dHash screen before any inference |
-| 19a | Single entry point for all gates + CI on every push | **DONE** | `scripts/run_conference_gates.py` → 5/5 pass; `.github/workflows/conference-gates.yml` |
+| 19a | Single entry point for all gates + CI on every push | **DONE** | `scripts/run_conference_gates.py` → 6/6 pass; `.github/workflows/conference-gates.yml` |
 | 20 | Reference list verified author-by-author | **DONE** | 13 entries with full author lists, venues and DOIs; the `requires verification` placeholders are gone and `check_paper_sources.py` now *fails* if one returns |
 | 21 | Page count fitted to the chosen class | **DONE (estimated)** | `scripts/check_page_budget.py`, now a gate: IEEE 4.76 pp / ACM 4.93 pp / LNCS 6.97 pp against ceilings of 6 / 10 / 10. No TeX engine exists here, so this is a calibrated estimate with a half-page allowance, not a compile. |
 | 22 | Double-blind anonymisation + AI-use statement | **DONE** | `check_anonymity()` fails on any institution, URL, e-mail or acknowledgement block in the numbered modules (mutation-tested); statement text in `docs/AI_USE_DISCLOSURE.md` |
@@ -36,9 +36,12 @@ Legend: **DONE** · **READY** (code/artifact exists, one action away) · **BLOCK
 
 ## The critical path in one sentence
 
-Everything that does not need a medical pixel is **done and enforced**; the single
-blocking action is executing the guarded 500-image validation run (#14), which
-unblocks #15–#17 and turns the two calculated cells in Table 1 into measurements.
+Everything that does not need a medical pixel is **done and enforced**, and the
+guarded 500-image validation run (#14) has now been executed: #15–#17 and #23 are
+closed, all six gates pass `--strict` from a clean clone, and the paper's own prose
+has been made consistent with its tables. What remains needs new experiments rather
+than fixes: an executed Merkle comparator, a realistic edit battery, a permissively
+licensed neural baseline, and an external patient-grouped cohort.
 
 ## What "done" will look like
 
