@@ -34,7 +34,9 @@ jobs:
       # is not optional: acmart's default Liberty fonts live there, and without them
       # pdfTeX falls back to bitmap Computer Modern and microtype dies with "auto
       # expansion is only possible with scalable fonts" (cm-super and lmodern are the
-      # fallback Type1 sets). No `-recommends` keeps everything else small.
+      # fallback Type1 sets). texlive-plain-generic supplies binhex.tex, which acmart
+      # pulls in through xcolor/colortbl in some code paths (`File binhex.tex not
+      # found` is otherwise fatal). No `-recommends` keeps everything else small.
       - name: Install TeX Live
         run: |
           sudo apt-get update -qq
@@ -42,6 +44,7 @@ jobs:
             texlive-latex-base texlive-latex-recommended texlive-latex-extra \
             texlive-publishers texlive-science texlive-fonts-recommended \
             texlive-fonts-extra cm-super lmodern \
+            texlive-bibtex-extra texlive-plain-generic \
             latexmk
           python -m pip install --upgrade pip
           python -m pip install pypdf
@@ -63,12 +66,14 @@ jobs:
               print("::error title=No compile report::the build produced no report")
               raise SystemExit(0)
           data = json.loads(path.read_text())
-          lines = ["| venue | status | pages | ceiling | overfull |", "|---|---|---|---|---|"]
+          lines = ["| venue | status | body pp | total pp | ceiling | within | overfull |",
+                   "|---|---|---|---|---|---|---|"]
           for r in data.get("results", []):
-              lines.append("| {class} | {status} | {pages} | {ceiling} | {overfull_hboxes} |".format(**r))
+              lines.append("| {class} | {status} | {body_pages} | {pages} | {ceiling} | {within_ceiling} | {overfull_hboxes} |".format(**r))
               if r.get("status") == "pass":
-                  print(f"::notice title={r['class']} pages::{r['pages']} pages "
-                        f"(ceiling {r['ceiling']}, {r['overfull_hboxes']} overfull boxes)")
+                  print(f"::notice title={r['class']} pages::body {r['body_pages']} pp, "
+                        f"total {r['pages']} pp, ceiling {r['ceiling']}, "
+                        f"within={r['within_ceiling']}, {r['overfull_hboxes']} overfull boxes")
               else:
                   tail = " ".join((r.get("tail") or "").split())[-700:]
                   print(f"::error title={r['class']} failed to compile::{tail}")

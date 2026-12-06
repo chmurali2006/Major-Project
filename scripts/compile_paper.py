@@ -190,6 +190,28 @@ def overfull(log: Path) -> int:
                           re.M))
 
 
+def body_page_count(pdf: Path) -> int | None:
+    """Pages before the appendix -- the count a venue page limit actually applies to.
+
+    The full PDF length is misleading twice over: appendices are usually excluded from
+    the limit, and this manuscript keeps a supplement module inside the same build. A
+    reviewer's "6 pages" means the numbered body, so measure that and report both.
+    """
+    try:
+        import pypdf
+    except ImportError:
+        return None
+    try:
+        reader = pypdf.PdfReader(str(pdf))
+        for index, page in enumerate(reader.pages):
+            text = page.extract_text() or ""
+            if "\nAppendix" in "\n" + text or text.strip().startswith("Appendix"):
+                return index
+        return len(reader.pages)
+    except Exception:  # a malformed or encrypted PDF must not crash the gate
+        return None
+
+
 def compile_one(name: str, keep: bool, workdir: Path) -> dict:
     spec = CLASSES[name]
     target = workdir / name
@@ -204,12 +226,15 @@ def compile_one(name: str, keep: bool, workdir: Path) -> dict:
     log = target / "main.log"
     ok = result.returncode == 0 and pdf.is_file()
     pages = page_count(pdf) if ok else None
+    body_pages = body_page_count(pdf) if ok else None
     record = {
         "class": name,
         "status": "pass" if ok else "fail",
         "pages": pages,
+        "body_pages": body_pages,
         "ceiling": spec["ceiling"],
-        "within_ceiling": (pages is not None and pages <= spec["ceiling"]),
+        # The ceiling applies to the body. A footnoted appendix does not buy a page.
+        "within_ceiling": (body_pages is not None and body_pages <= spec["ceiling"]),
         "overfull_hboxes": overfull(log),
         "tail": (result.stdout or "")[-1200:] if not ok else "",
     }
