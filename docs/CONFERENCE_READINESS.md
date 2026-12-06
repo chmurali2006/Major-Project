@@ -36,6 +36,8 @@ Legend: **DONE** · **READY** (code/artifact exists, one action away) · **BLOCK
 | 25 | Multi-scale / irregular edit battery | **READY (not executed)** | `src/multiscale_edits.py` (6 conditions, tile bands unit-tested so copy64 lands inside t=289 and copy80 outside) + `scripts/experiment_multiscale_edits_v3.py`, verified on a synthetic cohort with 0 invariant violations. Needs the prepared validation pixels. |
 | 26 | Real TeX compile of all three classes | **READY (CI)** | `scripts/compile_paper.py` generates IEEEtran/acmart/llncs variants (verified structurally here); `.github/workflows/paper-compile.yml` compiles them on TeX Live. No TeX engine or release-binary access in this sandbox. |
 | 27 | Anti-contradiction rule in CI | **DONE** | `check_measured_claims_agree_with_tables()` fails when prose denies an outcome for a measured configuration; verified by injecting the old sentence. |
+| 29 | 12-point hostile-reviewer gate | **8 pass / 0 fail / 4 blocked** | `scripts/check_submission_gate.py` evaluates every item against the artifact it depends on and refuses to count a blocked item as a pass. The four blocked items all need owner-side runs: multi-scale battery, WAM, per-image classifier logits, SIIM-ISIC 2020. |
+| 30 | Owner-side GPU runs, three notebooks ready | **READY** | `deliverables/kaggle_multiscale_edits_v3.ipynb` (CPU, no checkpoint), `deliverables/kaggle_wam_mit_validation.ipynb` (GPU, MIT checkpoint fetched and hashed, never committed). Both verified end to end from their embedded bundles. |
 | 28 | Release tag `v1.0-conference` | **READY** | all six gates pass, including `--strict`; needs the author details in `CITATION.cff` and a green `paper-compile` run |
 
 ## The critical path in one sentence
