@@ -49,7 +49,7 @@ def bytes_table(costs: list[dict]) -> str:
              "full32": r"\cfg{full32}", "bounded65": "", "bounded64": r"\cfg{bounded64}",
              "bounded128": r"\cfg{bounded128}", "bounded289": r"\cfg{bounded289}",
              "bounded320": r"\cfg{bounded320}"}
-    lines = [HEADER, r"\begin{table}[t]", r"\centering", r"\small",
+    lines = [HEADER, r"\begin{table}[t]", r"\centering", TIGHT,
              r"\caption{Serialized detached-evidence size for a $512\times512$ RGB image. "
              r"Sizes follow Equations~\eqref{eq:full} and~\eqref{eq:bounded} and are asserted "
              r"by a unit test. ``Observed'' means a validation outcome exists for that "
@@ -94,7 +94,7 @@ def coverage_table(groups: dict, benchmark: dict) -> str:
                    for method in RETURNED_METHODS}
     global_n = {method: sum(int(groups[(case, method)]["n"]) for case in GLOBAL_CASES)
                 for method in RETURNED_METHODS}
-    lines = [HEADER, r"\begin{table}[t]", r"\centering", r"\small",
+    lines = [HEADER, r"\begin{table}[t]", r"\centering", TIGHT,
              r"\caption{Coverage and map quality on the 500-image validation split. "
              r"IoU is computed only where a map exists; abstention is reported as a count, "
              r"never as an IoU of zero. The global block pools the seven global operations "
@@ -138,6 +138,12 @@ def coverage_table(groups: dict, benchmark: dict) -> str:
     return "\n".join(lines)
 
 
+# Wide tables are set with reduced padding and an explicit small size, otherwise the
+# column widths push past the text block and every row reports an overfull hbox. This
+# was only visible from a compile.
+TIGHT = r"\setlength{\tabcolsep}{3.5pt}\footnotesize"
+
+
 def _tex_safe(text: str) -> str:
     """Escape a machine-generated string for LaTeX text mode.
 
@@ -162,7 +168,7 @@ def latency_table(benchmark: dict) -> str:
     if benchmark["parity"]["signing_mismatches"] or benchmark["parity"]["verdict_mismatches"] \
             or benchmark["parity"]["map_mismatches"]:
         raise ValueError("refusing to tabulate a benchmark with parity mismatches")
-    lines = [HEADER, r"\begin{table}[t]", r"\centering", r"\small",
+    lines = [HEADER, r"\begin{table}[t]", r"\centering", TIGHT,
              r"\caption{Measured verification time for \cfg{bounded289} ($t=289$) on seeded "
              r"synthetic $512\times512$ RGB, median of three repetitions per cell. Both "
              r"backends produced byte-identical packets and bit-identical verdicts and maps "
