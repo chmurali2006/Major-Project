@@ -3,10 +3,10 @@
   "note": "Measured page counts from a real TeX Live compile, not the estimator. Recorded here because the CI artifact and job log are not reachable from the development sandbox, and a page count that exists only inside an artifact is not a reported measurement.",
   "source_run": {
     "workflow": "paper-compile",
-    "run_id": 47632977859,
-    "head_sha": "1df1e73",
+    "run_id": "see history for 420e42e",
+    "head_sha": "420e42e",
     "all_venues": "success",
-    "note": "run id is the paper-compile run for commit 1df1e73; the page counts below are read from its check-run annotations, which are the only part of a CI run reachable from the development sandbox."
+    "note": "page counts read from the check-run annotations of commit 420e42e; the job log and artifact ZIP are not reachable from the development sandbox."
   },
   "engine": "pdflatex via latexmk, TeX Live on ubuntu-latest",
   "measured": {
@@ -172,17 +172,37 @@
         "overfull_hboxes": 0
       },
       "note": "the classifier table starred with \\\\iftwocol. All three venues build with zero overfull boxes and inside their ceilings. LNCS is now at its 10-page ceiling with 0 pages of headroom: the M3 section cost LNCS one body page (9 -> 10), and the next addition to the manuscript will not fit LNCS without a cut."
+    },
+    {
+      "run_id": "420e42e",
+      "head_sha": "420e42e",
+      "ieee": {
+        "body_pages": 4,
+        "total_pages": 9,
+        "overfull_hboxes": 0
+      },
+      "acm": {
+        "body_pages": 4,
+        "total_pages": 9,
+        "overfull_hboxes": 0
+      },
+      "lncs": {
+        "body_pages": 10,
+        "total_pages": 18,
+        "overfull_hboxes": 0
+      },
+      "note": "M3 prose trimmed by about 150 words so the ACM estimator returns to exactly 1.0 pages of drift. Measured counts are unchanged from 1df1e73: all three venues inside ceiling, zero overfull boxes."
     }
   ],
   "estimator_comparison": {
-    "estimator_ieee": 4.89,
-    "estimator_acm": 5.02,
-    "estimator_lncs": 10.74,
+    "estimator_ieee": 4.87,
+    "estimator_acm": 5.0,
+    "estimator_lncs": 10.69,
     "measured_ieee_body": 4,
     "measured_acm_body": 4,
     "measured_lncs_body": 10,
-    "note": "The estimator over-predicts by 0.89 pp on IEEE, 1.02 on ACM and 0.74 on LNCS, because it cannot see how efficiently tables and figures fill a column. It is a cross-check, not the authority.",
-    "consequence": "CIE: measured headroom is IEEE 2 pp, ACM 6 pp, LNCS 0 pp. LNCS has no room left."
+    "note": "The estimator over-predicts by 0.87 pp on IEEE, 1.0 on ACM and 0.69 on LNCS: it cannot see how efficiently tables and figures fill a column, so it is a cross-check and the measurement is the authority.",
+    "consequence": "Measured headroom is IEEE 2 pp, ACM 6 pp, LNCS 0 pp. LNCS is at its ceiling: the M3 section took LNCS from 9 to 10 body pages, and nothing else fits LNCS without a cut."
   },
   "open_quality_item": {
     "item": "overfull hboxes",
