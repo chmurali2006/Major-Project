@@ -104,6 +104,41 @@ def _expand(mask, block: int) -> np.ndarray:
     """Expand a tile-level boolean mask to pixels. ``failed_blocks`` is a mask, not a list."""
     return np.repeat(np.repeat(np.asarray(mask, bool), block, axis=0), block, axis=1)
 
+def dispatch_violations(by_case_tiles: dict, seen_pixels: dict) -> list[dict]:
+    """Check that the six labelled conditions really were six different edits.
+
+    The first real M1 run produced six groups of rows per image with six different
+    ``case`` labels and six identical sets of numbers, because the condition name never
+    reached ``E.operator`` and every label resolved through the seed to the same
+    operator. Nothing flagged it. These checks are the flag.
+
+    Two conditions producing byte-identical output on the same image is a direct proof
+    that at least one label did not apply. The tile-count check is the weaker signal for
+    the case where the seed stops reaching the operator at all: labels differ, counts do
+    not. Note that a *constant count across images* is not a defect -- a 16x16 copy is
+    always 20 tiles on the 4-pixel grid -- so only cross-condition identity is flagged.
+
+    Extracted from ``run`` so the regression test can drive the shipped code rather than
+    a restatement of it.
+    """
+    found = []
+    if len(seen_pixels) > 1:
+        names = sorted(seen_pixels)
+        for i, first in enumerate(names):
+            for second in names[i + 1:]:
+                shared = seen_pixels[first] & seen_pixels[second]
+                if shared:
+                    found.append({
+                        "reason": "two conditions produced identical pixels on the same "
+                                  "image; the case was not applied",
+                        "cases": [first, second], "count": len(shared)})
+    if len(by_case_tiles) > 1 and len({frozenset(v) for v in by_case_tiles.values()}) == 1:
+        found.append({
+            "reason": "every condition changed an identical set of tile counts; the case "
+                      "name is probably not reaching the operator",
+            "cases": sorted(by_case_tiles)})
+    return found
+
 def run(preparation: Path, cohort: Path, out: Path, *, authorization: dict) -> dict:
     # An output directory nested inside the preparation directory is a contradiction
     # the notebooks actually shipped: preparation was written to OUT/preparation, so by
@@ -131,6 +166,7 @@ def run(preparation: Path, cohort: Path, out: Path, *, authorization: dict) -> d
                                         serialization.PublicFormat.Raw)
 
     rows, violations = [], []
+    by_case_tiles, seen_pixels = {}, {}
     for index, entry in enumerate(selected):
         image_id = entry["image_id"]
         path = prepared_dir / (image_id + ".png")
@@ -147,9 +183,20 @@ def run(preparation: Path, cohort: Path, out: Path, *, authorization: dict) -> d
             continue
         seed = E.SEED_BASE + index
         for case in CASES:
+            # `case` MUST be passed. E.operator selects the condition from the seed when
+            # name is None, and the seed here is a function of the image index only, so
+            # omitting it made every one of the six "conditions" apply the same operator
+            # to the same image. The first real run therefore produced six identical
+            # groups of rows per image under six different labels, and the whole
+            # size-sweep the notebook is built to measure did not exist.
             received, parameters = E.operator(rgb, seed, case)
             truth = np.any(rgb != received, axis=2)
             for name, module, parameter, block, backend in CONFIGS:
+                # Only bounded289 carries a tile budget, so only there can an empty
+                # fine map be a *refusal*. full4..full32 have no budget: an empty map is
+                # a miss on every tile, and counting it as an abstention would let a
+                # decoder that never localises anything look like a well-calibrated one.
+                budgeted = backend is not None
                 kwargs = {"backend": backend} if backend else {}
                 evidence = module.sign(rgb, key, index, parameter, block, **kwargs) \
                     if module is B else module.sign(rgb, key, index, block)
@@ -168,9 +215,14 @@ def run(preparation: Path, cohort: Path, out: Path, *, authorization: dict) -> d
                     iou = intersection / union if union else 1.0
                     missed = int(np.logical_and(truth, ~expanded).sum())
                     extra = int(np.logical_and(expanded, ~truth).sum())
+                # The row schema is the contract the notebook reads. `method`, `fine_map`
+                # and `changed_tiles_4px` are what is emitted; the notebook asked for
+                # `configuration`, `fine` and `changed_tiles`, so the summary cell raised
+                # KeyError after the entire 2.1-hour sweep had finished.
                 rows.append({
                     "image_id": image_id, "index": index, "case": case,
                     "method": name, "operator_seed": seed,
+                    "abstained": bool(not fine and budgeted),
                     "operator_parameters": parameters,
                     "changed_tiles_4px": E.changed_tiles(truth, 4),
                     "evidence_bytes": len(evidence),
@@ -180,6 +232,15 @@ def run(preparation: Path, cohort: Path, out: Path, *, authorization: dict) -> d
                     "missed_pixels": missed,
                     "extra_pixels": extra,
                 })
+                # The tile sweep is only meaningful if the six labelled conditions really
+                # are six different edits. When the case was not passed to the operator,
+                # all six produced identical pixels under six labels and NOTHING flagged
+                # it, so a 2.1-hour run reported a size sweep that did not exist. Record
+                # the tile count per (case) and assert the six are distinct.
+                by_case_tiles.setdefault(case, set()).add(E.changed_tiles(truth, 4))
+                if name == "full4":   # once per (image, case), not once per config
+                    seen_pixels.setdefault(case, set()).add(
+                        hashlib.sha256(received.tobytes()).hexdigest())
                 if name == "bounded289":
                     over_budget = E.changed_tiles(truth, 4) > 289
                     if over_budget and fine:
@@ -188,6 +249,8 @@ def run(preparation: Path, cohort: Path, out: Path, *, authorization: dict) -> d
                     if not over_budget and not fine and case != "ellipse_inpaint":
                         violations.append({"image_id": image_id, "case": case,
                                            "reason": "abstained below t=289"})
+
+    violations.extend(dispatch_violations(by_case_tiles, seen_pixels))
 
     summary = {
         "schema": "adapted-validation-v3-multiscale-summary",
