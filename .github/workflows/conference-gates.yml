@@ -49,9 +49,20 @@ jobs:
 
       - name: Gate 3 — tables regenerate identically
         run: |
-          python scripts/build_track_a_conference_tables.py --out-dir /tmp/tables
-          diff -u deliverables/track_a_serialized_costs.csv /tmp/tables/track_a_serialized_costs.csv
-          diff -u deliverables/track_a_returned_validation_summary.csv /tmp/tables/track_a_returned_validation_summary.csv
+          # Do not spell the regeneration out here. The builder has two modes (v1
+          # returned records, v2 executed run) and the correct one depends on what
+          # the committed table already claims. This step used to run the default
+          # mode, which regressed full16/full32 to "wire-format calculation only"
+          # and so failed for the wrong reason the moment Gate B was ingested.
+          # One implementation, in run_conference_gates.py, or CI and local disagree.
+          python - <<'PY'
+          import importlib.util, json, sys
+          spec = importlib.util.spec_from_file_location("g", "scripts/run_conference_gates.py")
+          module = importlib.util.module_from_spec(spec); spec.loader.exec_module(module)
+          result = module.gate_tables_fresh()
+          print(json.dumps(result, indent=2))
+          sys.exit(0 if result["status"] == "pass" else 1)
+          PY
 
       - name: Gate 4 — manuscript sources and number agreement
         run: |

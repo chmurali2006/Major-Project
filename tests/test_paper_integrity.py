@@ -141,3 +141,51 @@ class TestParetoFigure:
         # The headline numbers must appear verbatim, not be re-derived by hand.
         assert "0.8373" in svg and "0.2641" in svg
         assert "18,620" in svg and "8,282" in svg
+
+class TestUnitMacrosAreDefined:
+    """A missing \\DeclareSIUnit is invisible until an engine tries to build the PDF.
+
+    The manuscript used \\SI{..}{\\byte} thirty times with no declaration anywhere,
+    and every venue failed to compile. These tests make that a fast, local failure
+    instead of a slow CI one.
+    """
+
+    def test_checker_reports_missing_unit_declaration(self, tmp_path, monkeypatch):
+        import scripts.check_paper_sources as cps
+
+        paper = tmp_path / "paper"
+        (paper / "tables").mkdir(parents=True)
+        (paper / "main.tex").write_text(
+            "\\documentclass{article}\n\\usepackage{siunitx}\n"
+            "\\begin{document}\\SI{42}{\\byte}\\end{document}\n",
+            encoding="utf-8")
+        monkeypatch.setattr(cps, "PAPER", paper)
+        problems = cps.check_unit_macros_defined()
+        assert any("byte" in item for item in problems), problems
+
+    def test_checker_accepts_a_declared_unit(self, tmp_path, monkeypatch):
+        import scripts.check_paper_sources as cps
+
+        paper = tmp_path / "paper"
+        (paper / "tables").mkdir(parents=True)
+        (paper / "main.tex").write_text(
+            "\\documentclass{article}\n\\usepackage{siunitx}\n"
+            "\\DeclareSIUnit\\byte{B}\n"
+            "\\begin{document}\\SI{42}{\\byte}\\end{document}\n",
+            encoding="utf-8")
+        monkeypatch.setattr(cps, "PAPER", paper)
+        assert cps.check_unit_macros_defined() == []
+
+    def test_committed_manuscript_declares_every_unit_it_uses(self):
+        import scripts.check_paper_sources as cps
+
+        assert cps.check_unit_macros_defined() == []
+
+    def test_generated_venue_preambles_declare_byte(self):
+        """compile_paper.py writes its own preamble, so it must repeat the declaration."""
+        import scripts.compile_paper as cp
+
+        for name, spec in cp.CLASSES.items():
+            built = cp.preamble(spec)
+            assert "DeclareSIUnit\\byte" in built, f"{name} preamble omits \\byte"
+            assert "SIunitx" in built or "siunitx" in built, f"{name} preamble omits siunitx"

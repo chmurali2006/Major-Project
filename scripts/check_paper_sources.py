@@ -300,7 +300,7 @@ DENIAL = re.compile(
 
 
 def check_measured_claims_agree_with_tables() -> list[str]:
-    """No prose may deny an outcome for a configuration its table row calls measured.
+    r"""No prose may deny an outcome for a configuration its table row calls measured.
 
     This is the check earlier revisions of this paper needed and did not have:
     ``check_numbers`` verifies that a quoted number is *present* in the prose, so it
@@ -353,6 +353,44 @@ def check_measured_claims_agree_with_tables() -> list[str]:
     return problems
 
 
+# Units siunitx ships with. \byte is deliberately absent from this list: siunitx
+# has no byte, so it must be declared in the preamble like we do.
+SIUNITX_BUILTIN_UNITS = {
+    "second", "metre", "meter", "gram", "ampere", "kelvin", "mole", "candela",
+    "hertz", "newton", "pascal", "joule", "watt", "volt", "litre", "liter",
+    "percent", "per", "of", "square", "cubic", "squared", "cubed",
+}
+
+
+def check_unit_macros_defined() -> list[str]:
+    """Every \\SI{..}{\\unit} must be either siunitx-builtin or \\DeclareSIUnit'd.
+
+    This exists because the manuscript used \\SI{..}{\\byte} 30 times while no
+    preamble declared \\byte, so the paper could not compile in any engine -- and
+    nothing in this repository noticed, because nothing here has a TeX engine. The
+    paper-compile CI job eventually failed on all three venues, which is a slow and
+    indirect way to learn about a missing one-line declaration.
+    """
+    declared = set()
+    for source in [PAPER / "main.tex", *PAPER.glob("tables/*.tex")]:
+        if source.is_file():
+            text = source.read_text(encoding="utf-8")
+            declared.update(re.findall(r"\\DeclareSIUnit\s*\\([A-Za-z]+)", text))
+    used = set()
+    for source in [*PAPER.glob("*.tex"), *PAPER.glob("tables/*.tex")]:
+        text = strip_comments(source.read_text(encoding="utf-8"))
+        used.update(re.findall(r"\\SI\{[^}]*\}\{\\([A-Za-z]+)\}", text))
+        used.update(re.findall(r"\\unit\{\\([A-Za-z]+)\}", text))
+    problems = []
+    for unit in sorted(used):
+        if unit in SIUNITX_BUILTIN_UNITS or unit in declared:
+            continue
+        problems.append(
+            f"\\{unit} is used as a siunitx unit but is neither builtin nor declared "
+            f"with \\DeclareSIUnit; the PDF will not compile")
+    return problems
+
+
 def main() -> int:
     checks = {
         "modules": check_modules(),
@@ -360,6 +398,7 @@ def main() -> int:
         "numbers": check_numbers(),
         "measured_agreement": check_measured_claims_agree_with_tables(),
         "epistemics": check_epistemic_statements(),
+        "unit_macros": check_unit_macros_defined(),
     }
     reference_problems, _ = check_references()
     checks["references"] = reference_problems
