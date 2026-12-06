@@ -143,6 +143,24 @@ def coverage_table(groups: dict, benchmark: dict) -> str:
 # was only visible from a compile.
 TIGHT = r"\setlength{\tabcolsep}{3.5pt}\footnotesize"
 
+# Seven and eight column tables cannot fit a single IEEE column, so they star the
+# float. The switch is defined to nothing by default, which keeps the article and
+# LNCS builds unchanged; compile_paper.py redefines it to \* for two-column classes.
+def _float(table: str, wide: bool) -> str:
+    """Star a table that is too wide for one column.
+
+    In a two-column venue a seven- or eight-column table overflows the column no
+    matter how tight the padding is; \\begin{table*} spans both columns instead. The
+    switch is emitted as \\iftwocol ...\\fi so a single-column build (article, LNCS)
+    keeps an ordinary float. This was measured, not guessed: the compile reported the
+    bytes and coverage tables as the last overfull boxes in the IEEE variant.
+    """
+    if not wide:
+        return table
+    table = table.replace(r"\begin{table}[t]", r"\iftwocol\begin{table*}[t]\else\begin{table}[t]\fi", 1)
+    table = table.replace(r"\end{table}", r"\iftwocol\end{table*}\else\end{table}\fi", 1)
+    return table
+
 
 def _tex_safe(text: str) -> str:
     """Escape a machine-generated string for LaTeX text mode.
@@ -268,12 +286,14 @@ def main() -> None:
     if benchmark.get("schema") != "bounded-acceleration-benchmark-v2":
         raise ValueError("unexpected benchmark schema")
     args.out_dir.mkdir(parents=True, exist_ok=True)
-    (args.out_dir / "bytes.tex").write_text(bytes_table(costs), encoding="utf-8")
-    (args.out_dir / "coverage.tex").write_text(coverage_table(groups, benchmark), encoding="utf-8")
-    (args.out_dir / "latency.tex").write_text(latency_table(benchmark), encoding="utf-8")
+    (args.out_dir / "bytes.tex").write_text(_float(bytes_table(costs), True), encoding="utf-8")
+    (args.out_dir / "coverage.tex").write_text(_float(coverage_table(groups, benchmark), True),
+                                                encoding="utf-8")
+    (args.out_dir / "latency.tex").write_text(_float(latency_table(benchmark), True),
+                                              encoding="utf-8")
     merkle_path = ROOT / "deliverables/verification-evidence/merkle-comparator-v1.json"
     merkle = json.loads(merkle_path.read_text(encoding="utf-8"))
-    (args.out_dir / "merkle.tex").write_text(merkle_table(merkle), encoding="utf-8")
+    (args.out_dir / "merkle.tex").write_text(_float(merkle_table(merkle), True), encoding="utf-8")
     print(json.dumps({"tables": ["bytes.tex", "coverage.tex", "latency.tex", "merkle.tex"],
                       "rows_from_cost_table": len(costs),
                       "groups_from_returned_summary": len(groups)}, indent=2))

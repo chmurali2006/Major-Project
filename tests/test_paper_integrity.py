@@ -14,6 +14,8 @@ import importlib.util
 import re
 from pathlib import Path
 
+import pathlib
+
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -283,3 +285,34 @@ class TestGeneratedTexEscapes:
         once = bpt._tex_safe("x86_64")
         assert once == r"x86\_64"
         assert bpt._tex_safe("x86") == "x86"
+
+
+class TestTwoColumnTableSwitch:
+    """A seven-column table cannot fit one column of a two-column venue.
+
+    The float is wrapped in \\iftwocol, so the single-column builds (article, LNCS)
+    keep an ordinary table and the two-column builds span both columns. The switch is
+    defined in main.tex and redefined by every generated venue preamble, so neither
+    side can be missing.
+    """
+
+    def test_main_tex_defines_the_switch_off(self):
+        text = (pathlib.Path(__file__).resolve().parents[1] / "paper/main.tex").read_text()
+        assert r"\newif\iftwocol" in text
+        assert r"\iftwocolfalse" in text
+
+    def test_venue_preambles_set_it_by_column_count(self):
+        import scripts.compile_paper as cp
+
+        for venue, spec in cp.CLASSES.items():
+            built = cp.preamble(spec)
+            assert r"\newif\iftwocol" in built, venue
+            expected = r"\iftwocoltrue" if spec.get("two_column") else r"\iftwocolfalse"
+            assert expected in built, (venue, expected)
+
+    def test_wide_tables_are_wrapped(self):
+        tables = pathlib.Path(__file__).resolve().parents[1] / "paper/tables"
+        for name in ("bytes", "coverage", "latency", "merkle"):
+            text = (tables / f"{name}.tex").read_text(encoding="utf-8")
+            assert r"\iftwocol\begin{table*}[t]" in text, name
+            assert r"\iftwocol\end{table*}" in text, name

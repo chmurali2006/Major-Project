@@ -30,6 +30,11 @@
 % PDF. It went unnoticed because this repository had no engine to try it with.
 \DeclareSIUnit\byte{B}
 
+% Tables that need the full text width are wrapped in \iftwocol, which the venue
+% preamble in scripts/compile_paper.py switches on for two-column classes. The
+% article layout here is single column, so the ordinary float is correct.
+\newif\iftwocol\iftwocolfalse
+
 \title{Detached integrity evidence under a localisation budget:\\
 storage, verification latency, and map coverage for 512\,$\times$\,512 RGB images}
 
