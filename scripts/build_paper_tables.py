@@ -240,13 +240,17 @@ def merkle_table(payload: dict) -> str:
     lines += [
         r"\bottomrule",
         r"\end{tabular}",
-        r"\par\smallskip\footnotesize The first $k$ at which the total exceeds"
+        # The note is typeset in a column-width parbox. Inside a table float the line
+        # width is the natural width of the tabular, so a plain paragraph ran 74pt off
+        # the page in the ACM variant.
+        r"\par\smallskip\begin{minipage}{\columnwidth}\footnotesize "
+        r"The first $k$ at which the total exceeds"
         r" \cfg{bounded289}'s \SI{18620}{\byte} is "
         f"{int(summary['crossover_vs_bounded289'])}, and the first at which it exceeds"
         r" \cfg{full4} is " f"{int(summary['crossover_vs_full4'])}. A proof carries the original leaf plus"
         r" its authentication path, so the receiver can confirm a tile was genuine at signing"
         r" and has since changed. One CPU, two seeds, three repetitions; a within-machine"
-        r" comparison, not a deployment throughput claim.",
+        r" comparison, not a deployment throughput claim.\end{minipage}",
         r"\end{table}",
         "",
     ]

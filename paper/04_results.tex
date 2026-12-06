@@ -88,7 +88,7 @@ do not read the IoU ordering as a quality ranking.
 \subsection{Capacity phase transition}
 \label{sec:capacity}
 
-Figure~\ref{fig:capacity} (panel A) sweeps the changed-tile count
+Figure~\ref{fig:capacity}(a) sweeps the changed-tile count
 $k\in\{0,1,8,32,64,128,256,289,290,350\}$ for $t\in\{8,64,289\}$. Fine-map
 availability is $100\,\%$ exactly while $k\le t$ and $0\,\%$ immediately after.
 The transition is sharp, not gradual, which is what a bounded-distance decoder
@@ -99,7 +99,7 @@ above $t$, the plot is not a selection of favourable points.
 \subsection{Verification latency}
 \label{sec:latency}
 
-Panel B of Figure~\ref{fig:capacity} measures verification for the bounded
+Figure~\ref{fig:capacity}(b) measures verification for the bounded
 configuration at $t=289$ with both backends on one CPU. At $k=0$ the two are
 indistinguishable (\SI{0.02}{\second}); the cost appears only when decoding runs.
 With 64 changed tiles the reference takes \SI{1.79}{\second} against
