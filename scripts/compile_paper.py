@@ -93,6 +93,10 @@ def preamble(spec: dict) -> str:
         spec["documentclass"],
         spec["packages"],
         r"\newcommand{\cfg}[1]{\textsf{#1}}",
+        # The venue preamble is generated from scratch, so anything main.tex
+        # declares has to be declared again here. Missing this is why the
+        # paper-compile job failed on all three venues.
+        r"\DeclareSIUnit\byte{B}",
         "",
     ])
 

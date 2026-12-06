@@ -25,6 +25,11 @@
 
 \newcommand{\cfg}[1]{\textsf{#1}}
 
+% siunitx knows \second but not \byte; without this declaration every
+% \SI{..}{\byte} is an undefined control sequence and no engine can build the
+% PDF. It went unnoticed because this repository had no engine to try it with.
+\DeclareSIUnit\byte{B}
+
 \title{Detached integrity evidence under a localisation budget:\\
 storage, verification latency, and map coverage for 512\,$\times$\,512 RGB images}
 
