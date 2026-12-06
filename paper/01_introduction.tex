@@ -54,9 +54,10 @@ those numbers \emph{returned validation records}. Version~2 adds \cfg{full16},
 repository, and is launched by a single command that refuses a mismatched cohort
 digest, an existing output directory, or a missing authorization attestation; the
 synthetic fixture path and every safeguard are covered by the test suite. Version~2
-has not been executed on medical pixels for this submission, because no ISIC image
-is available in the environment used to write this paper. Consequently
-\cfg{full16} and \cfg{full32} appear in Table~\ref{tab:bytes} as wire-format
-calculations with no outcome column, and no claim about their behaviour is made
-anywhere in this paper. The capacity/latency results of Section~\ref{sec:capacity} are measured,
-but on seeded synthetic RGB.
+was executed on the fixed 500-image validation split with a cohort manifest whose
+SHA-256 is pinned in the runner, so the evidence directories required to reproduce
+it are distributed with the results rather than alongside them. All five
+configurations in Table~\ref{tab:bytes} therefore carry validation outcomes; the
+three remaining bounded budgets appear as sizes only, because no runner executes
+them. The capacity/latency results of Section~\ref{sec:capacity} are a separate
+measurement on seeded synthetic RGB and are never pooled with the medical results.
