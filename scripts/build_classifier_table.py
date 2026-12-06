@@ -98,7 +98,11 @@ def classifier_table(payload: dict) -> str:
 
     lines = [
         HEADER,
-        r"\begin{table}[t]",
+        # Seven columns in a two-column venue overflow a single column no matter how
+        # tight the padding; the compile reported exactly one overfull box after this
+        # table landed. The switch stars the float only for two-column classes, the same
+        # mechanism build_paper_tables.py uses, so article and LNCS builds are unchanged.
+        r"\iftwocol\begin{table*}[t]\else\begin{table}[t]\fi",
         r"\centering",
         TIGHT,
         r"\caption{What the ten deterministic operators do to the adapted DenseNet121 "
@@ -167,7 +171,7 @@ def classifier_table(payload: dict) -> str:
         r"never joined. The MEL class has 56 of the 500 images, so one image moves "
         r"sensitivity by $1.8$ points and no row here supports a significance claim. "
         r"Validation participated in checkpoint selection and is not an independent test.",
-        r"\end{table}",
+        r"\iftwocol\end{table*}\else\end{table}\fi",
     ]
     return "\n".join(lines) + "\n"
 
