@@ -364,3 +364,58 @@ class TestPinnedCommitIsReal:
             "the notebook must both check out the pin and verify the result, because a "
             "resumed session can hold a clone at the wrong revision")
         assert "WAM_COMMIT" in code
+
+
+class TestWamInstallPathIsReal:
+    """Upstream ships no setup.py or pyproject.toml, so an editable install cannot work.
+
+    A `pip install -e` on the checkout failed on Kaggle with "does not appear to be a
+    Python project" and cost another session. The notebook must import the package from
+    the checkout, which is what upstream's own README does after installing requirements.
+    """
+
+    NOTEBOOK = "deliverables/kaggle_wam_mit_validation.ipynb"
+    BUILDER = "scripts/build_wam_mit_notebook.py"
+
+    def _code(self):
+        """Executable lines only. The comments explain these failures by name, so a
+        check against raw text would fire on its own documentation."""
+        import json
+        notebook = json.loads(open(self.NOTEBOOK).read())
+        text = "\n".join("".join(c["source"]) for c in notebook["cells"]
+                         if c["cell_type"] == "code")
+        return "\n".join(line for line in text.splitlines()
+                         if not line.lstrip().startswith("#"))
+
+    def test_no_editable_install_anywhere(self):
+        for path in (self.NOTEBOOK, self.BUILDER):
+            assert "'-e'" not in open(path).read(), (
+                f"{path} still requests an editable install; upstream has no packaging "
+                "metadata at the pinned commit")
+
+    def test_the_checkout_is_put_on_sys_path(self):
+        assert "sys.path.insert(0, str(WAM_REPO))" in self._code()
+
+    def test_every_module_the_runner_imports_is_asserted(self):
+        code = self._code()
+        # These are what inference actually needs beyond torch: omegaconf and einops
+        # from the package, the rest from notebooks/inference_utils.py.
+        for module in ("omegaconf", "einops", "matplotlib", "sklearn", "skimage"):
+            assert module in code, f"{module} is not mentioned in the notebook"
+
+    def test_torch_is_asserted_not_installed(self):
+        """Replacing torch inside a running kernel is not safe; absence must be fatal early."""
+        code = self._code()
+        assert "import torch, torchvision" in code
+        installed = [line for line in code.splitlines()
+                     if "pip" in line and "install" in line]
+        assert not any("torch" in line and "-e" not in line for line in installed
+                       if "'torch'" in line or '"torch"' in line), (
+            "torch must not be pip-installed into the running kernel: " + str(installed))
+
+    def test_no_pip_install_from_upstream_requirements(self):
+        """requirements.txt pins numpy-era versions that would downgrade the image."""
+        code = self._code()
+        assert not any("requirements.txt" in line and "pip" in line and "install" in line
+                       for line in code.splitlines()), (
+            "install the named dependencies, not upstream's pinned requirements.txt")

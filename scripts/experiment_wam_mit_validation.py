@@ -159,8 +159,12 @@ def _load_wam(checkpoint: Path, torch, repo: Path | None):
         from watermark_anything.data.transforms import default_transform, unnormalize_img  # type: ignore
     except ImportError as error:
         raise RuntimeError(
-            "watermark-anything is not importable; the notebook installs it with "
-            "`pip install -e` at a pinned commit before this runs") from error
+            "watermark-anything is not importable from the checkout. Upstream ships no "
+            "setup.py or pyproject.toml at the pinned commit, so there is no editable "
+            "install; the checkout directory must be on sys.path (as this function puts "
+            "it) and its runtime dependencies - omegaconf, einops, matplotlib, "
+            "scikit-learn, scikit-image - must be importable. The notebook installs "
+            "those and asserts torch and torchvision rather than replacing them.") from error
 
     # params.json names its config files relative to the repo root.
     previous = Path.cwd()

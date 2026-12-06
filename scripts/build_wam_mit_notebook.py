@@ -180,7 +180,49 @@ _head = subprocess.run(['git', '-C', str(WAM_REPO), 'rev-parse', 'HEAD'],
 assert _head == WAM_COMMIT, (
     'checked-out revision is ' + _head + ', not the pinned ' + WAM_COMMIT +
     '. The weights are only valid for the architecture at the pinned commit.')
-subprocess.run([sys.executable, '-m', 'pip', 'install', '-q', '-e', str(WAM_REPO)], check=True)
+# Do NOT try `pip install -e` here. Upstream ships requirements.txt and no setup.py or
+# pyproject.toml at this commit, so an editable install cannot work: it fails with
+# "does not appear to be a Python project" before any weight is touched. Upstream's own
+# README installs requirements and then imports the package from the checkout, which is
+# what happens below via WAM_REPO being on sys.path.
+#
+# The dependencies are named explicitly rather than pip-installed from requirements.txt,
+# because several of those pins are old enough to downgrade the image's numpy, and numpy
+# 2 breaks the image's own preinstalled packages. These are the ones inference actually
+# imports: omegaconf and einops come from the package itself, and matplotlib + scikit-learn
+# + scikit-image come from notebooks/inference_utils.py, whose load_model_from_checkpoint
+# the runner calls. torch and torchvision must already be present; they are asserted, not
+# installed, because replacing them in a running kernel is not safe.
+for _module, _package in (('omegaconf', 'omegaconf'),
+                          ('einops', 'einops'),
+                          ('matplotlib', 'matplotlib'),
+                          ('sklearn', 'scikit-learn'),
+                          ('skimage', 'scikit-image')):
+    try:
+        __import__(_module)
+    except ImportError:
+        subprocess.run([sys.executable, '-m', 'pip', 'install', '-q', _package], check=True)
+try:
+    import torch, torchvision
+except ImportError as _error:
+    raise SystemExit('torch/torchvision missing from this image; pick a GPU image with '
+                     'PyTorch rather than installing them into a running kernel: '
+                     + str(_error))
+print('torch', torch.__version__, '| torchvision', torchvision.__version__,
+      '| cuda', torch.cuda.is_available())
+# Fail here, with the missing module named, rather than minutes into the run.
+import importlib as _importlib
+for _name in ('omegaconf', 'einops', 'matplotlib', 'sklearn', 'skimage'):
+    _importlib.import_module(_name)
+sys.path.insert(0, str(WAM_REPO))
+try:
+    from watermark_anything.models import Wam, build_embedder, build_extractor
+    from notebooks.inference_utils import load_model_from_checkpoint
+except ImportError as _error:
+    raise SystemExit('the pinned checkout is not importable: ' + str(_error) +
+                     '. The package is imported from the checkout directory, not '
+                     'installed; check that ' + str(WAM_REPO) + ' is on sys.path.')
+print('watermark_anything importable from', WAM_REPO)
 licence = (WAM_REPO / 'LICENSE').read_text()
 assert 'MIT License' in licence, 'upstream licence is not the MIT text this run assumes'
 print('WAM code at', WAM_COMMIT, '| licence: MIT confirmed from the checked-out tree')
