@@ -110,7 +110,8 @@ class TestVenueVariants:
         # Everything the body needs must be present.
         assert r"\newcommand{\cfg}" in text
         assert r"\maketitle" in text
-        assert r"\input{00_abstract}" in text
+        # acmart inlines the abstract above \maketitle; the others \input it after.
+        assert (r"\input{00_abstract}" in text) or (r"\begin{abstract}" in text), venue
 
     @pytest.mark.parametrize("venue", ["ieee", "acm", "lncs"])
     def test_variant_copies_every_module_and_figure(self, venue, tmp_path):
@@ -222,6 +223,30 @@ class TestVenueVariantsBuild:
         assert affiliations == 2, affiliations
         assert text.count("\\city{") == affiliations
         assert text.count("\\country{") == affiliations
+
+    def test_acm_abstract_precedes_maketitle(self, tmp_path):
+        """acmart errors on \\begin{abstract} after \\maketitle, which article allows."""
+        text = self._variant(tmp_path, "acm")
+        assert text.count(r"\begin{abstract}") == 1
+        assert text.index(r"\begin{abstract}") < text.index(r"\maketitle")
+        assert r"\input{00_abstract}" not in text
+
+    def test_acm_front_matter_order(self, tmp_path):
+        """acmart's own template order: abstract, CCS concepts, keywords, then \\maketitle."""
+        text = self._variant(tmp_path, "acm")
+        order = [r"\end{abstract}", r"\begin{CCSXML}", r"\ccsdesc", r"\keywords{", r"\maketitle"]
+        positions = [text.index(token) for token in order]
+        assert positions == sorted(positions), positions
+
+    def test_acm_metadata_is_not_in_the_preamble(self, tmp_path):
+        text = self._variant(tmp_path, "acm")
+        assert "CCSXML" not in text[:text.index(r"\begin{document}")]
+
+    def test_other_venues_keep_the_abstract_after_maketitle(self, tmp_path):
+        for venue in ("ieee", "lncs"):
+            text = self._variant(tmp_path, venue)
+            assert r"\input{00_abstract}" in text, venue
+            assert text.index(r"\maketitle") < text.index(r"\input{00_abstract}"), venue
 
     def test_every_venue_declares_byte(self, tmp_path):
         for venue in ("ieee", "acm", "lncs"):
