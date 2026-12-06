@@ -1,0 +1,149 @@
+"""The post-restart restore cell must verify an export, not merely unpack it.
+
+A Kaggle session takes ``/kaggle/working`` with it when it ends, so the downloaded zip is
+the only surviving copy of a two-hour run. The cell that reloads it is therefore load
+bearing: if it silently accepts a truncated download, a tampered row file, or a renamed
+field, every number derived afterwards is wrong and looks fine.
+
+These tests execute the shipped cell (``deliverables/KAGGLE_EXPORT_RESTORE_CELL.py``) as a
+script against synthetic archives built to each failure mode. The cell is a deliverable,
+not a library, so it is run the way the owner runs it rather than imported.
+"""
+import hashlib
+import json
+import subprocess
+import sys
+import zipfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+CELL = ROOT / "deliverables" / "KAGGLE_EXPORT_RESTORE_CELL.py"
+
+WAM_ROW = {"image_id": "ISIC_0000001", "index": 0, "case": "copy32", "family": "local",
+           "detected": True, "changed_pixels": 1024, "auc": 0.5, "average_precision": 0.4}
+M1_ROW = {"image_id": "ISIC_0000001", "index": 0, "case": "copy16", "method": "full4",
+          "fine_map": True, "abstained": False, "changed_tiles_4px": 20,
+          "verdict": "localised"}
+SUMMARY = {"checkpoint": {}, "fidelity": {}, "protocol": {},
+           "cohort_sha256": "abc", "invariant_violations": 0}
+M1_SUMMARY = {"images": 500, "methods": 5, "cases": ["copy16"],
+              "invariant_violations": 0, "cohort_sha256": "abc"}
+
+
+def digest(obj):
+    return hashlib.sha256(json.dumps(obj).encode()).hexdigest()
+
+
+def build(path, rows, summary, files=None, schema="wam-mit-validation-export-v1",
+          extra=None):
+    """Write an export archive. ``files`` overrides the recorded manifest digests."""
+    files = files or {"rows.json": digest(rows), "summary.json": digest(summary)}
+    manifest = {"schema": schema, "files": files, "cohort_sha256": "abc"}
+    with zipfile.ZipFile(path, "w") as archive:
+        archive.writestr("manifest.json", json.dumps(manifest))
+        archive.writestr("rows.json", json.dumps(rows))
+        archive.writestr("summary.json", json.dumps(summary))
+        for name, body in (extra or {}).items():
+            archive.writestr(name, body)
+    return path
+
+
+def run_cell(tmp_path, archive, monkeypatch=None):
+    """Run the shipped cell with SOURCE and RESTORE pointed at the test's own paths."""
+    source = CELL.read_text()
+    for old, new in (
+        ("pathlib.Path('/kaggle/input/wam-mit-export.zip')", f"pathlib.Path({str(archive)!r})"),
+        ("pathlib.Path('/kaggle/working/restored')", f"pathlib.Path({str(tmp_path / 'restored')!r})"),
+        ("pathlib.Path('/kaggle/input').rglob", f"pathlib.Path({str(tmp_path)!r}).rglob"),
+    ):
+        assert source.count(old) == 1, f"anchor changed in the cell: {old}"
+        source = source.replace(old, new)
+    script = tmp_path / "restore.py"
+    script.write_text(source)
+    return subprocess.run([sys.executable, str(script)], capture_output=True, text=True)
+
+
+class TestHappyPath:
+    def test_restores_a_verified_wam_export(self, tmp_path):
+        result = run_cell(tmp_path, build(tmp_path / "a.zip", [WAM_ROW], SUMMARY))
+        assert result.returncode == 0, result.stderr
+        restored = tmp_path / "restored"
+        assert json.loads((restored / "rows.json").read_text()) == [WAM_ROW]
+        assert json.loads((restored / "summary.json").read_text()) == SUMMARY
+        assert "verified rows.json" in result.stdout
+
+    def test_restores_a_verified_multiscale_export(self, tmp_path):
+        result = run_cell(tmp_path, build(
+            tmp_path / "m.zip", [M1_ROW], M1_SUMMARY,
+            schema="multiscale-edits-v3-export-v1"))
+        assert result.returncode == 0, result.stderr
+        assert json.loads((tmp_path / "restored" / "rows.json").read_text()) == [M1_ROW]
+
+
+class TestRefusesToTrustTheArchive:
+    """Each of these is a run that must stop rather than produce a plausible number."""
+
+    def test_digest_mismatch_is_fatal(self, tmp_path):
+        files = {"rows.json": "0" * 64, "summary.json": digest(SUMMARY)}
+        result = run_cell(tmp_path, build(tmp_path / "b.zip", [WAM_ROW], SUMMARY, files))
+        assert result.returncode != 0
+        assert "sha256" in result.stderr and "Do not analyse it" in result.stderr
+
+    def test_missing_manifest_is_fatal(self, tmp_path):
+        archive = tmp_path / "c.zip"
+        with zipfile.ZipFile(archive, "w") as handle:
+            handle.writestr("rows.json", json.dumps([WAM_ROW]))
+        result = run_cell(tmp_path, archive)
+        assert result.returncode != 0
+        assert "manifest.json is missing" in result.stderr
+
+    def test_manifest_naming_an_absent_member_is_fatal(self, tmp_path):
+        files = {"rows.json": digest([WAM_ROW]), "summary.json": digest(SUMMARY),
+                 "absent.json": "e" * 64}
+        result = run_cell(tmp_path, build(tmp_path / "d.zip", [WAM_ROW], SUMMARY, files))
+        assert result.returncode != 0
+        assert "does not contain it" in result.stderr
+
+    def test_path_traversal_writes_nothing_outside_the_target(self, tmp_path):
+        """A zip is untrusted input, so only plain filenames may be written."""
+        files = {"../../evil.json": hashlib.sha256(b"x").hexdigest()}
+        archive = build(tmp_path / "e.zip", [WAM_ROW], SUMMARY, files,
+                        extra={"../../evil.json": "x"})
+        result = run_cell(tmp_path, archive)
+        assert result.returncode != 0
+        assert "not a plain filename" in result.stderr
+        assert not (tmp_path.parent / "evil.json").exists()
+        assert not Path("/tmp/evil.json").exists()
+
+    def test_renamed_row_field_is_fatal(self, tmp_path):
+        """The M1 crash in miniature: the reader must name the fields it needs."""
+        renamed = {k: v for k, v in WAM_ROW.items() if k != "case"}
+        renamed["method"] = renamed.get("method", "copy32")
+        result = run_cell(tmp_path, build(tmp_path / "f.zip", [renamed], SUMMARY))
+        assert result.returncode != 0
+        assert "missing" in result.stderr and "case" in result.stderr
+
+    def test_recorded_violations_are_fatal(self, tmp_path):
+        violated = dict(SUMMARY, invariant_violations=3)
+        result = run_cell(tmp_path, build(tmp_path / "g.zip", [WAM_ROW], violated))
+        assert result.returncode != 0
+        assert "invariant violation" in result.stderr
+
+    def test_empty_rows_are_fatal(self, tmp_path):
+        result = run_cell(tmp_path, build(tmp_path / "h.zip", [], SUMMARY))
+        assert result.returncode != 0
+        assert "non-empty list" in result.stderr
+
+    def test_unknown_schema_is_fatal(self, tmp_path):
+        result = run_cell(tmp_path, build(tmp_path / "i.zip", [WAM_ROW], SUMMARY,
+                                          schema="something-else-v9"))
+        assert result.returncode != 0
+        assert "unrecognised export schema" in result.stderr
+
+
+def test_cell_still_targets_the_documented_paths():
+    """The substitutions in these tests must keep matching the shipped anchors."""
+    source = CELL.read_text()
+    assert "pathlib.Path('/kaggle/input/wam-mit-export.zip')" in source
+    assert "pathlib.Path('/kaggle/working/restored')" in source
+    assert "files.upload()" in source, "the direct-upload fallback must stay documented"
