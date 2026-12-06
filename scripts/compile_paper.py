@@ -191,12 +191,20 @@ def page_count(pdf: Path) -> int | None:
     return len(pypdf.PdfReader(str(pdf)).pages)
 
 
-def overfull(log: Path) -> int:
-    """Count overfull boxes: a proxy for a table or figure that broke the margin."""
+def overfull(log: Path, limit: int = 12) -> tuple[int, list[str]]:
+    """Count overfull boxes and name the worst ones.
+
+    A count alone is not actionable. Each entry carries the overflow in points and the
+    source line LaTeX blamed, which is enough to find the table or figure responsible.
+    """
     if not log.is_file():
-        return 0
-    return len(re.findall(r"^Overfull \\hbox", log.read_text(encoding="utf-8", errors="replace"),
-                          re.M))
+        return 0, []
+    text = log.read_text(encoding="utf-8", errors="replace")
+    matches = re.findall(r"^Overfull \\hbox \(([\d.]+)pt too wide\)[^\n]*(?:\n\s*([^\n]{0,80}))?",
+                         text, re.M)
+    found = [(float(amount), (context or "").strip()) for amount, context in matches]
+    found.sort(reverse=True)
+    return len(found), [f"{amount:.1f}pt: {context}" for amount, context in found[:limit]]
 
 
 def body_page_count(pdf: Path) -> int | None:
@@ -244,7 +252,8 @@ def compile_one(name: str, keep: bool, workdir: Path) -> dict:
         "ceiling": spec["ceiling"],
         # The ceiling applies to the body. A footnoted appendix does not buy a page.
         "within_ceiling": (body_pages is not None and body_pages <= spec["ceiling"]),
-        "overfull_hboxes": overfull(log),
+        "overfull_hboxes": overfull(log)[0],
+        "overfull_detail": overfull(log)[1],
         "tail": (result.stdout or "")[-1200:] if not ok else "",
     }
     if ok and keep:
