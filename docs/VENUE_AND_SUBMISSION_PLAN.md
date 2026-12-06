@@ -19,10 +19,10 @@ Everything below is what the repository can *currently* defend.
 |---|---|---|
 | Exact serialized-byte accounting for 8 configurations at 512×512, verified against the implementation by a unit test | **measured (closed form)** | `deliverables/track_a_serialized_costs.csv`, `paper/tables/bytes.tex` |
 | Fine-map coverage and IoU on the 500-image validation split for `full4`, `full8`, `bounded289` | **returned validation records, signature- and map-audited, not replayed from source pixels here** | `deliverables/track_a_returned_validation_summary.csv` |
-| `bounded289` abstains on all 3,500 global-operation records while complete digests return maps | **returned validation records** | `paper/tables/coverage.tex` |
+| `bounded289` abstains on all 3,500 global-operation records while complete digests return maps | **measured** | `paper/tables/coverage.tex` |
 | Sharp capacity phase transition at `k = t + 1` for `t ∈ {8, 64, 289}` | **measured, synthetic seeded RGB** | `deliverables/verification-evidence/bounded-acceleration-benchmark-v2.json` |
 | Compiled locator: 5.3× at the radius boundary, 3.2× at `k=64`, 0-bit packet/verdict/map parity | **measured, synthetic seeded RGB, one CPU** | same |
-| `full16` / `full32` behaviour | **not measured — wire-format calculation only** | `paper/05_limitations.tex` |
+| `full16` / `full32` behaviour | **measured** — and they lose far more localisation than their byte saving suggests | `paper/tables/coverage.tex` |
 | Neural baselines (EditGuard, OmniGuard) | **not run; upstream licence absent** | `deliverables/LICENSE_COMPLIANCE.md` |
 | External cohort (SIIM-ISIC 2020) | **not run; gated on owner authorization** | `docs/PHASE_C_AUTHORIZATION_GATE.md` |
 
@@ -33,11 +33,18 @@ wire format, a measured capacity boundary, a measured implementation speed-up wi
 strict parity contract, and a coverage result with abstention reported separately
 from error. A workshop or a short-paper track accepts exactly that.
 
-What it is *not* yet: a confirmatory comparison. There is no external cohort, no
-matched neural baseline, and two of eight configurations have no behaviour measured.
-A top-tier main track will read that as "incomplete comparison", and a hostile
-reviewer will say so in the first paragraph. We agree with that reviewer in advance,
-which is why the limitation section says it plainly rather than hiding it.
+What it is *not* yet: a confirmatory comparison. There is no external cohort and no
+matched neural baseline. A top-tier main track will read that as "incomplete
+comparison", and a hostile reviewer will say so in the first paragraph. We agree
+with that reviewer in advance, which is why the limitation section says it plainly
+rather than hiding it.
+
+What changed with Gate B: the paper now has a *measured* finding that a reviewer
+cannot dismiss as bookkeeping. Two configurations bought at 93.7 % and 98.4 % byte
+savings retain only 0.4658 and 0.2641 localisation IoU, while `bounded289` buys
+96.4 % and retains 0.8373. The coarse-grid route is dominated on both axes. That is
+the sentence a workshop reviewer remembers, and it is the strongest argument for
+submitting now rather than after Phase C.
 
 ---
 

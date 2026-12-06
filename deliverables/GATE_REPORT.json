@@ -34,6 +34,37 @@
       "drifted": []
     },
     {
+      "gate": "page-budget",
+      "status": "pass",
+      "targets": {
+        "ieee": {
+          "estimated_pages": 4.76,
+          "band": [
+            6,
+            6
+          ],
+          "fits": true
+        },
+        "acm": {
+          "estimated_pages": 4.93,
+          "band": [
+            6,
+            10
+          ],
+          "fits": true
+        },
+        "lncs": {
+          "estimated_pages": 6.97,
+          "band": [
+            8,
+            10
+          ],
+          "fits": true
+        }
+      },
+      "overflowing": []
+    },
+    {
       "gate": "pytest",
       "argv": "/home/user/Major-Project/.venv/bin/python -m pytest -q --ignore=tests/test_adapted_classifier_evaluation.py --ignore=tests/test_adversarial_operators.py --ignore=tests/test_audited_pipeline.py --ignore=tests/test_bounded_capacity_sweep.py --ignore=tests/test_classifier_impact_notebook.py --ignore=tests/test_classifier_impact_return_review.py --ignore=tests/test_classifier_return_review.py --ignore=tests/test_comparison_results_audit.py --ignore=tests/test_conference_gates.py --ignore=tests/test_diagnostic_constrained_embedding.py --ignore=tests/test_diagnostic_correction_controls.py --ignore=tests/test_diagnostic_embedding_notebook.py --ignore=tests/test_diagnostic_embedding_pilot.py --ignore=tests/test_diagnostic_embedding_return_review.py --ignore=tests/test_isic_classifier_training.py --ignore=tests/test_matched_editguard_return_review.py --ignore=tests/test_matched_editguard_validation.py --ignore=tests/test_models.py --ignore=tests/test_objective_diagnostics.py --ignore=tests/test_persistence.py --ignore=tests/test_prediction_diagnostics.py --ignore=tests/test_rgb_auth_v2.py --ignore=tests/test_study.py",
       "returncode": 0,

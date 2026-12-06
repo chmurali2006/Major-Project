@@ -220,3 +220,31 @@ class TestSelfVerifyingClone:
         result = GATES.gate_tables_fresh()
         assert result["status"] == "pass", result
         assert result["mode"] in {"committed-derived", "v2-run"}
+
+
+class TestPageBudget:
+    """Length must be checked without a TeX engine, and must not cry wolf."""
+
+    def test_every_planned_venue_fits(self):
+        result = GATES.gate_page_budget()
+        assert result["status"] == "pass", result
+        assert result["overflowing"] == []
+
+    def test_estimator_counts_tables_and_excludes_the_appendix(self):
+        budget = GATES.subprocess.run(
+            [GATES.PY, "scripts/check_page_budget.py", "--target", "ieee"],
+            cwd=GATES.ROOT, capture_output=True, text=True)
+        payload = json.loads(budget.stdout)
+        assert len(payload["tables"]) == 3, "generated tables must be counted"
+        assert payload["appendix_words_excluded"] > 0
+        assert "supplement" not in payload["per_module_words"], (
+            "the appendix ships separately and must not count against the limit")
+
+    def test_column_count_reads_the_spec_correctly(self):
+        """A spec like 'llr r r l' must count six columns, not half its length."""
+        budget = json.loads(GATES.subprocess.run(
+            [GATES.PY, "scripts/check_page_budget.py", "--target", "ieee"],
+            cwd=GATES.ROOT, capture_output=True, text=True).stdout)
+        columns = {t["table"]: t["cols"] for t in budget["tables"]}
+        assert columns["tables/bytes"] == 6
+        assert columns["tables/coverage"] == 8

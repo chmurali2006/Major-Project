@@ -21,17 +21,18 @@ Legend: **DONE** · **READY** (code/artifact exists, one action away) · **BLOCK
 | 11 | Vector figures, no rasterised photography | **DONE** | `paper/figures/capacity_latency.pdf` from SVG; photographic figures untracked |
 | 12 | Artifact-evaluation path a reviewer can follow | **DONE** | `docs/ARTIFACT_EVALUATION.md` |
 | 13 | CI that enforces all of the above on every push | **DONE** | `.github/workflows/conference-gates.yml` (5 gates) |
-| 14 | **Gate B executed on ISIC validation pixels** | **BLOCKED** | no ISIC image in the build/Drive environment. Run `deliverables/kaggle_adapted_validation_v2.ipynb` or the local launcher; then `--v2-run` |
-| 15 | `full16` / `full32` behaviour measured | **BLOCKED** | follows directly from #14 |
-| 16 | Discrepancy report vs. the v1 returned records | **BLOCKED** | follows from #14 (stop rule: investigate before publishing) |
+| 14 | **Gate B executed on ISIC validation pixels** | **DONE** | 25,000 rows, 0 invariant violations, `test_accessed: false`; see `deliverables/verification-evidence/GATE_B_DISCREPANCY_REPORT.md` |
+| 15 | `full16` / `full32` behaviour measured | **DONE** | and it contradicts the earlier assumption: 0.4658 / 0.2641 IoU for copy32, so a coarse grid is dominated by `bounded289` on both axes |
+| 16 | Discrepancy report vs. the v1 returned records | **DONE** | 6/6 exact reproduction of IoU and extra-pixel counts; 0 unexplained discrepancies |
 | 17 | C1 capacity sweep on 100 authorized validation images | **BLOCKED** | needs #14 + owner run approval |
 | 18 | C2 licensed neural comparator (EditGuard/OmniGuard) | **BLOCKED** | **licence**: neither upstream repo ships one; needs a written grant before any number is published |
 | 19 | C3 external patient-grouped cohort (SIIM-ISIC 2020) | **BLOCKED** | owner authorization + GPU + pHash/dHash screen before any inference |
 | 19a | Single entry point for all gates + CI on every push | **DONE** | `scripts/run_conference_gates.py` → 5/5 pass; `.github/workflows/conference-gates.yml` |
 | 20 | Reference list verified author-by-author | **DONE** | 13 entries with full author lists, venues and DOIs; the `requires verification` placeholders are gone and `check_paper_sources.py` now *fails* if one returns |
-| 21 | Page count fitted to the chosen class | **READY** | `paper/build.sh` (no TeX engine in the build sandbox) |
+| 21 | Page count fitted to the chosen class | **DONE (estimated)** | `scripts/check_page_budget.py`, now a gate: IEEE 4.76 pp / ACM 4.93 pp / LNCS 6.97 pp against ceilings of 6 / 10 / 10. No TeX engine exists here, so this is a calibrated estimate with a half-page allowance, not a compile. |
 | 22 | Double-blind anonymisation + AI-use statement | **DONE** | `check_anonymity()` fails on any institution, URL, e-mail or acknowledgement block in the numbered modules (mutation-tested); statement text in `docs/AI_USE_DISCLOSURE.md` |
-| 23 | Release tag `v1.0-conference` | **READY** | `python scripts/run_conference_gates.py --strict` must pass first; `CITATION.cff` present |
+| 23 | Fresh clone verifies its own tables | **DONE** | `--derived` path added; `--strict` passes on a clean checkout using the committed 40 KB aggregate |
+| 24 | Release tag `v1.0-conference` | **READY** | all six gates pass, including `--strict`; needs only the author details in `CITATION.cff` |
 
 ## The critical path in one sentence
 
