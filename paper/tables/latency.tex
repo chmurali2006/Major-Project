@@ -2,7 +2,7 @@
 
 \begin{table}[t]
 \centering
-\small
+\setlength{\tabcolsep}{3.5pt}\footnotesize
 \caption{Measured verification time for \cfg{bounded289} ($t=289$) on seeded synthetic $512\times512$ RGB, median of three repetitions per cell. Both backends produced byte-identical packets and bit-identical verdicts and maps across the full benchmark grid. $k>289$ is beyond the correction radius: both backends abstain, which is why their times fall again.}
 \label{tab:latency}
 \begin{tabular}{rrrrl}
