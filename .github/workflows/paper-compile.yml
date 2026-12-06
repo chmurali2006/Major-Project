@@ -1,0 +1,72 @@
+name: paper-compile
+
+# A real TeX compile, which no sandbox without a TeX distribution can do. This is the
+# only job that turns the page estimate in check_page_budget.py into a measured page
+# count, so it is deliberately separate from conference-gates.yml: if it fails, the
+# reason should be visible as "the manuscript does not compile", not buried in a
+# release-hygiene result.
+on:
+  push:
+    branches: [main]
+    paths: ["paper/**", "scripts/compile_paper.py", ".github/workflows/paper-compile.yml"]
+  pull_request:
+    paths: ["paper/**", "scripts/compile_paper.py", ".github/workflows/paper-compile.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        venue: [ieee, acm, lncs]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      # IEEEtran, acmart and llncs are all in texlive-publishers; the rest is the
+      # minimal set main.tex needs. No `-recommends` keeps the image small.
+      - name: Install TeX Live
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends \
+            texlive-latex-base texlive-latex-recommended texlive-latex-extra \
+            texlive-publishers texlive-science texlive-fonts-recommended \
+            latexmk
+          python -m pip install --upgrade pip
+          python -m pip install pypdf
+
+      - name: Compile ${{ matrix.venue }}
+        run: python scripts/compile_paper.py --class ${{ matrix.venue }} --keep
+
+      - name: Record the page count
+        if: always()
+        run: |
+          python - <<'PY'
+          import json, pathlib
+          p = pathlib.Path("deliverables/compiled/paper-compile.json")
+          if p.is_file():
+              print(p.read_text())
+          else:
+              print("no compile report produced")
+          PY
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: compiled-${{ matrix.venue }}
+          path: |
+            deliverables/compiled/*.pdf
+            deliverables/compiled/*.json
+          if-no-files-found: warn
+
+# Reporting the page count back to the paper's own budget check is a deliberate
+# manual step: a compiled count and the estimator's count are different measurements,
+# and silently overwriting one with the other would hide exactly the drift the
+# estimator's half-page allowance is meant to absorb.

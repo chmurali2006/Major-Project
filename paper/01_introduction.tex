@@ -19,13 +19,17 @@ it is not validated lesion removal.
 Our contributions are bounded and each is tied to an artifact:
 
 \begin{enumerate}
-  \item An exact serialized-byte accounting for five detached-evidence
-        configurations at $512\times512$, with packet overhead made explicit and
-        with every configuration's size reproducible from a closed-form
-        expression (Section~\ref{sec:wire}).
-  \item A measured coverage result for the three configurations with validation
-        outcomes: fine maps are available for all 500 images on the localised
-        conditions, but the bounded decoder abstains on all 3{,}500
+  \item An exact serialized-byte accounting for eight detached-evidence
+        configurations at $512\times512$ (four tile grids, four bounded budgets),
+        with packet overhead made explicit and with every configuration's size
+        reproducible from a closed-form expression that a unit test checks against
+        the implementation (Section~\ref{sec:wire}).
+  \item A measured coverage and resolution result for the five configurations that
+        have validation outcomes: fine maps are available for all 500 images on the
+        localised conditions, but resolution collapses with the grid, so
+        \cfg{bounded289} returns the \cfg{full4} map at \SI{18620}{\byte} while
+        \cfg{full16} and \cfg{full32} lose most of their localisation for a similar
+        saving; the bounded decoder also abstains on all 3{,}500
         global-operation records while complete digests still return maps
         (Section~\ref{sec:coverage}). We report
         abstention separately from zero-overlap error, because the two mean
@@ -56,8 +60,10 @@ digest, an existing output directory, or a missing authorization attestation; th
 synthetic fixture path and every safeguard are covered by the test suite. Version~2
 was executed on the fixed 500-image validation split with a cohort manifest whose
 SHA-256 is pinned in the runner, so the evidence directories required to reproduce
-it are distributed with the results rather than alongside them. All five
-configurations in Table~\ref{tab:bytes} therefore carry validation outcomes; the
-three remaining bounded budgets appear as sizes only, because no runner executes
-them. The capacity/latency results of Section~\ref{sec:capacity} are a separate
-measurement on seeded synthetic RGB and are never pooled with the medical results.
+it are distributed with the results rather than alongside them. The five executed
+configurations -- \cfg{full4}, \cfg{full8}, \cfg{full16}, \cfg{full32} and
+\cfg{bounded289} -- therefore carry validation outcomes on all 500 images; the three
+remaining bounded budgets, \cfg{bounded64}, \cfg{bounded128} and \cfg{bounded320},
+appear as sizes only, because no runner executes them. The capacity/latency results
+of Section~\ref{sec:capacity} are a separate measurement on seeded synthetic RGB and
+are never pooled with the medical results.

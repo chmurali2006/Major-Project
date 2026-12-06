@@ -24,6 +24,12 @@ Equations~\eqref{eq:full} and~\eqref{eq:bounded} are checked against the
 implementation by a unit test, so the sizes in Table~\ref{tab:bytes} cannot drift
 from the code that produces the packets.
 
+The budget $t=289=17^{2}$ is not arbitrary. At the 4-pixel grid a $64\times64$
+localised edit covers 256 tiles when it aligns with the grid and up to 289 when it
+straddles tile boundaries, so 289 is the smallest square-tile budget that keeps the
+decoder exact across a $64\times64$ edit plus grid-edge spill; the earlier prototype
+radius of 64 was too small for the edits this paper actually measures.
+
 For original digests $h_i$ and received digests $h'_i$, each 256-bit digest is read
 as sixteen elements of $\mathrm{GF}(2^{16})$ with the field polynomial
 $x^{16}+x^{12}+x^{3}+x+1$ (hex \texttt{0x1100b}). The verifier forms lane
@@ -35,6 +41,22 @@ locator, solves the lane differences, reconstructs candidate original digests, a
 failed decode, an over-budget support, or a root mismatch yields no map; the
 verdict remains \texttt{FAILED\_INTEGRITY} with a reason code, which is not the same
 as a map of zeros.
+
+\subsection{Threat model}
+\label{sec:threat}
+
+The adversary may arbitrarily modify the received pixels after signing, but cannot
+forge the Ed25519 signature and cannot alter the detached sidecar without detection,
+so the verifier's decision reduces to whether the pixels still agree with the signed
+digests, not to whether the sidecar is trustworthy. The receiver verifies the
+signature over the ordered digest root before exposing any localisation map, which
+means a tampered sidecar yields a verdict rather than a plausible-looking map. The
+bounded syndrome is deliberately \emph{not} claimed to be a secure sketch, and it is
+not adversarially unforgeable: an attacker who knows $t$ can intentionally change
+more than $t$ tiles to force an abstention, converting a localisation into a refusal.
+That is a denial of localisation, not a forgery, and we count it as such; the
+construction is a capacity-bounded localisation aid on top of a sound integrity
+check, and the integrity check is what the security argument rests on.
 
 \subsection{Operators, ground truth and metrics}
 
@@ -82,3 +104,21 @@ hard-coded to \texttt{test\_accessed = False}, requires two explicit attestation
 and refuses to overwrite an existing output directory. The 500-image internal
 holdout and PH2 are excluded from every claim in this paper; no number here is
 derived from either.
+
+\subsection{Data availability and licensing}
+\label{sec:data}
+
+All medical-image results in this paper are computed on the 500-image validation
+split of the ISIC 2019 Challenge dataset, which the challenge organisers released
+under a Creative Commons Attribution--NonCommercial 4.0 International (CC BY-NC 4.0)
+licence. The dataset was assembled by the International Skin Imaging Collaboration
+from contributors including the Hospital Cl\'inic de Barcelona, the Medical
+University of Vienna, Memorial Sloan Kettering Cancer Center, the Melanoma Institute
+Australia, the University of Queensland and the University of Athens. We use it
+here for non-commercial research only, we redistribute no image, and a reader who
+wants the pixels must obtain them from the challenge organisers under the same
+licence. What this repository does redistribute is derived, aggregate, non-pixel
+evidence: serialized byte counts, coverage counts, per-condition IoU summaries and
+packet digests. No raw medical image, no model weight and no private key is
+committed. The 500-image internal holdout and the PH2 collection are not used
+anywhere in this work.

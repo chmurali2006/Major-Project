@@ -1,0 +1,143 @@
+"""Tests for the manuscript's anti-contradiction rule and the per-venue compiler.
+
+Two things are locked here, both of which were live defects in this paper:
+
+* the prose may not deny an outcome for a configuration that ``tables/bytes.tex``
+  reports as measured -- that contradiction survived several revisions precisely
+  because the old checker only verified that quoted numbers were *present*;
+* the compiler's variant generator must actually rewrite the preamble and the author
+  block, since a silently-stripped author block would compile but submit blind.
+"""
+from __future__ import annotations
+
+import importlib.util
+import re
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def _load(name: str, relative: str):
+    spec = importlib.util.spec_from_file_location(name, ROOT / relative)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+sources = _load("check_paper_sources", "scripts/check_paper_sources.py")
+compiler = _load("compile_paper", "scripts/compile_paper.py")
+
+
+class TestStripComments:
+    """An escaped percent is content, not a comment delimiter."""
+
+    def test_keeps_a_text_line_containing_an_escaped_percent(self):
+        line = r"a 96.45\,\% reduction against \cfg{full4}."
+        assert sources.strip_comments(line).strip() == line.strip()
+
+    def test_strips_a_real_trailing_comment(self):
+        assert sources.strip_comments(r"text % a note").strip() == "text"
+
+    def test_drops_a_whole_line_comment(self):
+        assert sources.strip_comments("% only a comment").strip() == ""
+
+    def test_a_comment_after_an_escaped_percent_is_still_a_comment(self):
+        # \\% is a literal percent; the second % opens the comment.
+        assert sources.strip_comments(r"50\% done % real comment").strip() == r"50\% done"
+
+
+class TestMeasuredAgreement:
+    """The rule that must fail when prose contradicts the generated table."""
+
+    def test_current_manuscript_passes(self):
+        assert sources.check_measured_claims_agree_with_tables() == []
+
+    def test_table_marks_five_measured_and_three_wire_only(self):
+        measured, unmeasured = set(), set()
+        for name, status in sources.MEASURED_ROW.findall(
+                sources.read(sources.PAPER / "tables" / "bytes.tex")):
+            (measured if status == "yes" else unmeasured).add(name)
+        assert measured == {"full4", "full8", "full16", "full32", "bounded289"}
+        assert unmeasured == {"bounded64", "bounded128", "bounded320"}
+
+    @pytest.mark.parametrize("sentence", [
+        r"\cfg{full16} and \cfg{full32} appear because their byte counts follow from"
+        r" Equation~\eqref{eq:full}, not because a validation outcome exists for them.",
+        r"\cfg{full32} is reported by closed-form accounting and has no runner executes them.",
+    ])
+    def test_a_denial_for_a_measured_config_is_caught(self, sentence, tmp_path, monkeypatch):
+        """The regression this rule exists for, replayed on a synthetic module."""
+        paper = tmp_path / "paper"
+        (paper / "tables").mkdir(parents=True)
+        (paper / "tables" / "bytes.tex").write_text(
+            sources.read(sources.PAPER / "tables" / "bytes.tex"), encoding="utf-8")
+        (paper / "01_introduction.tex").write_text(sentence + "\n", encoding="utf-8")
+        monkeypatch.setattr(sources, "PAPER", paper)
+        problems = sources.check_measured_claims_agree_with_tables()
+        assert problems, "a denial attached to a measured configuration must fail"
+        assert any("full16" in item or "full32" in item for item in problems)
+
+    def test_correct_prose_naming_all_eight_is_not_flagged(self, tmp_path, monkeypatch):
+        paper = tmp_path / "paper"
+        (paper / "tables").mkdir(parents=True)
+        (paper / "tables" / "bytes.tex").write_text(
+            sources.read(sources.PAPER / "tables" / "bytes.tex"), encoding="utf-8")
+        (paper / "04_results.tex").write_text(
+            r"The five executed configurations -- \cfg{full4}, \cfg{full8}, "
+            r"\cfg{full16}, \cfg{full32} and \cfg{bounded289} -- carry outcomes; "
+            r"\cfg{bounded64}, \cfg{bounded128} and \cfg{bounded320} are sizes only, "
+            r"because no runner executes them." + "\n", encoding="utf-8")
+        monkeypatch.setattr(sources, "PAPER", paper)
+        assert sources.check_measured_claims_agree_with_tables() == []
+
+
+class TestVenueVariants:
+    """The compiler must emit a portable preamble and keep the author block."""
+
+    @pytest.mark.parametrize("venue", ["ieee", "acm", "lncs"])
+    def test_variant_rewrites_class_style_and_author(self, venue, tmp_path):
+        target = tmp_path / venue
+        target.mkdir()
+        text = compiler.build_variant(target, venue).read_text(encoding="utf-8")
+        assert compiler.CLASSES[venue]["documentclass"] in text
+        # The article class and the authblk-only author syntax must be gone.
+        assert r"\documentclass[10pt]{article}" not in text
+        assert r"\affil[1]" not in text
+        assert "Author One" in text
+        assert compiler.CLASSES[venue]["bibliographystyle"] in text
+        # Everything the body needs must be present.
+        assert r"\newcommand{\cfg}" in text
+        assert r"\maketitle" in text
+        assert r"\input{00_abstract}" in text
+
+    @pytest.mark.parametrize("venue", ["ieee", "acm", "lncs"])
+    def test_variant_copies_every_module_and_figure(self, venue, tmp_path):
+        target = tmp_path / venue
+        target.mkdir()
+        compiler.build_variant(target, venue)
+        modules = {path.name for path in sources.PAPER.glob("*.tex")}
+        assert modules <= {path.name for path in target.glob("*.tex")}
+        assert (target / "references.bib").is_file()
+        assert (target / "figures" / "bytes_vs_iou.pdf").is_file()
+        assert (target / "tables" / "bytes.tex").is_file()
+
+    def test_no_engine_is_reported_not_faked(self, monkeypatch, capsys):
+        monkeypatch.setattr(compiler, "engine", lambda: None)
+        monkeypatch.setattr(compiler.sys, "argv", ["compile_paper.py", "--class", "ieee"])
+        assert compiler.main() == 127
+        assert "no-engine" in capsys.readouterr().out
+
+
+class TestParetoFigure:
+    """Figure 2 is generated from the committed CSVs, so it cannot drift from them."""
+
+    def test_panel_c_reads_all_five_measured_configurations(self):
+        figure = _load("figure", "scripts/build_track_a_conference_figure.py")
+        svg = figure.pareto_panel().read_text(encoding="utf-8")
+        for name in ("full4", "full8", "full16", "full32", "bounded289"):
+            assert name in svg, f"{name} missing from the Pareto figure"
+        # The headline numbers must appear verbatim, not be re-derived by hand.
+        assert "0.8373" in svg and "0.2641" in svg
+        assert "18,620" in svg and "8,282" in svg

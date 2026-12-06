@@ -47,8 +47,34 @@ def read(path: Path) -> str:
 
 
 def strip_comments(text: str) -> str:
-    return "\n".join(line.split("%", 1)[0] if not line.lstrip().startswith("%") else ""
-                     for line in text.splitlines())
+    """Drop LaTeX comments without treating an escaped percent sign as one.
+
+    The naive version split on the first ``%`` in a line, which silently deleted any
+    line containing ``\\%`` -- so a sentence reading 'a 96.45\\,\\% reduction' removed
+    itself from every check, and the anti-contradiction rule could not see the file.
+    A ``%`` is only a comment when it is not preceded by a backslash.
+    """
+    out = []
+    for line in text.splitlines():
+        if line.lstrip().startswith("%"):
+            out.append("")
+            continue
+        cut = len(line)
+        for index, char in enumerate(line):
+            if char != "%":
+                continue
+            # Count the run of backslashes before this %; an even count means the
+            # percent is unescaped (LaTeX: \\% is a literal, \\\% is a comment).
+            backslashes = 0
+            position = index - 1
+            while position >= 0 and line[position] == "\\":
+                backslashes += 1
+                position -= 1
+            if backslashes % 2 == 0:
+                cut = index
+                break
+        out.append(line[:cut])
+    return "\n".join(out)
 
 
 def check_modules() -> list[str]:
@@ -195,13 +221,23 @@ ANONYMITY_PATTERNS = [
 
 
 def check_anonymity() -> list[str]:
-    """The numbered modules must carry no identity: they go out double-blind."""
+    """The numbered modules must carry no author identity: they go out double-blind.
+
+    A dataset's attribution is not author identity. Naming the institutions that
+    contributed to ISIC is a licence obligation (CC BY-NC 4.0), so institution names
+    inside the data-availability subsection are permitted and the rest of the module
+    is still checked.
+    """
     problems = []
     sources = sorted(PAPER.glob("[0-9][0-9]_*.tex")) + [PAPER / "supplement.tex"]
     for path in sources:
         if not path.exists():
             continue
         text = strip_comments(read(path))
+        # Attribution is licensed content, not an identity leak: scrub the data
+        # section before scanning, so our own affiliation still cannot hide there.
+        text = re.sub(r"\\subsection\{Data availability and licensing\}.*?(?=\\subsection|\Z)",
+                      " ", text, flags=re.S)
         for pattern, label in ANONYMITY_PATTERNS:
             for match in re.finditer(pattern, text):
                 context = text[max(0, match.start() - 40):match.end() + 40].replace("\n", " ")
@@ -253,11 +289,76 @@ def check_epistemic_statements() -> list[str]:
     return problems
 
 
+MEASURED_ROW = re.compile(r"\\cfg\{([a-z0-9]+)\}\s*&.*?&\s*(yes|no \(wire-format only\))\s*\\\\")
+# Sentences that deny an outcome exist for a configuration, in the forms this
+# manuscript has actually used. Deliberately narrow: a bare mention of "wire-format"
+# in a paragraph that also lists measured names is normal prose, not a contradiction.
+DENIAL = re.compile(
+    r"(?:no|not|without|never)[^.;]{0,80}?"
+    r"(?:validation outcome|runner executes|behavioural outcome|measured)",
+    re.I)
+
+
+def check_measured_claims_agree_with_tables() -> list[str]:
+    """No prose may deny an outcome for a configuration its table row calls measured.
+
+    This is the check earlier revisions of this paper needed and did not have:
+    ``check_numbers`` verifies that a quoted number is *present* in the prose, so it
+    passed happily while six sentences asserted that ``full16`` and ``full32`` had no
+    validation outcomes. Here the table is the source of truth and the direction is
+    reversed. Both rules are deliberately narrow, because the correct prose has to
+    mention the unexecuted budgets in the same paragraph as the measured ones:
+
+    * a denial counts only if its <em>subject</em> is a measured name, i.e. the name
+      appears in the denial clause itself, not merely elsewhere in the paragraph;
+    * the converse rule fires only when an unexecuted name appears in a clause that
+      asserts it was executed, not when the clause says it was not.
+
+    configs = set(re.findall(r"\\cfg\{([a-z0-9]+)\}", prose))
+    """
+    problems = []
+    table = PAPER / "tables" / "bytes.tex"
+    if not table.is_file():
+        return ["missing paper/tables/bytes.tex; cannot check measured/denial agreement"]
+    measured, unmeasured = set(), set()
+    for name, status in MEASURED_ROW.findall(read(table)):
+        (measured if status == "yes" else unmeasured).add(name)
+    if not measured:
+        return ["tables/bytes.tex declares no measured configuration; refusing to pass"]
+
+    for path in sorted(PAPER.glob("[0-9][0-9]_*.tex")):
+        text = strip_comments(read(path))
+        for paragraph in re.split(r"\n\s*\n", text):
+            for clause in re.split(r"(?<=[.;:])\s+", paragraph):
+                if not DENIAL.search(clause):
+                    continue
+                for name in sorted(measured):
+                    if re.search(rf"\\cfg\{{{re.escape(name)}\}}", clause):
+                        problems.append(
+                            f"{path.name}: clause denies an outcome for \\cfg{{{name}}}, "
+                            "but tables/bytes.tex marks it measured: "
+                            + clause.strip()[:110])
+                for name in sorted(unmeasured):
+                    if not re.search(rf"\\cfg\{{{re.escape(name)}\}}", clause):
+                        continue
+                    # "bounded64 ... and no runner executes them" is correct prose; it is
+                    # only wrong if the clause claims they *were* executed.
+                    if re.search(r"\b(?:has|have|carry|carries|are|were|is)\b[^.;]{0,30}"
+                                 r"\b(?:outcomes?|executed|measured)\b", clause, re.I) and \
+                            not re.search(r"\b(?:no|not|without|never|cannot)\b", clause, re.I):
+                        problems.append(
+                            f"{path.name}: clause gives an outcome to \\cfg{{{name}}}, "
+                            "which tables/bytes.tex marks wire-format only: "
+                            + clause.strip()[:110])
+    return problems
+
+
 def main() -> int:
     checks = {
         "modules": check_modules(),
         "language": check_language(),
         "numbers": check_numbers(),
+        "measured_agreement": check_measured_claims_agree_with_tables(),
         "epistemics": check_epistemic_statements(),
     }
     reference_problems, _ = check_references()

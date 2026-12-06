@@ -11,11 +11,18 @@ in its own last column. The five configurations that were executed are labelled 
 measured in the same column.
 
 \paragraph{Two evidence sources, deliberately separated.}
-Coverage numbers on medical pixels are returned validation records whose signatures
-were checked against the returned key and whose maps were recomputed, but whose
-operators were not replayed from source pixels in our environment. Capacity and
-latency numbers are our own measurement, on synthetic pixels. Neither source
-validates the other, and we do not present them as a single experiment.
+The coverage numbers on medical pixels come from two validation stages that must not
+be conflated. Version~1 was executed outside our environment: its returned records
+were checked for cardinality, packet structure, signature consistency against the
+returned public key, and recomputed map metrics, but its operators were never
+replayed from source pixels here, so we call those \emph{returned validation
+records}. Version~2 was executed by us from source pixels with the committed runner
+and the pinned cohort manifest (SHA-256 \texttt{c524a43f\ldots}), in a recorded
+environment, over the fixed 500-image validation split; it is reproducible from this
+repository, though it was not re-executed inside an external review sandbox. Every
+number in Table~\ref{tab:coverage} is a version~2 result. Capacity and latency
+numbers are a third source: our own measurement on synthetic pixels. No source
+validates another, and we never present them as a single experiment.
 
 \paragraph{No patient-level inference.}
 The ISIC 2019 validation cohort supports image-level descriptive intervals only. It

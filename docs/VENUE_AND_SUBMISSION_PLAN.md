@@ -18,7 +18,7 @@ Everything below is what the repository can *currently* defend.
 | Claim | Status | Where it lives |
 |---|---|---|
 | Exact serialized-byte accounting for 8 configurations at 512×512, verified against the implementation by a unit test | **measured (closed form)** | `deliverables/track_a_serialized_costs.csv`, `paper/tables/bytes.tex` |
-| Fine-map coverage and IoU on the 500-image validation split for `full4`, `full8`, `bounded289` | **returned validation records, signature- and map-audited, not replayed from source pixels here** | `deliverables/track_a_returned_validation_summary.csv` |
+| Fine-map coverage and IoU on the 500-image validation split for `full4`, `full8`, `full16`, `full32`, `bounded289` | **executed by us from source pixels (v2), 25,000 rows, 0 invariant violations** | `deliverables/track_a_returned_validation_summary.csv` |
 | `bounded289` abstains on all 3,500 global-operation records while complete digests return maps | **measured** | `paper/tables/coverage.tex` |
 | Sharp capacity phase transition at `k = t + 1` for `t ∈ {8, 64, 289}` | **measured, synthetic seeded RGB** | `deliverables/verification-evidence/bounded-acceleration-benchmark-v2.json` |
 | Compiled locator: 5.3× at the radius boundary, 3.2× at `k=64`, 0-bit packet/verdict/map parity | **measured, synthetic seeded RGB, one CPU** | same |
@@ -97,14 +97,14 @@ paper cites only what is measured, and the journal extension cites the rest.
 ## 4. Submission checklist (copy into the issue tracker)
 
 ### Evidence
-- [ ] Gate B executed: `python scripts/run_conference_gates.py --strict` exits 0
-- [ ] `full16` / `full32` show *measured configuration* in `track_a_serialized_costs.csv`
-- [ ] Discrepancy report vs. the v1 returned records attached to the PR
+- [x] Gate B executed: `python scripts/run_conference_gates.py --strict` exits 0
+- [x] `full16` / `full32` show *measured configuration* in `track_a_serialized_costs.csv`
+- [x] Discrepancy report vs. the v1 returned records attached to the PR
 - [ ] Public-key SHA-256 recorded out of band and quoted in the supplement
 
 ### Manuscript
-- [ ] `python scripts/check_paper_sources.py` passes
-- [ ] Page count in target band for the chosen class (`paper/build.sh`)
+- [x] `python scripts/check_paper_sources.py` passes, including the anti-contradiction rule
+- [ ] Page count in target band from a **real** compile (`python scripts/compile_paper.py --class all`); the estimator says IEEE 5.98 / ACM 6.20 / LNCS 8.78 pp, and `.github/workflows/paper-compile.yml` is the job that turns that into a measured count
 - [ ] Every figure is vector; no raster photograph of a lesion anywhere
 - [x] Reference list verified author-by-author (13 entries, full author lists + DOIs;
       the checker now fails if a placeholder returns)
@@ -112,7 +112,7 @@ paper cites only what is measured, and the journal extension cites the rest.
       into the submission system if the venue asks
 
 ### Compliance
-- [ ] ISIC CC BY-NC 4.0 attribution present in the paper's data statement
+- [x] ISIC CC BY-NC 4.0 attribution present as `\subsection{Data availability and licensing}` in `paper/03_methods.tex`
 - [ ] No EditGuard/OmniGuard checkpoint, code or derived figure redistributed
 - [x] Double-blind: `check_anonymity()` enforces no repository URL, institution,
       e-mail or acknowledgement block in the numbered modules
