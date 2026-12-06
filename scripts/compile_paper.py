@@ -129,6 +129,10 @@ def preamble(spec: dict) -> str:
         spec["packages"],
         spec.get("margin_package", ""),
         r"\newcommand{\cfg}[1]{\textsf{#1}}",
+        # Allows TeX to stretch spaces a little further before giving up and letting a
+        # line run into the margin. Lucrative for a two-column layout full of
+        # unbreakable identifiers, and it changes no content.
+        r"\setlength{\emergencystretch}{2.5em}",
         # The venue preamble is generated from scratch, so anything main.tex
         # declares has to be declared again here. Missing this is why the
         # paper-compile job failed on all three venues.
