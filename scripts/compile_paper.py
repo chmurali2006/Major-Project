@@ -135,7 +135,8 @@ def preamble(spec: dict) -> str:
         # line run into the margin. Lucrative for a two-column layout full of
         # unbreakable identifiers, and it changes no content.
         r"\setlength{\emergencystretch}{2.5em}",
-        r"\newif\iftwocol" + (r"\iftwocoltrue" if spec.get("two_column") else r"\iftwocolfalse"),
+        r"\newif\iftwocol\relax",
+        r"\twocoltrue" if spec.get("two_column") else r"\twocolfalse",
         # The venue preamble is generated from scratch, so anything main.tex
         # declares has to be declared again here. Missing this is why the
         # paper-compile job failed on all three venues.

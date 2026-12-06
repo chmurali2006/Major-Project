@@ -33,7 +33,10 @@
 % Tables that need the full text width are wrapped in \iftwocol, which the venue
 % preamble in scripts/compile_paper.py switches on for two-column classes. The
 % article layout here is single column, so the ordinary float is correct.
-\newif\iftwocol\iftwocolfalse
+% \newif creates \twocoltrue and \twocolfalse; note that the "if" form with "false"
+% appended is a single control word, because a control word runs to the last letter.
+\newif\iftwocol\relax
+\twocolfalse
 
 \title{Detached integrity evidence under a localisation budget:\\
 storage, verification latency, and map coverage for 512\,$\times$\,512 RGB images}
