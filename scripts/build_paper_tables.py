@@ -138,6 +138,25 @@ def coverage_table(groups: dict, benchmark: dict) -> str:
     return "\n".join(lines)
 
 
+def _tex_safe(text: str) -> str:
+    """Escape a machine-generated string for LaTeX text mode.
+
+    Platform strings carry underscores (x86_64) and version strings carry dots; in
+    text mode an underscore is a math-mode subscript and kills the build with
+    "Missing $ inserted". This was invisible until a TeX engine first compiled the
+    latency table, because nothing in this repository parsed the generated TeX.
+    """
+    replacements = {
+        "\\": r"\textbackslash{}", "&": r"\&", "%": r"\%", "$": r"\$",
+        "#": r"\#", "_": r"\_", "{": r"\{", "}": r"\}", "~": r"\textasciitilde{}",
+        "^": r"\textasciicircum{}",
+    }
+    out = []
+    for char in str(text):
+        out.append(replacements.get(char, char))
+    return "".join(out)
+
+
 def latency_table(benchmark: dict) -> str:
     summary = {(row["t"], row["count"]): row for row in benchmark["summary"]}
     if benchmark["parity"]["signing_mismatches"] or benchmark["parity"]["verdict_mismatches"] \
@@ -162,9 +181,10 @@ def latency_table(benchmark: dict) -> str:
                      f"{row['accelerated_median_seconds']:.3f} & "
                      f"{row['ratio_of_medians']:.2f}$\\times$ & {available} \\\\")
     lines += [r"\bottomrule", r"\end{tabular}",
-              f"\\par\\smallskip\\footnotesize Recorded environment: {benchmark['hardware']['platform']}, "
+              f"\\par\\smallskip\\footnotesize Recorded environment: "
+              f"{_tex_safe(benchmark['hardware']['platform'])}, "
               f"Python {benchmark['hardware']['python']}, NumPy {benchmark['hardware']['numpy']}, "
-              f"locator backend \\texttt{{{benchmark['native_locator_backend']}}}. "
+              f"locator backend \\texttt{{{_tex_safe(benchmark['native_locator_backend'])}}}. "
               r"Microbenchmark on one CPU; not a cross-machine or medical-pixel claim.",
               r"\end{table}", ""]
     return "\n".join(lines)

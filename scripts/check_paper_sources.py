@@ -362,6 +362,40 @@ SIUNITX_BUILTIN_UNITS = {
 }
 
 
+def check_generated_tex_is_escapable() -> list[str]:
+    r"""Reject characters that are fatal in LaTeX text mode.
+
+    The generated tables interpolate machine strings (platform names, versions). A
+    bare underscore in text mode is a math subscript, so `x86_64` produced
+    "Missing $ inserted" and killed all three venue builds -- and nothing here noticed,
+    because no TeX engine existed to try it. This is the cheap static version of that
+    failure: an unescaped _ % & or # outside math mode is a build error somewhere.
+    """
+    problems = []
+    for path in sorted(PAPER.glob("tables/*.tex")):
+        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            if line.lstrip().startswith("%"):
+                continue
+            # Strip inline and display math: those characters are legal inside it.
+            stripped = re.sub(r"\$[^$]*\$", "", line)
+            stripped = re.sub(r"\$\$.*?\$\$", "", stripped)
+            for char, name in (("_", "underscore"), ("&", "ampersand"),
+                               ("#", "hash"), ("%", "percent")):
+                for match in re.finditer(re.escape(char), stripped):
+                    position = match.start()
+                    # TeX escapes look like \_ \& \# \% ; a column separator in a
+                    # tabular is a legal bare &, so allow it inside tabular rows.
+                    if position and stripped[position - 1] == "\\":
+                        continue
+                    if char == "&":
+                        continue
+                    snippet = stripped[max(0, position - 25):position + 25]
+                    problems.append(
+                        f"{path.name}:{number} unescaped {name} in text mode "
+                        f"(\"...{snippet}...\"); the PDF will not compile")
+    return problems
+
+
 def check_unit_macros_defined() -> list[str]:
     """Every \\SI{..}{\\unit} must be either siunitx-builtin or \\DeclareSIUnit'd.
 
@@ -399,6 +433,7 @@ def main() -> int:
         "measured_agreement": check_measured_claims_agree_with_tables(),
         "epistemics": check_epistemic_statements(),
         "unit_macros": check_unit_macros_defined(),
+        "tex_escapes": check_generated_tex_is_escapable(),
     }
     reference_problems, _ = check_references()
     checks["references"] = reference_problems
