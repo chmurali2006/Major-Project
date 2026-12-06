@@ -19,7 +19,9 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-RETURNED_METHODS = ("full4", "full8", "bounded289")
+# Ordered by tile resolution, coarse budgets last: the reader should see the
+# resolution ladder before the bounded construction that shares full4's 4-px grid.
+RETURNED_METHODS = ("full4", "full8", "full16", "full32", "bounded289")
 GLOBAL_CASES = ("jpeg70", "jpeg85", "jpeg95", "resize90_restore",
                 "contrast90", "contrast110", "gaussian05")
 
@@ -106,9 +108,11 @@ def coverage_table(groups: dict, benchmark: dict) -> str:
     for method in RETURNED_METHODS:
         name = r"\cfg{" + method + "}"
         g_iou = iou("gaussian05", method)
+        extra = groups[('copy32', method)]['extra_pixels_available_only']
+        extra = "--" if extra in (None, "") else f"{int(extra):,}"
         lines.append(
             f"{name} & {maps('copy32', method)} & {iou('copy32', method)} & "
-            f"{int(groups[('copy32', method)]['extra_pixels_available_only']):,} & "
+            f"{extra} & "
             f"{seconds('copy32', method)} & "
             f"{global_maps[method]}/{global_n[method]} & ({g_iou}) & "
             f"{seconds('gaussian05', method)} \\\\")
@@ -119,13 +123,15 @@ def coverage_table(groups: dict, benchmark: dict) -> str:
         lines.append(
             f"{name} & {maps('local_blur32_surrogate', method)} & "
             f"{iou('local_blur32_surrogate', method)} & "
-            f"{int(groups[('local_blur32_surrogate', method)]['extra_pixels_available_only']):,} & "
+            f"{(lambda e: '--' if e in (None, '') else f'{int(e):,}')(groups[('local_blur32_surrogate', method)]['extra_pixels_available_only'])} & "
             f"{seconds('local_blur32_surrogate', method)} & -- & -- & -- \\\\")
     lines += [r"\bottomrule", r"\end{tabular}",
               r"\par\smallskip\footnotesize Global IoU column shows the Gaussian "
-              r"$\sigma=0.5$ condition in parentheses; the bounded decoder abstains on all "
-              r"seven global cases, so no pooled IoU exists for it. Timings are the "
-              r"returned mean verification time over all 500 records per condition.",
+              r"$\sigma=0.5$ condition in parentheses. \cfg{bounded289} abstains on all "
+              r"seven global cases, so no pooled IoU exists for it; the grid "
+              r"configurations emit a map for every record and absorb the operation as "
+              r"false positives in the Extra px column. Timings are the measured mean "
+              r"verification time over all 500 records per condition.",
               r"\end{table}", ""]
     return "\n".join(lines)
 

@@ -18,19 +18,27 @@ Equation~\eqref{eq:full}, not because a validation outcome exists for them.
 \subsection{Fine-map coverage on localised edits}
 \label{sec:coverage}
 
-Table~\ref{tab:coverage} reports the two localised conditions for the three
-configurations that have validation outcomes; \cfg{full16} and \cfg{full32} have
-none, so they are absent from this table rather than inferred. All three return a
-map for all 500 images, so coverage is not what separates them here. Resolution is. \cfg{bounded289} and \cfg{full4} share the 4-pixel grid
-and therefore produce identical available-only IoU, $0.8373$ for the copy
-condition and $0.7946$ for the blur surrogate; agreement at the pixel level is
-expected when the maps agree at the tile level, and we report it as a consistency
-check rather than an independent result. \cfg{full8} is coarser: it reports $0.6797$ and $0.6436$ there, losing
-$0.158$ and $0.151$ IoU respectively, which is the resolution cost of storing
-4{,}096 instead of 16{,}384 digests. The exchange rate is explicit:
-\cfg{full8} saves \SI{393216}{\byte} per image and pays about $0.15$ IoU;
-\cfg{bounded289} saves \SI{505758}{\byte} and pays nothing in map quality on these
-conditions, at the cost described next.
+Table~\ref{tab:coverage} reports the two localised conditions for all five
+configurations that have validation outcomes. Every configuration returns a map for
+all 500 images, so coverage is not what separates them here. Resolution is.
+\cfg{bounded289} and \cfg{full4} share the 4-pixel grid and therefore produce
+identical available-only IoU, $0.8373$ for the copy condition and $0.7946$ for the
+blur surrogate; agreement at the pixel level is expected when the maps agree at the
+tile level, and we report it as a consistency check rather than an independent
+result.
+
+The two grid controls bought at a ninety-plus percent size saving cost far more
+localisation than the coarser neighbour they were expected to resemble.
+\cfg{full8} reports $0.6797$ and $0.6436$, losing $0.158$ and $0.151$ IoU.
+\cfg{full16} saves \SI{491520}{\byte} against \cfg{full4} and falls to $0.4658$ and
+$0.4409$; \cfg{full32} saves \SI{516096}{\byte} and falls to $0.2641$ and $0.2498$.
+Measured on the same 500 images and the same operators, fine-map quality degrades
+far faster than the byte saving grows: the 16-pixel and 32-pixel grids give up
+roughly half and three quarters of the tile-level IoU respectively. For the same
+order of saving, \cfg{bounded289} gives up \SI{505758}{\byte} and loses nothing on
+these conditions. A
+design that reaches for a coarse grid to buy bytes is therefore dominated on both
+axes by the bounded construction, at the cost described next.
 
 \input{tables/coverage}
 
@@ -96,8 +104,11 @@ throughput claim, and not an ISIC latency result.
 
 \subsection{Summary of what is and is not measured}
 
-Table~\ref{tab:bytes} lists eight sizes; three configurations have validation
-outcomes and five are wire-format only. The capacity and latency results are measured
-on synthetic pixels. The coverage results on medical pixels are returned
-validation records. No cell in this paper mixes the two sources, and no interval is
-patient-level: the validation cohort is image-level and descriptive.
+Table~\ref{tab:bytes} lists eight sizes; five configurations have validation
+outcomes and three are wire-format only. \cfg{bounded64}, \cfg{bounded128} and
+\cfg{bounded320} appear as sizes because the wire format fixes them, and no runner
+executes them, so they carry no outcome column and no claim. The capacity and
+latency results are measured on synthetic pixels. The coverage and abstention
+results on medical pixels are measurements on the 500-image validation split. No
+cell in this paper mixes the two sources, and no interval is patient-level: the
+validation cohort is image-level and descriptive.

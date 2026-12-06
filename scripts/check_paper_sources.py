@@ -154,7 +154,11 @@ def check_numbers() -> list[str]:
         if row["mean_pixel_iou_available_only"] in ("", None):
             continue
         value = float(row["mean_pixel_iou_available_only"])
-        if case in {"copy32", "local_blur32_surrogate"} and method in {"full4", "full8", "bounded289"}:
+        # Every configuration that has an aligned IoU must appear in the prose. This
+        # started as an explicit three-configuration list, which silently let the
+        # paper under-claim once full16/full32 were measured: the checker went on
+        # passing while the results section still said they had no outcomes.
+        if case in {"copy32", "local_blur32_surrogate"}:
             if f"{value:.4f}" not in prose:
                 problems.append(f"prose omits IoU {value:.4f} for {case}/{method}")
     for t, count in ((289, 289), (289, 64), (289, 0)):

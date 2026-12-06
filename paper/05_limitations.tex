@@ -1,13 +1,14 @@
 \section{Limitations}
 \label{sec:limitations}
 
-\paragraph{Two configurations are calculations, not observations.}
-\cfg{full16} (\SI{32858}{\byte}) and \cfg{full32} (\SI{8282}{\byte}) follow from
-Equation~\eqref{eq:full}; their table cells are a wire-format calculation, and this
-paper reports no validation outcome for them.
+\paragraph{Three budgets are sizes, not observations.}
+\cfg{bounded64} (\SI{4220}{\byte}), \cfg{bounded128} (\SI{8316}{\byte}) and
+\cfg{bounded320} (\SI{20604}{\byte}) follow from the wire format, and no runner
+executes them; those table cells are a wire-format calculation with no outcome
+column and support no claim.
 Anyone who reads the size table as a result is reading it wrong; the table says so
-in its own last column. The v2 runner that would produce those outcomes exists and
-is guarded, but it needs authorized ISIC pixels that were not available here.
+in its own last column. The five configurations that were executed are labelled as
+measured in the same column.
 
 \paragraph{Two evidence sources, deliberately separated.}
 Coverage numbers on medical pixels are returned validation records whose signatures
