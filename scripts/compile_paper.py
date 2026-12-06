@@ -34,6 +34,7 @@ PAPER = ROOT / "paper"
 CLASSES = {
     "ieee": {
         "documentclass": r"\documentclass[conference]{IEEEtran}",
+        "two_column": True,
         "packages": r"""\usepackage{cite}
 \usepackage{amsmath,amssymb}
 \usepackage{booktabs}
@@ -50,6 +51,7 @@ CLASSES = {
     },
     "acm": {
         "documentclass": r"\documentclass[sigconf,nonacm]{acmart}",
+        "two_column": True,
         # acmart loads Libertine at class load, which defines \Bbbk; amssymb then tries
         # to define it again and LaTeX treats that as a hard error ("Command `\Bbbk'
         # already defined"), so no PDF is produced. Undefining it just before amssymb
@@ -133,6 +135,7 @@ def preamble(spec: dict) -> str:
         # line run into the margin. Lucrative for a two-column layout full of
         # unbreakable identifiers, and it changes no content.
         r"\setlength{\emergencystretch}{2.5em}",
+        r"\newif\iftwocol" + (r"\iftwocoltrue" if spec.get("two_column") else r"\iftwocolfalse"),
         # The venue preamble is generated from scratch, so anything main.tex
         # declares has to be declared again here. Missing this is why the
         # paper-compile job failed on all three venues.
