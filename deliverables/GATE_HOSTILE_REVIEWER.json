@@ -1,0 +1,96 @@
+{
+  "schema": "hostile-reviewer-gate-v1",
+  "items": [
+    {
+      "id": 1,
+      "item": "Zero prose/table contradictions",
+      "state": "pass",
+      "detail": "check_paper_sources passes, including the anti-contradiction rule that reads tables/bytes.tex and rejects prose denying a measured outcome",
+      "evidence": "scripts/check_paper_sources.py"
+    },
+    {
+      "id": 2,
+      "item": "Exact full32 trade-off stated",
+      "state": "pass",
+      "detail": "full32's advantage is stated per-configuration (10,338 B smaller, +0.57 IoU for bounded289) with no unqualified dominance claim",
+      "evidence": "paper/04_results.tex"
+    },
+    {
+      "id": 3,
+      "item": "Threat model, t=289 rationale, data availability",
+      "state": "pass",
+      "detail": "all three present in the numbered modules",
+      "evidence": "paper/03_methods.tex"
+    },
+    {
+      "id": 4,
+      "item": "Real TeX compilation, three venues",
+      "state": "fail",
+      "detail": "acm: 3 overfull boxes; lncs: 2 overfull boxes",
+      "evidence": ""
+    },
+    {
+      "id": 5,
+      "item": "Merkle comparator measured, not specified",
+      "state": "pass",
+      "detail": "122 B sidecar + 482 B/tile measured; crosses bounded289 at k=39",
+      "evidence": "deliverables/tables/merkle.tex"
+    },
+    {
+      "id": 6,
+      "item": "Multi-scale real-image edits measured on ISIC 2019",
+      "state": "blocked",
+      "detail": "the six-condition battery is implemented and unit-tested, and its runner is verified on a synthetic cohort, but no completed run exists. It needs the prepared validation pixels: run deliverables/kaggle_multiscale_edits_v3.ipynb",
+      "evidence": "scripts/experiment_multiscale_edits_v3.py"
+    },
+    {
+      "id": 7,
+      "item": "MIT WAM evaluated as a separate embedded contract",
+      "state": "blocked",
+      "detail": "runner and metrics are committed and tested, but the checkpoint needs a GPU: run deliverables/kaggle_wam_mit_validation.ipynb with Accelerator = GPU",
+      "evidence": "scripts/experiment_wam_mit_validation.py"
+    },
+    {
+      "id": 8,
+      "item": "Dermoscopy justification via T1 AUC/ECE/Brier/logit",
+      "state": "blocked",
+      "detail": "T1 operator summaries are ingested, but the per-image logits and the ECE/Brier decomposition are not: that needs the three frozen classifier checkpoints, which exist only in the returned Drive archive",
+      "evidence": "deliverables/T1_VALIDATION_RESULTS.md"
+    },
+    {
+      "id": 9,
+      "item": "SIIM-ISIC 2020 with patient-clustered CIs",
+      "state": "blocked",
+      "detail": "authorization is confirmed, but the corpus is not in this environment and the patient-clustered bootstrap has not run",
+      "evidence": "docs/PHASE_C_AUTHORIZATION_GATE.md"
+    },
+    {
+      "id": 10,
+      "item": "Epistemic boundaries stated accurately",
+      "state": "pass",
+      "detail": "pHash screening, wall-clock and public-key limits all stated",
+      "evidence": "paper/05_limitations.tex"
+    },
+    {
+      "id": 11,
+      "item": "No future-dated timestamps or auditor voice",
+      "state": "pass",
+      "detail": "no future year, no run-directory name, no auditor voice in the numbered modules",
+      "evidence": ""
+    },
+    {
+      "id": 12,
+      "item": "Hygiene scanner and double-blind clean",
+      "state": "pass",
+      "detail": "563 tracked files, zero pixels/weights/keys/archives, anonymity clean, AI-use statement ready",
+      "evidence": "scripts/check_release_hygiene.py"
+    }
+  ],
+  "counts": {
+    "pass": 7,
+    "fail": 1,
+    "blocked": 4
+  },
+  "verdict": "fail",
+  "note": "A blocked item depends on an owner-side run and is not a pass. The gate passes only at 12/12."
+}

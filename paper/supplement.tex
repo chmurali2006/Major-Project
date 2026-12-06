@@ -43,9 +43,9 @@ are of the files as committed; regenerate them with
 
 \subsection{Merkle baseline: executed construction and per-tile proof cost}
 \label{app:merkle}
-The signed Merkle manifest is executed, not merely specified
-(\path{src/merkle_localization.py},
-\path{deliverables/verification-evidence/merkle-comparator-v1.json}). Leaf hashes are
+The signed Merkle manifest is executed, not merely specified. The construction is
+\path{src/merkle_localization.py} and its measurement is
+\path{deliverables/verification-evidence/merkle-comparator-v1.json}. Leaf hashes are
 SHA-256 over the same 4-pixel-tile digest \cfg{full4} uses, so the two baselines hash
 identical content and every difference below is a difference in evidence
 representation. The tree is binary with leaves in row-major tile order, 16{,}384
