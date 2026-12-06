@@ -249,27 +249,98 @@ assert summary['invariant_violations'] == 0, 'Do not report rows from a run with
 
 # The interesting part is not the pooled mean: it is how the answer changes with edit
 # size, and where the budget decides to abstain.
+#
+# Field names here are the runner's actual row schema: `method`, `fine_map`,
+# `changed_tiles_4px`, `abstained`. An earlier version asked for `configuration`,
+# `fine` and `changed_tiles`, none of which the runner emits, so this cell raised
+# KeyError after the whole 2.1-hour sweep had finished.
 rows = json.loads((OUT / 'rows.json').read_text())
+print('rows:', len(rows), '| cases:', len({r['case'] for r in rows}),
+      '| methods:', len({r['method'] for r in rows}))
+print()
+
 by_case = {}
 for row in rows:
-    by_case.setdefault(row['case'], {}).setdefault(row['configuration'], []).append(row)
-print(f"{'condition':16} {'tiles':>6} {'config':10} {'answered':>8} {'abstained':>9} {'mean IoU':>8}")
+    by_case.setdefault(row['case'], {}).setdefault(row['method'], []).append(row)
+
+header = (f"{'condition':18} {'tiles':>7} {'config':11} {'answered':>9} "
+          f"{'abstained':>10} {'no-map':>7} {'mean IoU':>9} {'extra px':>10}")
+print(header)
+print('-' * len(header))
 for case in runner.CASES:
     for name, _module, _parameter, _block, _backend in runner.CONFIGS:
         group = by_case.get(case, {}).get(name, [])
         if not group:
             continue
-        answered = [r for r in group if r.get('fine')]
+        answered = [r for r in group if r.get('fine_map')]
+        # `abstained` is only meaningful where a budget exists (bounded289). On the
+        # full4..full32 configs an empty fine map is a miss over the whole image, so it
+        # is reported in its own column rather than being flattered into an abstention.
+        abstained = [r for r in group if r.get('abstained')]
+        misses = [r for r in group if not r.get('fine_map') and not r.get('abstained')]
         ious = [r['pixel_iou'] for r in answered if r.get('pixel_iou') is not None]
-        tiles = sorted({r['changed_tiles'] for r in group})
+        extras = [r['extra_pixels'] for r in answered if r.get('extra_pixels') is not None]
+        tiles = sorted({r['changed_tiles_4px'] for r in group})
         tile_text = str(tiles[0]) if len(tiles) == 1 else f'{tiles[0]}-{tiles[-1]}'
         mean_iou = f'{sum(ious) / len(ious):.3f}' if ious else '-'
-        print(f'{case:16} {tile_text:>6} {name:10} {len(answered):>8} '
-              f'{len(group) - len(answered):>9} {mean_iou:>8}')
+        mean_extra = f'{sum(extras) / len(extras):,.0f}' if extras else '-'
+        print(f'{case:18} {tile_text:>7} {name:11} {len(answered):>9} '
+              f'{len(abstained):>10} {len(misses):>7} {mean_iou:>9} {mean_extra:>10}')
+print()
+
+# Abstention is the paper's claim, so it is checked rather than described. Above t=289
+# the bounded decoder must refuse; below it, it must answer. The ellipse straddles the
+# boundary by construction and is reported per image, never pooled.
+#
+# `by_case` is keyed by CONDITION, not by configuration. An earlier version asked for
+# `by_case.get('bounded289')` -- a configuration name in a condition-keyed dict -- which
+# returned {} every time. The audit below then looped over nothing, printed 'consistent'
+# on an empty denominator, and reported no ellipse mix, while looking exactly like a
+# passing check. Same shape as the KeyError: a check that passes because it never ran.
+bounded = {case: by_case.get(case, {}).get('bounded289', []) for case in runner.CASES}
+checked = {case: group for case, group in bounded.items() if group}
+if not checked:
+    raise SystemExit('no bounded289 rows found for any condition; the abstention audit '
+                     'has nothing to check and must not report success')
+print('bounded289 rows per condition:', {c: len(g) for c, g in checked.items()})
+
+problems = []
+for case, group in bounded.items():
+    for row in group:
+        over = row['changed_tiles_4px'] > 289
+        if case == 'ellipse_inpaint':
+            continue
+        if over and row['fine_map']:
+            problems.append(f"{case}: answered at {row['changed_tiles_4px']} tiles (over t=289)")
+        if not over and not row['fine_map']:
+            problems.append(f"{case}: abstained at {row['changed_tiles_4px']} tiles (under t=289)")
+audited = sum(len(group) for case, group in bounded.items() if case != 'ellipse_inpaint')
+print(f'bounded289 abstention rule over {audited} non-ellipse rows:',
+      'consistent' if not problems else f'{len(problems)} breaks')
+for line in problems[:5]:
+    print('  ', line)
+
+ellipse = bounded.get('ellipse_inpaint', [])
+if not ellipse:
+    raise SystemExit('no bounded289 rows for ellipse_inpaint; the straddle report, which is '
+                     'the point of that condition, has nothing to report')
+answered = sum(1 for r in ellipse if r['fine_map'])
+print(f"ellipse_inpaint: {answered}/{len(ellipse)} images answered, "
+      f"{len(ellipse) - answered} abstained (expected to mix: it straddles t=289)")
+if answered in (0, len(ellipse)):
+    print('  NOTE: the split did not materialise on this cohort; report it as observed '
+          'rather than as a straddle.')
+
+distinct = {case: sorted({r['changed_tiles_4px'] for r in group.get('full4', [])})
+            for case, group in by_case.items()}
+print()
+print('changed tiles per condition (full4):', distinct)
+if len({tuple(v) for v in distinct.values()}) == 1 and len(distinct) > 1:
+    raise SystemExit('every condition changed an identical number of tiles; the case name '
+                     'is not reaching the operator, and nothing below is a size sweep')
 print()
 print('Read this as an exchange, not a ranking: bounded289 must abstain above the '
-      'correction radius, and abstaining is a correct refusal rather than a miss. '
-      'The ellipse column is expected to mix answered and abstained images.')
+      'correction radius, and abstaining is a correct refusal rather than a miss.')
 """)
 
     add("code", """# Ship the two JSON files plus a small manifest. No prepared pixel, no source image,
