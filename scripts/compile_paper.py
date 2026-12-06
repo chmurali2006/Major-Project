@@ -58,6 +58,18 @@ CLASSES = {
 \usepackage{url}""",
         "bibliographystyle": r"\bibliographystyle{ACM-Reference-Format}",
         "title_single_line": True,
+        # The acmart template places CCS concepts and \keywords in the body, after
+        # the abstract and before \maketitle -- not in the preamble.
+        "metadata": r"""\begin{CCSXML}
+<ccs2012>
+<concept><concept_id>10010147.10010178</concept_id><concept_desc>Computing methodologies~Computer vision</concept_desc><concept_significance>500</concept_significance></concept>
+<concept><concept_id>10002978.10002986</concept_id><concept_desc>Security and privacy~Hash functions and message authentication codes</concept_desc><concept_significance>500</concept_significance></concept>
+</ccs2012>
+\end{CCSXML}
+\ccsdesc[500]{Computing methodologies~Computer vision}
+\ccsdesc[500]{Security and privacy~Hash functions and message authentication codes}""",
+        "abstract_before_maketitle": True,
+        "keywords": r"\keywords{image integrity, tamper localisation, detached evidence, signed hashes, systems evaluation}",
         # acmart hard-errors on an \affiliation without a city and a country. The
         # values are placeholders, but they must be present and non-empty: an
         # anonymised block that omits them does not build at all.
@@ -107,6 +119,7 @@ def preamble(spec: dict) -> str:
         # declares has to be declared again here. Missing this is why the
         # paper-compile job failed on all three venues.
         r"\DeclareSIUnit\byte{B}",
+        spec.get("preamble_extra", ""),
         "",
     ])
 
@@ -133,6 +146,23 @@ def build_variant(target: Path, name: str) -> Path:
     # template string re.sub would try to read \I, \a and friends as escapes.
     body = re.sub(r"\\author\[1\]\{.*?\}\s*\\affil\[1\]\{.*?\}",
                   lambda _match: spec["author"], body, flags=re.S)
+    if spec.get("abstract_before_maketitle"):
+        # acmart requires \begin{abstract} before \maketitle. The article layout in
+        # main.tex does the opposite, and \input-ing the module after \maketitle is
+        # an error, not a warning -- so inline it above for this venue only.
+        abstract_module = (PAPER / "00_abstract.tex").read_text(encoding="utf-8")
+        begin = abstract_module.index(r"\begin{abstract}")
+        end = abstract_module.index(r"\end{abstract}") + len(r"\end{abstract}")
+        abstract_block = abstract_module[begin:end]
+        # The article module appends a plain Keywords line, which acmart replaces
+        # with a \keywords declaration in the preamble.
+        body = body.replace(r"\input{00_abstract}", "")
+        front = "\n\n".join(part for part in (
+            abstract_block,
+            spec.get("metadata", ""),
+            spec.get("keywords", ""),
+        ) if part)
+        body = body.replace(r"\maketitle", front + "\n\n\\maketitle", 1)
     if spec.get("title_single_line"):
         # acmart raises an error on a line break inside \title ("Line breaks in
         # \title are not allowed"), which IEEEtran tolerates. Flatten it for ACM
