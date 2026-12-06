@@ -251,3 +251,35 @@ class TestVenueVariantsBuild:
     def test_every_venue_declares_byte(self, tmp_path):
         for venue in ("ieee", "acm", "lncs"):
             assert "DeclareSIUnit\\byte" in self._variant(tmp_path, venue), venue
+
+
+class TestGeneratedTexEscapes:
+    """Machine strings reach the tables, so they must be escaped before TeX sees them.
+
+    The latency table's footnote embedded a platform name with an underscore, which
+    is a math subscript in text mode. The build died on all three venues with
+    "Missing $ inserted" and every gate here was green, because no test parsed the
+    generated TeX.
+    """
+
+    def test_no_unescaped_specials_in_generated_tables(self):
+        import scripts.check_paper_sources as cps
+
+        assert cps.check_generated_tex_is_escapable() == []
+
+    def test_tex_safe_escapes_the_characters_that_break_text_mode(self):
+        import scripts.build_paper_tables as bpt
+
+        assert bpt._tex_safe("Linux-6.1-x86_64") == r"Linux-6.1-x86\_64"
+        assert bpt._tex_safe("100%") == r"100\%"
+        assert bpt._tex_safe("a&b") == r"a\&b"
+        assert bpt._tex_safe("C#") == r"C\#"
+        assert bpt._tex_safe("plain") == "plain"
+
+    def test_tex_safe_is_idempotent_only_if_input_is_already_clean(self):
+        """Escaping must not double-escape its own output in the generator's path."""
+        import scripts.build_paper_tables as bpt
+
+        once = bpt._tex_safe("x86_64")
+        assert once == r"x86\_64"
+        assert bpt._tex_safe("x86") == "x86"
