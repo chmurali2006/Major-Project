@@ -25,9 +25,9 @@
     {
       "id": 4,
       "item": "Real TeX compilation, three venues",
-      "state": "fail",
-      "detail": "acm: 2 overfull boxes",
-      "evidence": ""
+      "state": "pass",
+      "detail": "all three venues compile within their ceilings with zero overfull boxes (run 47628309552)",
+      "evidence": "deliverables/verification-evidence/paper-compile-measured.json"
     },
     {
       "id": 5,
@@ -87,10 +87,10 @@
     }
   ],
   "counts": {
-    "pass": 7,
-    "fail": 1,
+    "pass": 8,
+    "fail": 0,
     "blocked": 4
   },
-  "verdict": "fail",
+  "verdict": "incomplete",
   "note": "A blocked item depends on an owner-side run and is not a pass. The gate passes only at 12/12."
 }
