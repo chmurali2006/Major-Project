@@ -164,6 +164,8 @@ subprocess.run([sys.executable, '-m', 'pip', 'install', '-q', '-e', str(WAM_REPO
 licence = (WAM_REPO / 'LICENSE').read_text()
 assert 'MIT License' in licence, 'upstream licence is not the MIT text this run assumes'
 print('WAM code at', WAM_COMMIT, '| licence: MIT confirmed from the checked-out tree')
+print('params.json present:', (WAM_REPO / 'checkpoints' / 'params.json').is_file(),
+      '(the model is built from it, not from a bare state dict)')
 
 # No checkpoint has been published for this architecture by the project itself under a
 # stable name in every release. Check the well-known location first, then fail with a
@@ -226,6 +228,7 @@ process = subprocess.run([
     sys.executable, str(CODE / 'scripts/experiment_wam_mit_validation.py'),
     '--preparation', str(PREPARATION),
     '--checkpoint', str(CHECKPOINT),
+    '--repo', str(WAM_REPO),
     '--out', str(OUT),
     '--device', 'cuda',
     '--cohort-sha256', """ + repr(COHORT_SHA256) + """,

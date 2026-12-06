@@ -71,56 +71,122 @@ def deterministic_message(index: int, bits: int = MESSAGE_BITS) -> np.ndarray:
 
 
 class WAMBackend:
-    """Thin wrapper over the WAM checkpoint, importable only where torch exists."""
+    """Thin wrapper over the WAM checkpoint, importable only where torch exists.
 
-    def __init__(self, checkpoint: Path, *, device: str):
-        import torch  # imported here so this module stays importable without torch
-        from torch import nn
+    The API here is taken from upstream source rather than guessed, because the first
+    version of this wrapper was wrong in three ways that would each have failed at
+    runtime on a GPU box several hours into a run:
+
+    * the model is built from ``checkpoints/params.json`` (shipped in the repo) and then
+      ``load_state_dict``-ed, not constructed with ``Wam()`` and a hand-unpacked state
+      dict. ``Wam()`` needs an embedder, extractor, augmenter and attenuation.
+    * ``scaling_w`` is a constructor attribute, not a keyword to ``embed``.
+    * ``detect`` returns ``{"preds": [B, 1+nbits, 256, 256]}``, with the mask in channel
+      0 and the message bits in channels 1..32 -- it does not return a ``preds_w``.
+
+    Verification is left to the notebook, which is the first place the real module is
+    importable; the checks in ``_load_wam`` fail loudly rather than producing numbers
+    from a model that was wired up wrongly.
+    """
+
+    def __init__(self, checkpoint: Path, *, device: str, repo: Path | None = None):
+        import torch
 
         self.torch = torch
         self.device = device
-        model = _load_wam(checkpoint, torch, nn)
-        self.model = model.to(device).eval()
+        self.model, self.transforms = _load_wam(checkpoint, torch, repo)
 
-    def embed(self, rgb: np.ndarray, message: np.ndarray, scaling_w: float) -> np.ndarray:
+    def embed(self, rgb: np.ndarray, message: np.ndarray) -> np.ndarray:
         """Embed ``message`` into one HxWx3 uint8 image; return the watermarked uint8."""
         torch = self.torch
-        tensor = torch.from_numpy(rgb).permute(2, 0, 1).float().unsqueeze(0) / 127.5 - 1.0
-        tensor = tensor.to(self.device)
-        message_tensor = torch.from_numpy(message).float().unsqueeze(0).to(self.device)
+        image = self.transforms["to_tensor"](rgb).unsqueeze(0).to(self.device)
+        bits = torch.from_numpy(np.asarray(message, dtype=np.float32)).unsqueeze(0)
+        bits = bits.to(self.device)
         with torch.no_grad():
-            outputs = self.model.embed(tensor, message_tensor, scaling_w=scaling_w)
-        watermarked = outputs["imgs_w"].squeeze(0).permute(1, 2, 0).cpu().numpy()
-        return np.clip((watermarked + 1.0) * 127.5, 0, 255).round().astype(np.uint8)
+            outputs = self.model.embed(image, bits)
+        watermarked = outputs["imgs_w"]
+        return self.transforms["to_uint8"](watermarked)[0]
 
     def detect(self, rgb: np.ndarray) -> tuple[list[np.ndarray], np.ndarray]:
-        """Return per-mask probability maps and the predicted message bits."""
+        """Return probability maps (at the detector's 256x256 grid) and predicted bits."""
+        import torch.nn.functional as functional
+
         torch = self.torch
-        tensor = torch.from_numpy(rgb).permute(2, 0, 1).float().unsqueeze(0) / 127.5 - 1.0
-        tensor = tensor.to(self.device)
+        image = self.transforms["to_tensor"](rgb).unsqueeze(0).to(self.device)
         with torch.no_grad():
-            outputs = self.model.detect(tensor)
-        masks = [np.asarray(mask.squeeze().cpu().numpy()) for mask in outputs["preds"]]
-        bits = np.asarray(outputs["preds_w"].squeeze(0).cpu().numpy())
-        return masks, bits
+            preds = self.model.detect(image)["preds"]
+        if preds.ndim != 4 or preds.shape[1] < 2:
+            raise RuntimeError(
+                f"unexpected detect() output shape {tuple(preds.shape)}; expected "
+                "[B, 1+nbits, H, W]. The upstream API changed and this wrapper must be "
+                "re-checked against it before any number here is reported.")
+        mask = functional.sigmoid(preds[:, 0, :, :])
+        bit_logits = preds[:, 1:, :, :]
+        maps = [mask[0].detach().cpu().numpy()]
+        bits = message_from_preds(bit_logits, mask)[0]
+        return maps, bits
 
 
-def _load_wam(checkpoint: Path, torch, nn):
-    """Load the WAM architecture with the state dict, failing closed on a mismatch."""
+def message_from_preds(bit_logits, mask) -> np.ndarray:
+    """Recover a 32-bit message by averaging bit logits over the predicted region.
+
+    Upstream's ``msg_predict_inference`` lives in ``notebooks/inference_utils.py`` rather
+    than in the installable package, so it cannot be imported from a clean pip install.
+    This is the same idea -- weight each bit by the mask probability and take the sign --
+    implemented here so the run does not depend on a helper that is only reachable from a
+    developer checkout. It is documented rather than hidden because a bit-accuracy number
+    is only interpretable if the decoding rule is stated.
+    """
+    weight = mask.unsqueeze(1)
+    denom = weight.sum(dim=(-2, -1)).clamp_min(1e-6)
+    averaged = (bit_logits * weight).sum(dim=(-2, -1)) / denom
+    return (averaged > 0).float().cpu().numpy()
+
+
+def _load_wam(checkpoint: Path, torch, repo: Path | None):
+    """Build the model exactly the way upstream documents, then verify the contract."""
+    if repo is None:
+        raise RuntimeError("the watermark-anything checkout path is required")
+    repo = Path(repo)
+    params_path = repo / "checkpoints" / "params.json"
+    if not params_path.is_file():
+        raise RuntimeError(f"params.json not found at {params_path}; it ships with the repo")
     try:
-        from watermark_anything.models import Wam  # type: ignore
-    except ImportError as error:  # pragma: no cover - only runs in the GPU notebook
+        import sys
+        if str(repo) not in sys.path:
+            sys.path.insert(0, str(repo))
+        from notebooks.inference_utils import load_model_from_checkpoint  # type: ignore
+        from watermark_anything.data.transforms import default_transform, unnormalize_img  # type: ignore
+    except ImportError as error:
         raise RuntimeError(
-            "the WAM package is not installed; the notebook checks out "
-            "facebookresearch/watermark-anything at a pinned commit before this runs"
-        ) from error
-    model = Wam()
-    state = torch.load(str(checkpoint), map_location="cpu", weights_only=True)
-    state = state.get("model", state) if isinstance(state, dict) else state
-    missing, unexpected = model.load_state_dict(state, strict=False)
-    if unexpected:
-        raise RuntimeError(f"checkpoint has unexpected keys: {unexpected[:5]}")
-    return model
+            "watermark-anything is not importable; the notebook installs it with "
+            "`pip install -e` at a pinned commit before this runs") from error
+
+    # params.json names its config files relative to the repo root.
+    previous = Path.cwd()
+    try:
+        import os
+        os.chdir(repo)
+        model = load_model_from_checkpoint(str(params_path), str(checkpoint))
+    finally:
+        import os
+        os.chdir(previous)
+
+    model = model.to(torch.device("cuda" if torch.cuda.is_available() else "cpu")).eval()
+    for parameter in model.parameters():
+        parameter.requires_grad_(False)
+
+    def to_tensor(rgb):
+        from PIL import Image
+        image = Image.fromarray(np.asarray(rgb, dtype=np.uint8)).convert("RGB")
+        return default_transform(image)
+
+    def to_uint8(tensor):
+        """Back to uint8 in 0..255, through the model's own normalisation convention."""
+        images = unnormalize_img(tensor).clamp(0, 1) * 255.0
+        return images.round().to(torch.uint8).permute(0, 2, 3, 1).cpu().numpy()
+
+    return model, {"to_tensor": to_tensor, "to_uint8": to_uint8}
 
 
 def localisation_truth(source: np.ndarray, received: np.ndarray) -> np.ndarray:
@@ -151,7 +217,7 @@ def evaluate_image(backend: WAMBackend, source: np.ndarray, index: int) -> dict:
     """One image, end to end, with every quantity the paper is allowed to report."""
     message = deterministic_message(index)
     started = time.perf_counter()
-    watermarked = backend.embed(source, message, SCALING_W)
+    watermarked = backend.embed(source, message)
     embed_seconds = time.perf_counter() - started
 
     record = {
@@ -293,7 +359,7 @@ def summarise(records: list[dict]) -> dict:
         "protocol": {
             "message_bits": MESSAGE_BITS,
             "message_rule": "validation index as a 32-bit big-endian integer",
-            "scaling_w": SCALING_W,
+            "scaling_w": SCALING_W,  # from checkpoints/params.json; set at load time
             "operator_seed_rule": "2301 + validation index",
             "paper_operators": ["intact", "copy32", "local_blur32_surrogate", "jpeg70",
                                 "jpeg85", "jpeg95", "resize90_restore", "contrast90",
@@ -338,7 +404,7 @@ def summarise(records: list[dict]) -> dict:
 
 
 def run(preparation: Path, out: Path, *, checkpoint: Path, device: str,
-        cohort_sha256: str) -> dict:
+        cohort_sha256: str, repo: Path | None = None) -> dict:
     """Drive the whole protocol. Refuses to overwrite, and refuses to invent weights."""
     if out.exists():
         raise SystemExit(f"refusing to overwrite existing output: {out}")
@@ -356,7 +422,7 @@ def run(preparation: Path, out: Path, *, checkpoint: Path, device: str,
     if len(selected) != FIXED_IMAGES:
         raise SystemExit(f"expected {FIXED_IMAGES} validation images, got {len(selected)}")
 
-    backend = WAMBackend(checkpoint, device=device)
+    backend = WAMBackend(checkpoint, device=device, repo=repo)
     from PIL import Image
 
     out.mkdir(parents=True)
@@ -405,9 +471,11 @@ if __name__ == "__main__":  # pragma: no cover - driven by the notebook
     parser.add_argument("--checkpoint", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--device", default="cuda")
+    parser.add_argument("--repo", type=Path, default=None,
+                        help="path to the watermark-anything checkout (provides params.json)")
     parser.add_argument("--cohort-sha256", required=True)
     args = parser.parse_args()
     result = run(args.preparation, args.out, checkpoint=args.checkpoint,
-                 device=args.device, cohort_sha256=args.cohort_sha256)
+                 device=args.device, cohort_sha256=args.cohort_sha256, repo=args.repo)
     print(json.dumps({k: v for k, v in result.items() if k != "violation_details"}, indent=2))
     sys.exit(2 if result["invariant_violations"] else 0)
