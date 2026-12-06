@@ -95,6 +95,10 @@ CLASSES = {
     },
     "lncs": {
         "documentclass": r"\documentclass[runningheads]{llncs}",
+        # llncs defaults to a narrow text block. Widening it removes most of the
+        # overfull lines the compile reported (long identifiers and \texttt paths),
+        # without changing the class's own spacing conventions.
+        "margin_package": r"""\usepackage[left=2cm,right=2cm,top=2.2cm,bottom=2.2cm]{geometry}""",
         "packages": r"""\usepackage{amsmath,amssymb}
 \usepackage{booktabs}
 \usepackage{graphicx}
@@ -123,6 +127,7 @@ def preamble(spec: dict) -> str:
         spec["documentclass"],
         spec.get("pre_packages", ""),
         spec["packages"],
+        spec.get("margin_package", ""),
         r"\newcommand{\cfg}[1]{\textsf{#1}}",
         # The venue preamble is generated from scratch, so anything main.tex
         # declares has to be declared again here. Missing this is why the
