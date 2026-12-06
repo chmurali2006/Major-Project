@@ -58,10 +58,19 @@ CLASSES = {
 \usepackage{url}""",
         "bibliographystyle": r"\bibliographystyle{ACM-Reference-Format}",
         "title_single_line": True,
+        # acmart hard-errors on an \affiliation without a city and a country. The
+        # values are placeholders, but they must be present and non-empty: an
+        # anonymised block that omits them does not build at all.
         "author": r"""\author{Author One}
-\affiliation{\institution{Affiliation withheld for double-blind review}}
+\affiliation{%
+  \institution{Affiliation withheld for double-blind review}
+  \city{Withheld}
+  \country{Withheld}}
 \author{Author Two}
-\affiliation{\institution{Affiliation withheld for double-blind review}}""",
+\affiliation{%
+  \institution{Affiliation withheld for double-blind review}
+  \city{Withheld}
+  \country{Withheld}}""",
         "ceiling": 10,
     },
     "lncs": {

@@ -189,3 +189,40 @@ class TestUnitMacrosAreDefined:
             built = cp.preamble(spec)
             assert "DeclareSIUnit\\byte" in built, f"{name} preamble omits \\byte"
             assert "SIunitx" in built or "siunitx" in built, f"{name} preamble omits siunitx"
+
+class TestVenueVariantsBuild:
+    """Structural preconditions for the per-venue trees.
+
+    Neither of these can be caught by compiling here -- there is no engine -- and
+    both were found only after CI failed on all three venues and then on acm alone.
+    They are cheap source-level assertions, so they belong in the suite.
+    """
+
+    def _variant(self, tmp_path, venue):
+        import scripts.compile_paper as cp
+        target = tmp_path / venue
+        cp.build_variant(target, venue)
+        return (target / "main.tex").read_text(encoding="utf-8")
+
+    def test_acm_title_has_no_line_break(self, tmp_path):
+        """acmart errors on a line break in \\title; IEEEtran and llncs allow it."""
+        text = self._variant(tmp_path, "acm")
+        title = text[text.index("\\title{"):text.index("\\date")]
+        assert "\\\\" not in title, title
+
+    def test_ieee_title_keeps_its_line_break(self, tmp_path):
+        text = self._variant(tmp_path, "ieee")
+        title = text[text.index("\\title{"):text.index("\\date")]
+        assert "\\\\" in title
+
+    def test_acm_affiliations_carry_city_and_country(self, tmp_path):
+        """acmart hard-errors without them, so an anonymised block must still supply them."""
+        text = self._variant(tmp_path, "acm")
+        affiliations = text.count("\\affiliation{")
+        assert affiliations == 2, affiliations
+        assert text.count("\\city{") == affiliations
+        assert text.count("\\country{") == affiliations
+
+    def test_every_venue_declares_byte(self, tmp_path):
+        for venue in ("ieee", "acm", "lncs"):
+            assert "DeclareSIUnit\\byte" in self._variant(tmp_path, venue), venue
