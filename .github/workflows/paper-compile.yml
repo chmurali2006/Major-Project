@@ -74,6 +74,8 @@ jobs:
                   print(f"::notice title={r['class']} pages::body {r['body_pages']} pp, "
                         f"total {r['pages']} pp, ceiling {r['ceiling']}, "
                         f"within={r['within_ceiling']}, {r['overfull_hboxes']} overfull boxes")
+                  for detail in r.get("overfull_detail", [])[:8]:
+                      print(f"::warning title={r['class']} overfull::{detail}")
               else:
                   tail = " ".join((r.get("tail") or "").split())[-700:]
                   print(f"::error title={r['class']} failed to compile::{tail}")
