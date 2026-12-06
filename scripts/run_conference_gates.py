@@ -198,9 +198,8 @@ def unimportable_modules() -> list[tuple[str, str, str]]:
 def gate_page_budget() -> dict:
     """The manuscript must fit the length ceiling of every venue in the plan.
 
-    This is an estimate, not a compile: no TeX engine is available here. It exists so
-    that a section that grows past a page limit is caught at commit time rather than
-    at submission.
+    When a real compile has been recorded, the measurement decides and the estimator
+    is a cross-check; otherwise the estimate stands alone and says so.
     """
     results = {}
     for target in ("ieee", "acm", "lncs"):
@@ -211,8 +210,15 @@ def gate_page_budget() -> dict:
         except json.JSONDecodeError:
             return {"gate": "page-budget", "status": "fail",
                     "stderr": process.stderr[-400:]}
-        results[target] = {"estimated_pages": payload["estimated_pages"]["total"],
-                           "band": payload["band"], "fits": payload["fits"]}
+        measured = payload.get("measured") or {}
+        results[target] = {
+            "estimated_pages": payload["estimated_pages"]["total"],
+            "measured_body_pages": measured.get("body_pages"),
+            "measurement_drift_pages": payload.get("estimate_vs_measured_pages"),
+            "measurement_disagrees": payload.get("measurement_disagrees", False),
+            "ceiling": measured.get("ceiling", payload["band"][1]),
+            "headroom_pages": payload.get("headroom_pages"),
+            "band": payload["band"], "fits": payload["fits"]}
     overflow = {name: row for name, row in results.items() if not row["fits"]}
     return {"gate": "page-budget", "status": "pass" if not overflow else "fail",
             "targets": results, "overflowing": sorted(overflow)}

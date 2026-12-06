@@ -1,0 +1,49 @@
+{
+  "schema": "paper-compile-measured-v1",
+  "note": "Measured page counts from a real TeX Live compile, not the estimator. Recorded here because the CI artifact is not reachable from the development sandbox and a page count that exists only inside an artifact is not a reported measurement.",
+  "source_run": {
+    "workflow": "paper-compile",
+    "run_id": 47620708371,
+    "all_venues": "success"
+  },
+  "engine": "pdflatex via latexmk, TeX Live on ubuntu-latest",
+  "measured": {
+    "ieee": {
+      "body_pages": 4,
+      "total_pages": 7,
+      "ceiling": 6,
+      "within_ceiling": true,
+      "overfull_hboxes": 9
+    },
+    "acm": {
+      "body_pages": 4,
+      "total_pages": 7,
+      "ceiling": 10,
+      "within_ceiling": true,
+      "overfull_hboxes": 10
+    },
+    "lncs": {
+      "body_pages": 9,
+      "total_pages": 16,
+      "ceiling": 10,
+      "within_ceiling": true,
+      "overfull_hboxes": 6
+    }
+  },
+  "definitions": {
+    "body_pages": "pages before the appendix. This is what a venue page limit applies to; the supplement module is inside the same build and is excluded, as the estimator also excludes it.",
+    "total_pages": "full PDF length including appendix and supplement."
+  },
+  "estimator_comparison": {
+    "estimator_ieee": 6.30,
+    "measured_ieee_body": 4,
+    "direction": "The estimator over-predicts by roughly two pages. It errs safe: it models the body as pure flowing text at a fixed words-per-page rate, so it cannot know that four tables and two figures plus the reference list absorb space more efficiently than its linear model assumes.",
+    "consequence": "The IEEE body has about two pages of genuine headroom, not 0.06 pp. Nothing in the paper needs to be cut to fit IEEE. This also means the earlier trimming driven by the estimator was not required by the real page budget."
+  },
+  "open_quality_item": {
+    "item": "overfull hboxes",
+    "counts": "ieee 9, acm 10, lncs 6",
+    "impact": "A table or figure that exceeds the text block by a small amount. It does not fail a build and does not change the page count, but it is visible to a careful reviewer.",
+    "status": "not yet fixed"
+  }
+}
