@@ -312,25 +312,42 @@ print(f"  MSE {fid['mean_mse']:.6f} | PSNR {fid['mean_psnr_db']:.2f} dB "
 print()
 print('DETECTION')
 det = summary['detection']
-print(f"  intact FPR (per image, averaged): {det['intact_false_positive_rate']:.3f}")
+cov = det.get('embedding_coverage_fraction_median')
+if cov is not None:
+    print(f"  embedding coverage:               {cov:.3f} of the frame "
+          "(pixels outside it carry no watermark)")
+# This used to be printed as "intact FPR". It is not a false-positive rate: the mask
+# predicts where the watermark lives, so a high value on an intact watermarked image is
+# the detector working. It was renamed after the first run reported 1.000 and read as
+# the opposite of what it measured.
+recall = det.get('watermark_presence_recall_median')
+if recall is not None:
+    print(f"  watermark presence recall:        {recall:.3f} (median over images)")
 print(f"  intact 32-bit message accuracy:   {det['intact_bit_accuracy_mean']:.4f}")
 print(f"  embed {det['embed_seconds_mean'] * 1000:.1f} ms | detect {det['detect_seconds_mean'] * 1000:.1f} ms")
 print()
-print('OPERATING POINTS (threshold fitted on half 1, reported on half 2)')
-for name, point in summary['operating_points'].items():
-    print(f"  {name}: pixel F1 {point['pixel_f1']:.3f} | IoU {point['pixel_iou']:.3f} | "
-          f"observed FPR on report half {point['observed_report_half_fpr']:.4f}")
-print()
-print('PER CASE (localisation quality)')
-print(f"{'case':26} {'family':22} {'AUC':>6} {'AP':>6} {'bits':>5} {'ms':>7}")
+print('PER CASE (localisation, computed only inside the embedded region)')
+header = (f"{'case':24} {'family':20} {'AUC':>6} {'AP':>6} {'bits':>5} "
+          f"{'erased':>7} {'outside':>8} {'ms':>7}")
+print(header)
+print('-' * len(header))
 for case, row in sorted(summary['cases'].items()):
-    auc = f"{row['mean_auc']:.3f}" if row['mean_auc'] is not None else '   -'
-    ap = f"{row['mean_average_precision']:.3f}" if row['mean_average_precision'] is not None else '   -'
-    print(f"{case:26} {row['family']:22} {auc:>6} {ap:>6} "
-          f"{row['mean_bit_accuracy']:>5.2f} {row['mean_detect_seconds']*1000:>7.1f}")
+    def fmt(key, places=3, dash='   -'):
+        value = row.get(key)
+        return f'{value:.{places}f}' if value is not None else dash
+    print(f"{case:24} {str(row.get('family', '?')):20} {fmt('mean_auc'):>6} "
+          f"{fmt('mean_average_precision'):>6} {fmt('mean_bit_accuracy', 2):>5} "
+          f"{fmt('mean_erased_recall'):>7} {fmt('pixels_outside_watermark_fraction'):>8} "
+          f"{row.get('mean_detect_seconds', 0) * 1000:>7.1f}")
 print()
-print('Read the fidelity and detection halves separately. A small sidecar and a small '
-      'PSNR cost are not comparable quantities.')
+print("Columns. 'erased' is the mean mask response on the changed pixels inside the "
+      "embedded region: the lower it is, the more the edit destroyed the watermark. "
+      "'outside' is the fraction of changed pixels outside that region, which cannot "
+      "be detected at all and are excluded from AUC/AP rather than scored as misses.")
+print()
+print("Read fidelity and detection separately. A small sidecar and a small PSNR cost are "
+      "not comparable quantities, and this embedded contract is not ranked against the "
+      "detached sidecar.")
 """)
 
     add("code", """# Export the JSON only: no source pixel, no prepared pixel, no weight, no per-image figure.
