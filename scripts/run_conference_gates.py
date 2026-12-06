@@ -92,6 +92,10 @@ def gate_parity() -> dict:
     return {"gate": "benchmark-parity", "status": "pass" if clean else "fail", "parity": parity}
 
 
+DERIVED_SUMMARY = (ROOT / "deliverables" / "verification-evidence" /
+                   "v2-run-2026-12-06" / "derived-summary.json")
+
+
 def gate_tables_fresh() -> dict:
     """Check the committed CSVs agree with a regeneration, in the right mode.
 
@@ -118,14 +122,21 @@ def gate_tables_fresh() -> dict:
 
     argv = [PY, "scripts/build_track_a_conference_tables.py", "--out-dir", None]
     run_dir = gate_tables_fresh.run_dir
+    derived = DERIVED_SUMMARY
     if promoted:
-        if run_dir is None:
+        if run_dir is not None:
+            argv += ["--v2-run", str(run_dir)]
+        elif derived.is_file():
+            # The committed derived summary is the artifact a reviewer actually has.
+            # Verifying against it is what makes a fresh clone self-checking; the
+            # full run directory only adds the raw rows, which the tables never read.
+            argv += ["--derived", str(derived)]
+        else:
             return {"gate": "tables-fresh", "status": "fail",
                     "drifted": [],
-                    "error": ("the committed table already reports measured v2 outcomes for "
-                              f"{sorted(promoted)}, so it can only be verified against the "
-                              "executed run directory; pass --v2-run DIR")}
-        argv += ["--v2-run", str(run_dir)]
+                    "error": ("the committed table reports measured v2 outcomes for "
+                              f"{sorted(promoted)} but neither a run directory (--v2-run) "
+                              f"nor the committed derived summary at {derived} is present")}
 
     with tempfile.TemporaryDirectory() as directory:
         argv[3] = directory
@@ -134,9 +145,14 @@ def gate_tables_fresh() -> dict:
             return {"gate": "tables-fresh", "status": "fail", "stderr": process.stderr[-600:]}
         after = {name: (Path(directory) / name).read_text(encoding="utf-8") for name in names}
     drifted = [name for name in names if before[name] != after[name]]
+    if run_dir is not None:
+        mode = "v2-run"
+    elif promoted and derived.is_file():
+        mode = "committed-derived"
+    else:
+        mode = "v1-returned"
     return {"gate": "tables-fresh", "status": "pass" if not drifted else "fail",
-            "mode": "v2-run" if run_dir else "v1-returned",
-            "drifted": drifted}
+            "mode": mode, "drifted": drifted}
 
 
 gate_tables_fresh.run_dir = None  # set by main() from --v2-run

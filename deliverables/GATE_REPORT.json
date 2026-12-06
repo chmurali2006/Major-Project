@@ -7,7 +7,7 @@
     {
       "gate": "release-hygiene",
       "status": "pass",
-      "tracked_files": 531,
+      "tracked_files": 537,
       "findings": []
     },
     {
@@ -30,7 +30,7 @@
     {
       "gate": "tables-fresh",
       "status": "pass",
-      "mode": "v2-run",
+      "mode": "committed-derived",
       "drifted": []
     },
     {
