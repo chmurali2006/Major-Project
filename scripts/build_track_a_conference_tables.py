@@ -171,9 +171,20 @@ def main() -> None:
     parser.add_argument("--v2-run", type=Path, default=None,
                         help="executed adapted-validation-v2 output directory; "
                              "makes full16/full32 measured instead of calculated")
+    parser.add_argument("--derived", type=Path, default=None,
+                        help="committed derived-summary.json; verifies the published "
+                             "tables from the repository alone, without the 450 MB of "
+                             "per-image packets")
     parser.add_argument("--out-dir", type=Path, default=Path("deliverables"))
     args = parser.parse_args()
-    if args.v2_run is None:
+    if args.derived is not None:
+        data = json.loads(args.derived.read_text(encoding="utf-8"))
+        if data.get("schema") != "adapted-validation-v2-derived-summary-v1":
+            raise ValueError(f"unexpected derived-summary schema: {data.get('schema')}")
+        measured = set(V2_METHODS)
+        scope = ("committed derived summary of an executed adapted-validation-v2 run; "
+                 "verifies the published tables, not the raw rows")
+    elif args.v2_run is None:
         data = read_analysis(args.analysis)
         measured = set(RETURN_METHODS)
         scope = "existing returned-record audit only; no pixel replay"

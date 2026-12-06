@@ -101,14 +101,30 @@ class TestTablesFreshMode:
         assert result["status"] == "fail"
         assert result["missing_artifacts"] == ["track_a_returned_validation_summary.csv"]
 
-    def test_promoted_table_without_a_run_directory_says_so(self, fake_repo):
+    def test_promoted_table_without_any_evidence_says_so(self, fake_repo, monkeypatch):
+        """Neither a run directory nor the committed summary: must name both options."""
         write_costs(fake_repo, {"full4", "full8", "full16", "full32", "bounded289"})
         (fake_repo / "deliverables" / "track_a_returned_validation_summary.csv").write_text("a\n")
+        monkeypatch.setattr(GATES, "DERIVED_SUMMARY", fake_repo / "nope" / "derived.json")
         GATES.gate_tables_fresh.run_dir = None
         result = GATES.gate_tables_fresh()
         assert result["status"] == "fail"
-        assert "pass --v2-run DIR" in result["error"]
+        assert "--v2-run" in result["error"] and "derived summary" in result["error"]
         assert "full16" in result["error"]
+
+    def test_promoted_table_falls_back_to_the_committed_summary(self, fake_repo, monkeypatch):
+        """A fresh clone has no run directory but does have the derived summary."""
+        write_costs(fake_repo, {"full4", "full8", "full16", "full32", "bounded289"})
+        (fake_repo / "deliverables" / "track_a_returned_validation_summary.csv").write_text("a\n")
+        derived = fake_repo / "derived.json"
+        derived.write_text(json.dumps({"schema": "adapted-validation-v2-derived-summary-v1",
+                                       "groups": [], "images": 500, "rows": 25000}))
+        monkeypatch.setattr(GATES, "DERIVED_SUMMARY", derived)
+        GATES.gate_tables_fresh.run_dir = None
+        result = GATES.gate_tables_fresh()
+        # No generator exists in the fake repo, so it fails on that, but it must not
+        # fail for want of evidence: the derived summary satisfied that requirement.
+        assert "derived summary at" not in (result.get("error") or "")
 
     def test_unpromoted_table_does_not_demand_a_run_directory(self, fake_repo):
         """Before Gate B the gate must not insist on evidence that cannot exist yet."""
@@ -157,3 +173,50 @@ class TestReportShape:
         assert {g["gate"] for g in loaded["gates"]} == {
             "release-hygiene", "paper-sources", "benchmark-parity",
             "tables-fresh", "gate-b-executed"}
+
+
+class TestSelfVerifyingClone:
+    """A reviewer clones the repo and runs the gates. They must pass.
+
+    This is not a nicety: the tables a fresh clone holds report measured v2
+    outcomes, so if the gate demands a 450 MB run directory that the clone does not
+    have, the artifact ships with a failure no reviewer can resolve. The committed
+    derived summary exists to close that gap.
+    """
+
+    def test_derived_summary_is_committed(self):
+        assert GATES.DERIVED_SUMMARY.is_file(), (
+            "without the derived summary a fresh clone cannot verify its own tables")
+
+    def test_derived_summary_has_the_expected_schema(self):
+        payload = json.loads(GATES.DERIVED_SUMMARY.read_text())
+        assert payload["schema"] == "adapted-validation-v2-derived-summary-v1"
+        assert payload["rows"] == 25000
+        assert payload["images"] == 500
+        methods = {group["method"] for group in payload["groups"]}
+        assert methods == {"full4", "full8", "full16", "full32", "bounded289"}
+
+    def test_derived_summary_reproduces_every_measured_iou(self):
+        """The committed aggregate must agree with the committed table."""
+        payload = json.loads(GATES.DERIVED_SUMMARY.read_text())
+        groups = {(g["case"], g["method"]): g for g in payload["groups"]}
+        with (ROOT / "deliverables" / "track_a_returned_validation_summary.csv").open(
+                newline="") as handle:
+            table = {(row["case"], row["method"]): row for row in csv.DictReader(handle)}
+        compared = 0
+        for key, group in groups.items():
+            row = table[key]
+            assert int(row["fine_maps"]) == int(group["fine_maps"]), key
+            assert int(row["n"]) == int(group["n"]), key
+            if group["mean_pixel_iou_available_only"] is not None:
+                assert abs(float(row["mean_pixel_iou_available_only"])
+                           - group["mean_pixel_iou_available_only"]) < 1e-12, key
+                compared += 1
+        # 5 configurations x 9 cases with an aligned IoU, minus the 7 global cases
+        # where bounded289 abstains: 45 - 7 = 38.
+        assert compared == 38, f"compared {compared} IoU values; expected 38"
+
+    def test_gate_reports_the_committed_derived_mode(self):
+        result = GATES.gate_tables_fresh()
+        assert result["status"] == "pass", result
+        assert result["mode"] in {"committed-derived", "v2-run"}

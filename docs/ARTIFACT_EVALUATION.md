@@ -77,10 +77,22 @@ python scripts/run_conference_gates.py            # current state
 python scripts/run_conference_gates.py --strict    # + requires Gate B to have run
 ```
 
-`--strict` fails while any configuration in
-`deliverables/track_a_serialized_costs.csv` is still labelled
-`wire-format calculation only`. That is deliberate: the tag is cut only after the
-pixel run returns.
+`--strict` additionally requires that the five executed configurations carry
+measured outcomes rather than `wire-format calculation only` labels. Both commands
+pass on a fresh clone as committed.
+
+The tables you are verifying are reproduced from
+`deliverables/verification-evidence/v2-run-2026-12-06/derived-summary.json`, a 40 KB
+committed aggregate of the executed run. The 450 MB of per-image packets that
+produced it are in the release assets, not in the clone, because no table reads
+them. If you *also* want to check the raw rows:
+
+```sh
+sha256sum rows.jsonl     # b918145a53e05b13…  (see row-file-digests.json)
+python scripts/build_track_a_conference_tables.py --v2-run <unpacked-run-dir>
+```
+
+which overrides the committed aggregate.
 
 ## 6. Reproduce the medical-pixel results (needs the ISIC 2019 data)
 
@@ -114,7 +126,15 @@ python scripts/build_paper_tables.py
 python scripts/check_paper_sources.py
 ```
 
-At that point every cell of Table 1 is a measurement and `--strict` passes.
+That regenerates the same tables from raw rows. Expect identical coverage, byte and
+abstention values; the `s` column in the coverage table is the mean verification
+time from the original machine and *will* differ on yours. No prose in the
+manuscript quotes a medical-run timing — the only latency claim in the text is the
+synthetic benchmark of Section 5, which carries its own parity contract.
+
+Note for a first reproduction on different hardware: the `s` column makes the
+coverage table byte-differ from the committed copy even when every other value
+matches. Compare the IoU, Maps and Extra-px columns, not the timings.
 
 ## 7. What an evaluator should *not* expect
 

@@ -26,5 +26,5 @@ Condition & \multicolumn{4}{c}{local blur surrogate} & \multicolumn{3}{c}{} \\
 \cfg{bounded289} & 500/500 & 0.7946 & 123,461 & 1.091 & -- & -- & -- \\
 \bottomrule
 \end{tabular}
-\par\smallskip\footnotesize Global IoU column shows the Gaussian $\sigma=0.5$ condition in parentheses. \cfg{bounded289} abstains on all seven global cases, so no pooled IoU exists for it; the grid configurations emit a map for every record and absorb the operation as false positives in the Extra px column. Timings are the measured mean verification time over all 500 records per condition.
+\par\smallskip\footnotesize Global IoU column shows the Gaussian $\sigma=0.5$ condition in parentheses. \cfg{bounded289} abstains on all seven global cases, so no pooled IoU exists for it; the grid configurations emit a map for every record and absorb the operation as false positives in the Extra px column. The $s$ column is the mean verification time from the machine that produced this table and is not comparable across hardware; it is reported for completeness and no latency claim in this paper rests on it.
 \end{table}

@@ -130,8 +130,10 @@ def coverage_table(groups: dict, benchmark: dict) -> str:
               r"$\sigma=0.5$ condition in parentheses. \cfg{bounded289} abstains on all "
               r"seven global cases, so no pooled IoU exists for it; the grid "
               r"configurations emit a map for every record and absorb the operation as "
-              r"false positives in the Extra px column. Timings are the measured mean "
-              r"verification time over all 500 records per condition.",
+              r"false positives in the Extra px column. The $s$ column is the mean "
+              r"verification time from the machine that produced this table and is not "
+              r"comparable across hardware; it is reported for completeness and no "
+              r"latency claim in this paper rests on it.",
               r"\end{table}", ""]
     return "\n".join(lines)
 
