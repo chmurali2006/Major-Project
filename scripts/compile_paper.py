@@ -57,6 +57,7 @@ CLASSES = {
 \usepackage{xcolor}
 \usepackage{url}""",
         "bibliographystyle": r"\bibliographystyle{ACM-Reference-Format}",
+        "title_single_line": True,
         "author": r"""\author{Author One}
 \affiliation{\institution{Affiliation withheld for double-blind review}}
 \author{Author Two}
@@ -123,6 +124,13 @@ def build_variant(target: Path, name: str) -> Path:
     # template string re.sub would try to read \I, \a and friends as escapes.
     body = re.sub(r"\\author\[1\]\{.*?\}\s*\\affil\[1\]\{.*?\}",
                   lambda _match: spec["author"], body, flags=re.S)
+    if spec.get("title_single_line"):
+        # acmart raises an error on a line break inside \title ("Line breaks in
+        # \title are not allowed"), which IEEEtran tolerates. Flatten it for ACM
+        # only, so the other venues keep the two-line title the author wrote.
+        body = re.sub(r"(\\title\{)(.*?)(\}\s*\n)", 
+                      lambda m: m.group(1) + re.sub(r"\s*\\\\\s*", " ", m.group(2)) + m.group(3),
+                      body, count=1, flags=re.S)
     (target / "main.tex").write_text(preamble(spec) + body, encoding="utf-8")
     return target / "main.tex"
 

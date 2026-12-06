@@ -45,16 +45,34 @@ jobs:
       - name: Compile ${{ matrix.venue }}
         run: python scripts/compile_paper.py --class ${{ matrix.venue }} --keep
 
+      # Surface the result where it survives a failed build and a blocked artifact
+      # download: the job summary, a workflow annotation, and (on success) the step's
+      # own output. A page count that only exists inside a failed job's artifact is
+      # not a reported measurement.
       - name: Record the page count
         if: always()
         run: |
           python - <<'PY'
           import json, pathlib
-          p = pathlib.Path("deliverables/compiled/paper-compile.json")
-          if p.is_file():
-              print(p.read_text())
-          else:
-              print("no compile report produced")
+          path = pathlib.Path("deliverables/compiled/paper-compile.json")
+          if not path.is_file():
+              print("::error title=No compile report::the build produced no report")
+              raise SystemExit(0)
+          data = json.loads(path.read_text())
+          lines = ["| venue | status | pages | ceiling | overfull |", "|---|---|---|---|---|"]
+          for r in data.get("results", []):
+              lines.append("| {class} | {status} | {pages} | {ceiling} | {overfull_hboxes} |".format(**r))
+              if r.get("status") == "pass":
+                  print(f"::notice title={r['class']} pages::{r['pages']} pages "
+                        f"(ceiling {r['ceiling']}, {r['overfull_hboxes']} overfull boxes)")
+              else:
+                  tail = " ".join((r.get("tail") or "").split())[-700:]
+                  print(f"::error title={r['class']} failed to compile::{tail}")
+          summary = "\n".join(lines)
+          print(summary)
+          step = pathlib.Path("$GITHUB_STEP_SUMMARY")
+          with step.open("a", encoding="utf-8") as handle:
+              handle.write("### Paper compile\n\n" + summary + "\n")
           PY
 
       - uses: actions/upload-artifact@v4
