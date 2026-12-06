@@ -465,3 +465,65 @@ class TestRunnerIsExecutableAsAScript:
             "the runner cannot find its own package when executed as a script:\n"
             + result.stderr[-800:])
         assert result.returncode == 0, result.stderr[-800:]
+
+
+class TestNotebookPrinterSurvivesARealSummary:
+    """The run died with KeyError: 'family' *after* the whole GPU sweep had finished.
+
+    The summary printer in the notebook read row['family'] and the runner never put a
+    family on the aggregate. Losing a completed run to a print statement is the worst
+    possible failure mode, so the printer is executed here against a real summarise()
+    output rather than eyeballed.
+    """
+
+    def _summary(self):
+        import importlib.util, sys
+        import numpy as np
+        from pathlib import Path
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+        spec = importlib.util.spec_from_file_location(
+            "wam_runner", "scripts/experiment_wam_mit_validation.py")
+        runner = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(runner)
+
+        class Stub:
+            def embed(self, rgb, message):
+                out = rgb.astype(np.int16).copy(); out[0, 0, 0] += 1
+                image = np.clip(out, 0, 255).astype(np.uint8)
+                return image, {"coverage_pixels": 512 * 512, "coverage_fraction": 1.0,
+                               "coverage_mask": np.ones((512, 512), bool)}
+            def detect(self, rgb):
+                rng = np.random.default_rng(5)
+                return [rng.random((512, 512)).astype(np.float32)], np.ones(32, np.float32)
+
+        image = np.random.default_rng(0).integers(0, 255, (512, 512, 3), dtype=np.uint8)
+        records = [runner.evaluate_image(Stub(), image, i) for i in range(4)]
+        return runner, runner.summarise(records)
+
+    def test_the_printer_runs(self):
+        runner, summary = self._summary()
+        import io, json, contextlib
+        notebook = json.loads(open("deliverables/kaggle_wam_mit_validation.ipynb").read())
+        blocks = ["".join(c["source"]) for c in notebook["cells"] if c["cell_type"] == "code"
+                  and "PER CASE" in "".join(c["source"])]
+        assert blocks, "the summary printer cell is missing from the notebook"
+        source = blocks[0].replace("json.loads((OUT / 'summary.json').read_text())",
+                                   "json.loads(__SUMMARY_JSON__)") \
+                          .replace("assert summary['invariant_violations'] == 0", "pass")
+        from pathlib import Path
+        namespace = {"__SUMMARY_JSON__": json.dumps(summary), "OUT": Path("/nonexistent"),
+                     "print": print}
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            exec(compile(source, "<printer>", "exec"), namespace)
+        printed = output.getvalue()
+        assert "PER CASE" in printed
+        assert "KeyError" not in printed
+        # Every tampered case must actually appear in the table, with a real family.
+        # Asserting only "no KeyError" was not enough: the printer was written with a
+        # .get('family', '?') fallback, so it survived the very bug it exists to catch.
+        for case, row in summary["cases"].items():
+            assert "family" in row, f"{case} aggregate has no family"
+            assert row["family"] and "?" not in printed.split(case, 1)[-1].split("\n")[0], (
+                f"{case} printed a placeholder family: "
+                + printed.split(case, 1)[-1].split("\n")[0])

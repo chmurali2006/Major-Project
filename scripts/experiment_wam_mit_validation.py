@@ -105,8 +105,15 @@ class WAMBackend:
         self.device = device
         self.model, self.transforms = _load_wam(checkpoint, torch, repo)
 
-    def embed(self, rgb: np.ndarray, message: np.ndarray) -> np.ndarray:
-        """Embed ``message`` into one HxWx3 uint8 image; return the watermarked uint8."""
+    def embed(self, rgb: np.ndarray, message: np.ndarray) -> tuple[np.ndarray, dict]:
+        """Embed ``message`` into one HxWx3 uint8 image.
+
+        Returns the watermarked uint8 image and the upstream coverage mask. The mask is
+        not decoration: upstream writes ``imgs_w * mask + img * (1 - mask)``, so pixels
+        the model does not cover are copied through unchanged and carry no watermark. A
+        detector asked to localise a change in an uncovered region cannot succeed, and
+        that has to be separated from a detection failure rather than averaged into one.
+        """
         torch = self.torch
         image = self.transforms["to_tensor"](rgb).unsqueeze(0).to(self.device)
         bits = torch.from_numpy(np.asarray(message, dtype=np.float32)).unsqueeze(0)
@@ -114,7 +121,23 @@ class WAMBackend:
         with torch.no_grad():
             outputs = self.model.embed(image, bits)
         watermarked = outputs["imgs_w"]
-        return self.transforms["to_uint8"](watermarked)[0]
+        coverage = outputs.get("mask")
+        info = {"coverage_pixels": None, "coverage_fraction": None}
+        result = self.transforms["to_uint8"](watermarked)[0]
+        if coverage is not None:
+            coverage = np.squeeze(coverage.detach().cpu().numpy())
+            # The model's mask is at 256x256; the returned image is 512x512. Resize the
+            # mask up so the two are on the same grid, or every mask-pixel comparison
+            # below would index the wrong pixels.
+            if coverage.shape != result.shape[:2]:
+                coverage = _resize_map(coverage, result.shape[:2])
+            coverage = coverage >= 0.5
+            info["coverage_pixels"] = int(coverage.sum())
+            info["coverage_fraction"] = float(coverage.mean())
+            # The mask itself, kept for the pixel comparisons below. It is not
+            # serialisable and is deliberately never copied into the record.
+            info["coverage_mask"] = coverage
+        return result, info
 
     def detect(self, rgb: np.ndarray) -> tuple[list[np.ndarray], np.ndarray]:
         """Return probability maps (at the detector's 256x256 grid) and predicted bits."""
@@ -202,6 +225,15 @@ def _load_wam(checkpoint: Path, torch, repo: Path | None):
     return model, {"to_tensor": to_tensor, "to_uint8": to_uint8}
 
 
+def _at_embedding_grid(probability: np.ndarray, reference: np.ndarray | None) -> np.ndarray:
+    """Upsample a detector map onto the pixel grid of ``reference``, if one exists."""
+    if reference is None:
+        return probability
+    if probability.shape == reference.shape:
+        return probability
+    return _resize_map(probability, reference.shape)
+
+
 def localisation_truth(source: np.ndarray, received: np.ndarray) -> np.ndarray:
     """Pixels that differ between source and received, at any channel."""
     return np.any(np.asarray(source) != np.asarray(received), axis=2)
@@ -216,6 +248,12 @@ def _cases(watermarked: np.ndarray, index: int):
     """
     seed = 2301 + index
     for packet in O.operators(watermarked, seed=seed):
+        # O.operators yields `intact` first. It is not a tampered case: its truth mask is
+        # empty by construction, so its AUC and IoU are undefined and a detector that
+        # lights up the whole frame scores IoU 1.0 against it. Intact images are handled
+        # once, as watermark-presence recall, and must not be pooled with edits.
+        if packet["case"] == "intact":
+            continue
         yield packet
     edit_seed = E.SEED_BASE + index
     for condition in E.CONDITIONS:
@@ -230,11 +268,14 @@ def evaluate_image(backend: WAMBackend, source: np.ndarray, index: int) -> dict:
     """One image, end to end, with every quantity the paper is allowed to report."""
     message = deterministic_message(index)
     started = time.perf_counter()
-    watermarked = backend.embed(source, message)
+    watermarked, coverage_info = backend.embed(source, message)
+    coverage = coverage_info.get("coverage_mask")
     embed_seconds = time.perf_counter() - started
 
     record = {
         "index": index,
+        "coverage_fraction": coverage_info.get("coverage_fraction"),
+        "coverage_pixels": coverage_info.get("coverage_pixels"),
         "mse": W.mse(source, watermarked),
         "psnr": W.psnr(source, watermarked),
         "ssim": W.ssim(source, watermarked),
@@ -246,15 +287,30 @@ def evaluate_image(backend: WAMBackend, source: np.ndarray, index: int) -> dict:
     intact_masks, intact_bits = backend.detect(watermarked)
     record["detect_seconds"] = time.perf_counter() - started
     record["intact_bit_accuracy"] = W.bit_accuracy(intact_bits, message)
+    # The mask is WATERMARK PRESENCE, not tampering evidence. Upstream trains it to mark
+    # the watermark region, so on an intact watermarked image it is *supposed* to be
+    # high. Calling that a false positive made the first run report an intact FPR of
+    # 1.000, which reads as "flags every clean image" and is the opposite of what the
+    # number meant. The honest name is coverage recall: did the detector find the
+    # watermark where the embedder said it put one.
     if intact_masks:
         stacked = np.max(np.stack(intact_masks, axis=0), axis=0)
         record["intact_max_probability"] = float(stacked.max())
         record["intact_mean_probability"] = float(stacked.mean())
-        record["intact_flagged_at_0.5"] = bool((stacked >= 0.5).any())
+        if coverage is not None and coverage.any():
+            presence = _at_embedding_grid(stacked, coverage)
+            record["presence_recall_pixels"] = float(presence[coverage].mean())
+        else:
+            record["presence_recall_pixels"] = None
+        record["presence_recall_image"] = bool((stacked >= 0.5).any())
+        # Kept for the AUC fit below; NOT a false-positive rate.
+        record["intact_presence_max"] = float(stacked.max())
     else:
         record["intact_max_probability"] = float("nan")
         record["intact_mean_probability"] = float("nan")
-        record["intact_flagged_at_0.5"] = False
+        record["presence_recall_pixels"] = 0.0 if coverage is not None and coverage.any() else None
+        record["presence_recall_image"] = False
+        record["intact_presence_max"] = float("nan")
 
     # Tampered detection, one row per case: the ten paper operators plus the six M1
     # localised conditions, so the neural baseline meets the same attacks as the
@@ -278,6 +334,20 @@ def evaluate_image(backend: WAMBackend, source: np.ndarray, index: int) -> dict:
         probability = np.max(np.stack(masks, axis=0), axis=0)
         if probability.shape != truth.shape:
             probability = _resize_map(probability, truth.shape)
+        # Restrict to the region the embedder actually watermarked. A change outside it
+        # cannot be detected, so including those pixels would charge the detector for a
+        # failure it was never given a chance to avoid. The fraction is recorded so the
+        # exclusion is visible rather than silent.
+        truth_in_watermark = truth
+        outside_fraction = 0.0
+        if coverage is not None and truth.any():
+            truth_in_watermark = truth & coverage
+            outside_fraction = float((truth & ~coverage).sum() / truth.sum())
+        erased_recall = None
+        if coverage is not None and coverage.any():
+            presence = probability[truth_in_watermark] if truth_in_watermark.any() else None
+            if presence is not None and presence.size:
+                erased_recall = float((presence >= 0.5).mean())
         per_case[name] = {
             "case": name,
             "family": case["family"],
@@ -285,6 +355,8 @@ def evaluate_image(backend: WAMBackend, source: np.ndarray, index: int) -> dict:
             "detect_seconds": seconds,
             "bit_accuracy": W.bit_accuracy(bits, message),
             "changed_pixels": int(truth.sum()),
+            "truth_outside_watermark_fraction": outside_fraction,
+            "erased_recall": erased_recall,
             "auc": W.roc_auc(probability, truth),
             "average_precision": W.average_precision(probability, truth),
             "_probability": probability,   # popped before serialisation
@@ -352,17 +424,27 @@ def summarise(records: list[dict]) -> dict:
         rows = [r["cases"][name] for r in records if r["cases"].get(name, {}).get("detected")]
         if not rows:
             continue
-        per_image_fpr = float(np.mean([r["intact_flagged_at_0.5"] for r in records]))
         cases[name] = {
             "images": len(rows),
+            # Every aggregate carries the family it belongs to. It was missing, and the
+            # notebook's summary printer asks for it, so the run died with KeyError:
+            # 'family' *after* the whole GPU sweep had already completed.
+            "family": rows[0]["family"],
             # nanmean of an empty list warns and returns nan; be explicit instead.
             "mean_auc": finite([r["auc"] for r in rows]),
             "mean_average_precision": finite([r["average_precision"] for r in rows]),
             "mean_bit_accuracy": finite([r["bit_accuracy"] for r in rows]),
             "mean_detect_seconds": float(np.mean([r["detect_seconds"] for r in rows])),
             "mean_changed_pixels": float(np.mean([r["changed_pixels"] for r in rows])),
+            # The number the paper actually needs. Upstream's mask marks where the
+            # watermark survives, so on a case that erased the watermark it should fall.
+            # That is a measurement; calling the same high response a false positive on
+            # an intact image was not.
+            "mean_erased_recall": finite([r["erased_recall"] for r in rows
+                                          if r.get("erased_recall") is not None]),
+            "pixels_outside_watermark_fraction": finite(
+                [r["truth_outside_watermark_fraction"] for r in rows]),
         }
-        cases[name]["intact_false_positive_rate"] = per_image_fpr
 
     return {
         "schema": "wam-mit-validation-v1",
@@ -390,8 +472,17 @@ def summarise(records: list[dict]) -> dict:
         },
         "detection": {
             "intact_bit_accuracy_mean": float(np.mean([r["intact_bit_accuracy"] for r in records])),
-            "intact_false_positive_rate": float(np.mean([r["intact_flagged_at_0.5"]
-                                                         for r in records])),
+            # Renamed from "intact_false_positive_rate". The mask predicts watermark
+            # presence, so a high value on an intact watermarked image is the detector
+            # working, not a false alarm.
+            "watermark_presence_recall_median": float(np.nanmedian(
+                [r["presence_recall_pixels"] for r in records
+                 if r["presence_recall_pixels"] is not None])) if any(
+                r["presence_recall_pixels"] is not None for r in records) else None,
+            "embedding_coverage_fraction_median": float(np.median(
+                [r["coverage_fraction"] for r in records
+                 if r["coverage_fraction"] is not None])) if any(
+                r["coverage_fraction"] is not None for r in records) else None,
             "intact_max_probability_median": float(
                 np.median([r["intact_max_probability"] for r in records])),
             "embed_seconds_mean": float(np.mean([r["embed_seconds"] for r in records])),

@@ -29,9 +29,20 @@ class StubBackend:
         self.probability_seed = probability_seed
 
     def embed(self, rgb, message):
+        """Mirror the real contract: (image, coverage info).
+
+        The stub returned a bare image, which hid the fact that upstream's embed writes
+        ``imgs_w * mask + img * (1 - mask)`` and therefore leaves uncovered pixels
+        unwatermarked. Coverage is a first-class part of the result, so the stub returns
+        it too. A full-frame mask is the simplest honest choice here: the stub does not
+        model coverage, and claiming a partial one would be inventing behaviour.
+        """
         out = rgb.astype(np.int16).copy()
         out[0, 0, 0] += 1
-        return np.clip(out, 0, 255).astype(np.uint8)
+        image = np.clip(out, 0, 255).astype(np.uint8)
+        info = {"coverage_pixels": int(image.shape[0] * image.shape[1]),
+                "coverage_fraction": 1.0}
+        return image, info
 
     def detect(self, rgb):
         probability = np.random.default_rng(self.probability_seed).random(
@@ -74,11 +85,18 @@ class TestTruthMask:
 
 
 class TestCaseBattery:
-    def test_includes_the_ten_operators_and_six_localised_conditions(self):
+    def test_includes_the_nine_tampered_operators_and_six_localised_conditions(self):
+        """`intact` is deliberately absent.
+
+        Its truth mask is empty, so AUC and IoU are undefined for it, and a detector
+        that lights up the whole frame scores IoU 1.0 against an empty truth. Intact
+        images are measured once, as watermark-presence recall. Pooling them with edits
+        was a defect, not a conservative choice.
+        """
         cases = list(WAM._cases(random_image(), 0))
         names = [c["case"] for c in cases]
-        assert names[0] == "intact"
-        assert len(cases) == 10 + len(E.CONDITIONS)
+        assert "intact" not in names
+        assert len(cases) == 9 + len(E.CONDITIONS)
         for condition in E.CONDITIONS:
             assert condition in names
 
@@ -88,9 +106,10 @@ class TestCaseBattery:
             assert case["pixel_truth"].shape == (512, 512)
             assert case["received"].shape == (512, 512, 3)
 
-    def test_the_intact_case_changes_nothing(self):
-        cases = {c["case"]: c for c in WAM._cases(random_image(), 0)}
-        assert cases["intact"]["pixel_truth"].sum() == 0
+    def test_no_tampered_case_has_an_empty_truth_mask(self):
+        """Every case in the battery must change at least one pixel, or its AUC means nothing."""
+        for case in WAM._cases(random_image(), 0):
+            assert case["pixel_truth"].sum() > 0, case["case"]
 
 
 class TestSummarise:
@@ -107,9 +126,10 @@ class TestSummarise:
 
     def test_undefined_auc_becomes_none_not_nan(self):
         summary = WAM.summarise(self._records())
-        intact = summary["cases"].get("intact")
-        if intact is not None:
-            assert intact["mean_auc"] is None
+        assert "intact" not in summary["cases"], (
+            "intact must not be aggregated as a tampered case")
+        text = json.dumps(summary)
+        assert "NaN" not in text and "Infinity" not in text
 
     def test_thresholds_are_chosen_on_the_fit_half_only(self):
         summary = WAM.summarise(self._records())
@@ -117,16 +137,35 @@ class TestSummarise:
             assert "threshold_chosen_on_fit_half" in point
             assert point["reported_on"] == "second half of the cohort"
 
-    def test_intact_fpr_is_per_image_not_pooled(self):
+    def test_intact_response_is_reported_as_presence_recall_not_a_false_positive(self):
+        """Upstream's mask marks the watermark, so high response on an intact image is
+        the detector working. Naming it a false-positive rate reported an FPR of 1.000
+        and read as the opposite of what it measured."""
         summary = WAM.summarise(self._records())
-        rate = summary["detection"]["intact_false_positive_rate"]
-        assert 0.0 <= rate <= 1.0
-        assert summary["protocol"]["intact_fpr_unit"].startswith("per image")
+        assert "intact_false_positive_rate" not in summary["detection"]
+        recall = summary["detection"]["watermark_presence_recall_median"]
+        assert recall is None or 0.0 <= recall <= 1.0
+
+    def test_every_case_aggregate_carries_its_family(self):
+        """The notebook prints row['family']; a missing key killed the run after the
+        whole GPU sweep had already finished."""
+        summary = WAM.summarise(self._records())
+        for name, row in summary["cases"].items():
+            assert "family" in row, name
+            assert isinstance(row["family"], str) and row["family"]
 
     def test_private_keys_are_never_serialised(self):
         summary = WAM.summarise(self._records())
         for case in summary["cases"].values():
             assert not any(key.startswith("_") for key in case)
+
+    def test_every_case_reports_how_much_truth_lay_outside_the_watermark(self):
+        """A change outside the embedded region cannot be detected; the fraction is
+        recorded so that exclusion is visible rather than silent."""
+        summary = WAM.summarise(self._records())
+        for name, row in summary["cases"].items():
+            assert "pixels_outside_watermark_fraction" in row, name
+            assert "mean_erased_recall" in row, name
 
 
 class TestRefusesUnsafeRuns:
