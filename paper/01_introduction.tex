@@ -11,8 +11,14 @@ This paper asks one narrow systems question: \emph{under a fixed
 $512\times512$ RGB representation, how do serialized evidence size, verification
 time and fine-map coverage trade off between complete signed tile digests and a
 bounded signed syndrome representation?} We deliberately do not ask whether a
-lesion was removed, whether a diagnosis changed, or whether one family of methods
-beats another. Ground truth throughout is the exact decoded-RGB difference, not
+lesion was removed or whether one family of methods beats another. We do report one
+classifier measurement (Section~\ref{sec:classifier}), but as motivation for certifying
+pixels rather than as a clinical claim: it shows that two operations which leave the
+images visually plausible move a frozen classifier's melanoma margin across its own
+decision boundary, which is an argument that the pixel-level contract is worth
+specifying precisely. It is a measurement on returned records from a validation split
+that also participated in checkpoint selection, not a diagnosis, not a harm result, and
+not evidence about patient care. Ground truth throughout is the exact decoded-RGB difference, not
 semantic tissue change. A localised Gaussian-blur patch is a surrogate operation;
 it is not validated lesion removal.
 
@@ -34,6 +40,12 @@ Our contributions are bounded and each is tied to an artifact:
         (Section~\ref{sec:coverage}). We report
         abstention separately from zero-overlap error, because the two mean
         different things to a deployer.
+  \item A motivation measurement on the same 500 images and the same ten operators: we
+        recover the classifier's two-class logit margin exactly from returned
+        probabilities and show that JPEG $q{=}70$ raises accuracy while flipping the
+        melanoma images' margin across the decision boundary, an effect no accuracy
+        column reports (Section~\ref{sec:classifier}). This is offered as motivation
+        for a pixel-level contract, not as a diagnostic result.
   \item A measured capacity/latency characterisation: the bounded decoder returns a
         map exactly while the changed-tile count $k$ does not exceed the
         correction budget $t$, and a compiled locator removes most of the

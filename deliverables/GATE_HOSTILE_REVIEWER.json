@@ -54,8 +54,8 @@
       "id": 8,
       "item": "Dermoscopy justification via T1 AUC/ECE/Brier/logit",
       "state": "blocked",
-      "detail": "T1 operator summaries are ingested, but the per-image logits and the ECE/Brier decomposition are not: that needs the three frozen classifier checkpoints, which exist only in the returned Drive archive",
-      "evidence": "deliverables/T1_VALIDATION_RESULTS.md"
+      "detail": "ECE/Brier/AUC/margin decomposition is present for all 3 models and 10 returned operators (classifier-mechanism-v1.json), but 4 protocol cases cannot be supplied by the classifier archive: copy64, ellipse_inpaint, wam_mit_intact, wam_mit_jpeg70. Absolute logits are also unrecoverable from returned probabilities; only the two-class margin is exact.",
+      "evidence": "deliverables/verification-evidence/classifier-mechanism-v1.json"
     },
     {
       "id": 9,

@@ -202,6 +202,14 @@ def check_8_dermoscopy_justification() -> dict:
     passed on a receipt that has nothing to do with the T1 classifiers. A gate item that
     can pass on an unrelated file is worse than no gate item: it certifies the thing it
     was written to check.
+
+    Two paths can satisfy this item. The per-image path wants an actual row-level
+    decomposition. The aggregate path accepts ``classifier-mechanism-v1``, which carries
+    per-case ECE, Brier, AUC and the reconstructed logit margin for three models - but
+    only once every case the protocol names is present. On the returned archive it is
+    not: the WAM cases need the M2 run and the multi-scale cases need the M1 run, so the
+    item stays blocked and the detail says exactly which cases are missing. Blocked is
+    not a pass, and this item must not become one on a subset.
     """
     required = {"ece", "brier", "delta_logit_mel", "model", "image_id"}
     for candidate in sorted((ROOT / "deliverables").rglob("*.json")):
@@ -216,11 +224,40 @@ def check_8_dermoscopy_justification() -> dict:
             if required <= {key.lower() for key in rows[0]}:
                 return item(8, "Dermoscopy justification via T1 AUC/ECE/Brier/logit",
                             "pass", f"per-image decomposition present: {candidate.name}")
+
+    # Aggregate path. Read the artifact rather than trusting its filename, and require
+    # the full protocol: a model without the expected cases is not a complete
+    # decomposition.
+    artifact = ROOT / "deliverables/verification-evidence/classifier-mechanism-v1.json"
+    detail = ("T1 operator summaries are ingested, but the ECE/Brier/logit decomposition "
+              "is not: that needs the three frozen classifier checkpoints, which exist "
+              "only in the returned Drive archive")
+    if artifact.is_file():
+        try:
+            payload = json.loads(text(artifact))
+        except (ValueError, OSError):
+            payload = {}
+        if payload.get("schema") == "classifier-mechanism-v1":
+            per_model = payload.get("per_model", {})
+            covered = sorted({case for block in per_model.values()
+                              for case in block.get("cases_present", [])})
+            decomposed = all(
+                entry.get("ece_15bin") is not None and entry.get("brier") is not None
+                and entry.get("mean_mel_logit") is not None
+                for block in per_model.values() for entry in block.get("metrics", {}).values())
+            missing = sorted(payload.get("unavailable", {}).get("cases", []))
+            if decomposed and missing:
+                detail = (f"ECE/Brier/AUC/margin decomposition is present for all "
+                          f"{len(per_model)} models and {len(covered)} returned operators "
+                          f"({artifact.name}), but {len(missing)} protocol cases cannot be "
+                          f"supplied by the classifier archive: {', '.join(missing)}. "
+                          f"Absolute logits are also unrecoverable from returned "
+                          f"probabilities; only the two-class margin is exact.")
+            elif not decomposed:
+                detail = (f"{artifact.name} is present but an aggregate is missing its "
+                          f"ECE, Brier or margin field; not a decomposition")
     return item(8, "Dermoscopy justification via T1 AUC/ECE/Brier/logit", "blocked",
-                "T1 operator summaries are ingested, but the per-image logits and the "
-                "ECE/Brier decomposition are not: that needs the three frozen classifier "
-                "checkpoints, which exist only in the returned Drive archive",
-                "deliverables/T1_VALIDATION_RESULTS.md")
+                detail, "deliverables/verification-evidence/classifier-mechanism-v1.json")
 
 
 # --- 9 -----------------------------------------------------------------------------

@@ -154,6 +154,41 @@ by side rather than ranked.
 
 \input{tables/merkle}
 
+\subsection{Why byte-level integrity is the right contract here}
+\label{sec:classifier}
+
+The operators we certify are not cosmetic. On the same 500 images,
+Table~\ref{tab:classifier} reports the adapted DenseNet121 without augmentation.
+JPEG $q{=}70$ raises accuracy from $86.4$ to $89.2\,\%$ while melanoma sensitivity falls
+from $58.9$ to $39.3\,\%$: the model improves on the majority class by failing where it
+matters. The first column alone would call that harmless.
+
+The margin column is the mechanism. With $p_{\mathrm{MEL}}$ the melanoma probability,
+$\ln(p_{\mathrm{nonMEL}}/p_{\mathrm{MEL}})$ averaged over the MEL images is exactly the
+two-logit difference whenever the returned probabilities are a two-class softmax, so the
+sign of a change is not a modelling choice. Unmodified, that margin is $-0.110$: the
+melanoma logit leads on average, which is the check that the reconstruction is not
+inverted. JPEG $q{=}70$ moves it by $+0.55$ and flips the sign, so the average melanoma
+image now falls on the non-melanoma side of the boundary. A large change alone does not
+predict a ranking loss: Gaussian $\sigma{=}0.5$ moves the margin as far as JPEG
+$q{=}85$ does and keeps its ranking, while JPEG $q{=}85$ does not. For the base model
+JPEG $q{=}70$ costs both; the two augmented models in the panel show the other failure
+mode, where the ranking survives and only the operating point moves. A deployer repairs
+those differently, by recalibration or by retraining, and an accuracy column cannot
+separate them.
+
+What this is: a measurement on returned records from a validation split that also
+participated in checkpoint selection, where the 56 MEL images mean one image moves
+sensitivity by $1.8$ points, so the reading is a descriptive rule on
+$\Delta\mathrm{AUC}$ and not a test. Not a clinical result, a diagnosis, or evidence
+about patient care. The archive holds probabilities and per-image hashes, not logits and
+not checkpoints, so the margin is exact and the absolute logits are not recoverable and
+are not reported. The two marked rows are localised edits inside this study, not the
+detector study's conditions of the same name, which come from a different run with
+different seeds; the two are never joined.
+
+\input{tables/classifier}
+
 \subsection{Summary of what is and is not measured}
 
 Table~\ref{tab:bytes} lists eight sizes. Five configurations were executed on all
