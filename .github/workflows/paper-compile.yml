@@ -30,14 +30,18 @@ jobs:
         with:
           python-version: "3.11"
 
-      # IEEEtran, acmart and llncs are all in texlive-publishers; the rest is the
-      # minimal set main.tex needs. No `-recommends` keeps the image small.
+      # IEEEtran, acmart and llncs are all in texlive-publishers. texlive-fonts-extra
+      # is not optional: acmart's default Liberty fonts live there, and without them
+      # pdfTeX falls back to bitmap Computer Modern and microtype dies with "auto
+      # expansion is only possible with scalable fonts" (cm-super and lmodern are the
+      # fallback Type1 sets). No `-recommends` keeps everything else small.
       - name: Install TeX Live
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends \
             texlive-latex-base texlive-latex-recommended texlive-latex-extra \
             texlive-publishers texlive-science texlive-fonts-recommended \
+            texlive-fonts-extra cm-super lmodern \
             latexmk
           python -m pip install --upgrade pip
           python -m pip install pypdf
