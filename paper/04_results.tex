@@ -88,8 +88,8 @@ do not read the IoU ordering as a quality ranking.
 \subsection{Capacity phase transition}
 \label{sec:capacity}
 
-Figure~\ref{fig:capacity}(a) sweeps the changed-tile count
-$k\in\{0,1,8,32,64,128,256,289,290,350\}$ for $t\in\{8,64,289\}$. Fine-map
+Figure~\ref{fig:capacity}(a) sweeps ten values of $k$ from 0 to 350
+($0,1,8,32,64,128,256,289,290,350$) for $t\in\{8,64,289\}$. Fine-map
 availability is $100\,\%$ exactly while $k\le t$ and $0\,\%$ immediately after.
 The transition is sharp, not gradual, which is what a bounded-distance decoder
 should do and what a deployer needs to know: the failure mode is refusal at a
