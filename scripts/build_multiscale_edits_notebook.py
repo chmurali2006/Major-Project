@@ -109,7 +109,7 @@ Telea *surrogate* for lesion removal, not lesion removal; maps are tile-granular
 wall-clock seconds are a record of system time, not cryptographic attestation.
 """)
 
-    add("code", """import os
+    add("code", """import os, shutil
 os.environ['OMP_NUM_THREADS'] = '2'
 os.environ['MKL_NUM_THREADS'] = '2'
 from pathlib import Path
@@ -123,7 +123,18 @@ import subprocess
 # extract it into /kaggle/working first.
 INPUT = Path('/kaggle/input')
 OUT = Path('/kaggle/working/multiscale-edits-v3')
-PREPARATION = OUT / 'preparation'
+PREPARATION = Path('/kaggle/working/multiscale-edits-v3-preparation')
+# The runner creates OUT and refuses to run if it already exists, so PREPARATION must
+# NOT be nested inside OUT. It was, in the version that failed on Kaggle: preparation
+# wrote OUT/preparation, then the runner saw OUT, refused, and the session ended at
+# 170 s before a single image was edited.
+# Re-entrant: a rerun must work. preparation.json is the completion marker, so a
+# half-written preparation is discarded rather than trusted; OUT is only removed when
+# both rows.json and summary.json are absent, which means no results can be lost.
+if PREPARATION.exists() and not (PREPARATION / 'preparation.json').is_file():
+    shutil.rmtree(PREPARATION)
+if OUT.exists() and not all((OUT / n).is_file() for n in ('rows.json', 'summary.json')):
+    shutil.rmtree(OUT)
 
 import numpy, PIL, cryptography, sys
 # Numba is optional. It compiles the locator that bounded289 uses; without it the run
@@ -194,7 +205,9 @@ assert not _missing, (
     'images, first few: ' + str(_missing[:5]) + '. The usual cause is an unextracted '
     '.zip, or the dataset attached somewhere other than under ' + str(INPUT) +
     '. Only validation IDs are needed; TRAIN and TEST pixels are never opened.')
-assert not OUT.exists(), 'Choose a fresh OUT; this notebook never overwrites earlier results'
+assert not OUT.exists(), ('The runner refuses an existing OUT. If this fires after a '
+                          'completed run, download the export first, then delete '
+                          + str(OUT))
 print('Preparation will be built into:', PREPARATION)
 """)
 

@@ -55,9 +55,15 @@ def test_pins_the_frozen_cohort_and_both_attestations():
 
 
 def test_refuses_to_overwrite_and_requires_fresh_output():
+    """OUT must not exist when the runner starts, and the notebook must say why.
+
+    The wording assertion was literal and broke when the message gained the reason
+    (the runner refuses an existing OUT). The invariant is the assertion plus a message
+    that explains the refusal rather than merely failing.
+    """
     text = "\n".join(source for _, source in cells("code"))
     assert "assert not OUT.exists()" in text
-    assert "never overwrites earlier results" in text
+    assert "refuses an existing OUT" in text
 
 
 def test_bundle_holds_the_runner_preparation_and_no_pixels_or_weights():

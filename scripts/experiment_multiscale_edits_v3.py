@@ -56,10 +56,8 @@ FIXED_COHORT_SHA256 = "c524a43fce2951dbd68514a94d60610a8daa4f88fd40b8b93c53ee1f0
 FIXED_SPLIT_COUNTS = {"train": 1500, "validation": 500, "test": 500}
 FIXED_IMAGES = 500
 
-
 def _sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
-
 
 def _verify_cohort(cohort_path: Path, preparation: Path) -> list[dict]:
     """Reuse the v2 discipline: pinned digest, pinned split counts, preparation agreement.
@@ -102,15 +100,25 @@ def _verify_cohort(cohort_path: Path, preparation: Path) -> list[dict]:
         raise SystemExit("duplicate validation image IDs")
     return selected
 
-
 def _expand(mask, block: int) -> np.ndarray:
     """Expand a tile-level boolean mask to pixels. ``failed_blocks`` is a mask, not a list."""
     return np.repeat(np.repeat(np.asarray(mask, bool), block, axis=0), block, axis=1)
 
-
 def run(preparation: Path, cohort: Path, out: Path, *, authorization: dict) -> dict:
+    # An output directory nested inside the preparation directory is a contradiction
+    # the notebooks actually shipped: preparation was written to OUT/preparation, so by
+    # the time the runner checked OUT it existed, and the run aborted at 170 s on every
+    # fresh Kaggle session before a single image was edited. The refusal is correct; the
+    # paths were not. Fail with the reason instead of letting a caller believe it was a
+    # stale-results problem.
+    if preparation == out or out in preparation.parents:
+        raise SystemExit(
+            f"output directory {out} is inside the preparation directory {preparation}; "
+            "the runner creates its output directory, so it cannot live inside a "
+            "directory that already exists. Point --out somewhere that does not exist yet.")
     if out.exists():
         raise SystemExit(f"refusing to overwrite existing output directory: {out}")
+
     if not all(authorization.values()):
         raise SystemExit(f"both attestations are required; got {authorization}")
     selected = _verify_cohort(cohort, preparation)
@@ -213,7 +221,6 @@ def run(preparation: Path, cohort: Path, out: Path, *, authorization: dict) -> d
     (out / "summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     return summary
 
-
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--preparation", required=True, type=Path)
@@ -230,7 +237,6 @@ def main() -> int:
     if summary["invariant_violations"]:
         raise SystemExit(2)
     return 0
-
 
 if __name__ == "__main__":
     sys.exit(main())

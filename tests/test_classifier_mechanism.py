@@ -284,3 +284,83 @@ class TestPaperTableCannotDrift:
 
         monkeypatch.setattr(S, "read", tampered)
         assert S.check_classifier_tables_reproduce_from_the_artifact() != []
+
+
+class TestNotebookPathContradiction:
+    """The Kaggle failure: OUT was created by the preparation step nested inside it.
+
+    Both runners refuse an existing output directory, correctly, and both notebooks
+    wrote preparation to OUT/preparation, which created OUT first. Every fresh session
+    aborted before a single image was edited. The guard is the assertion that the two
+    layouts cannot come back.
+    """
+
+    def _notebooks(self):
+        import json
+        from pathlib import Path
+        return {name: json.loads((Path("deliverables") / name).read_text())
+                for name in ("kaggle_multiscale_edits_v3.ipynb",
+                             "kaggle_wam_mit_validation.ipynb")}
+
+    def test_preparation_is_not_nested_inside_the_output_directory(self):
+        for name, notebook in self._notebooks().items():
+            code = "\n".join("".join(cell["source"]) for cell in notebook["cells"]
+                             if cell["cell_type"] == "code")
+            assert "PREPARATION = OUT /" not in code, (
+                f"{name} nests PREPARATION inside OUT; the preparation step would create "
+                "OUT and the runner would then refuse to start")
+            assert "PREPARATION = " in code, name
+
+    def test_the_notebook_is_re_entrant_after_a_partial_run(self):
+        for name, notebook in self._notebooks().items():
+            code = "\n".join("".join(cell["source"]) for cell in notebook["cells"]
+                             if cell["cell_type"] == "code")
+            # A rerun must be able to clear a half-written preparation, and must not
+            # delete a completed result.
+            assert "preparation.json" in code, name
+            assert "shutil.rmtree" in code, name
+
+    def test_runner_names_the_nesting_cause_before_the_generic_refusal(self):
+        for rel in ("scripts/experiment_multiscale_edits_v3.py",
+                    "scripts/experiment_wam_mit_validation.py"):
+            source = open(rel).read()
+            nested = source.index("is inside the preparation directory")
+            generic = source.index("refusing to overwrite")
+            assert nested < generic, f"{rel} checks exists() before diagnosing the cause"
+
+
+class TestPinnedCommitIsReal:
+    """A fabricated SHA cost a GPU session. It must not be possible to re-introduce one."""
+
+    PINNED = "2c08af04d037d5667c02f6ddebbda9ff04581c3e"
+
+    def test_every_mention_of_a_wam_commit_uses_the_verified_sha(self):
+        import re, pathlib
+        paths = ["scripts/experiment_wam_mit_validation.py",
+                 "scripts/build_wam_mit_notebook.py",
+                 "deliverables/kaggle_wam_mit_validation.ipynb"]
+        for path in paths:
+            text = pathlib.Path(path).read_text()
+            for found in set(re.findall(r"\b[0-9a-f]{40}\b", text)):
+                assert found == self.PINNED, f"{path} pins an unverified SHA {found}"
+
+    def test_the_commit_exists_upstream(self):
+        """SKIPPED offline: verifies the pin against GitHub when the network allows."""
+        import json, urllib.request, urllib.error
+        url = f"https://api.github.com/repos/facebookresearch/watermark-anything/commits/{self.PINNED}"
+        try:
+            with urllib.request.urlopen(url, timeout=20) as response:
+                payload = json.loads(response.read())
+        except (urllib.error.URLError, TimeoutError, OSError) as error:
+            pytest.skip(f"no network to verify the pin: {error}")
+        assert payload["sha"] == self.PINNED
+        assert payload["commit"]["committer"]["date"], "a commit with no date is not a commit"
+
+    def test_the_notebook_checks_out_and_verifies_the_revision(self):
+        import json
+        notebook = json.loads(open("deliverables/kaggle_wam_mit_validation.ipynb").read())
+        code = "\n".join("".join(c["source"]) for c in notebook["cells"] if c["cell_type"] == "code")
+        assert "rev-parse" in code and "checkout" in code, (
+            "the notebook must both check out the pin and verify the result, because a "
+            "resumed session can hold a clone at the wrong revision")
+        assert "WAM_COMMIT" in code

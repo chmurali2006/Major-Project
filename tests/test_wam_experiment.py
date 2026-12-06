@@ -207,9 +207,16 @@ class TestShippedNotebook:
             assert "OUT / 'wam_mit.pth'" not in source
 
     def test_passes_the_preparation_directory_not_the_json(self):
+        """The runner wants the directory; passing the file inside it was a real mistake.
+
+        The assertion used to forbid the bare string ``preparation.json'`` anywhere in
+        the notebook, which also banned the re-entrancy cleanup that legitimately names
+        it as a completion marker. The invariant being tested is about the argument, so
+        it is checked on the argument.
+        """
         text = "\n".join(source for _, source in self._cells("code"))
         assert "'--preparation', str(PREPARATION)" in text
-        assert "preparation.json'" not in text
+        assert "--preparation', str(PREPARATION / 'preparation.json')" not in text
 
     def test_documents_the_separate_contract(self):
         text = "\n".join(source for _, source in self._cells("markdown"))
