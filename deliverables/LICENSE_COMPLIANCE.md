@@ -161,3 +161,34 @@ their own terms.
 tracked tree and exits non-zero if any is violated. Extension and palette
 screening are heuristics: they do not prove that a derived figure contains no
 medical structure, and they say nothing about provenance.
+
+---
+
+## 8. Neural baseline licensing: WAM replaces EditGuard/OmniGuard
+
+Audited with the GitHub API on 2026-12-05:
+
+| Repository | `license` | Consequence |
+|---|---|---|
+| `xuanyuzhang21/EditGuard` | `null` (no licence file) | No permission to publish numbers computed from its checkpoints |
+| `xuanyuzhang21/OmniGuard` | `null` (no licence file) | Same |
+| `facebookresearch/watermark-anything` (Meta FAIR WAM, ICLR 2025) | **MIT** | Usable as a published comparator, with attribution |
+
+The project therefore treats EditGuard and OmniGuard as *prior art to cite*, not as
+baselines to run, and intends the MIT-licensed WAM checkpoint as its neural
+comparator. If that run happens:
+
+* `wam_mit.pth` is **never** committed. Only its SHA-256, its download URL, the
+  upstream commit and the licence text reference are recorded here.
+* No per-image figure derived from the checkpoint is committed; the paper reports
+  aggregate metrics (PSNR/SSIM recomputed from source vs. watermarked pixels,
+  intact-image false-positive rate, pixel PR-AUC, fixed-FPR operating points,
+  message bit accuracy).
+* WAM is presented as a *separate contract* — embedded, zero sidecar bytes, nonzero
+  pixel distortion, statistical detection — and never pooled into one ranking with
+  detached cryptographic evidence.
+* If the checkpoint cannot be obtained under MIT on the machine that runs it, the
+  comparison is omitted rather than approximated.
+
+This paragraph records an audit, not a grant. MIT is permissive, but it is still a
+condition: attribution must travel with any published numbers.

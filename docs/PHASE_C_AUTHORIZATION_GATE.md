@@ -9,10 +9,11 @@ medical pixels until every box is checked by the owner, in writing.
 
 | # | Precondition | Owner action | Status |
 |---|---|---|---|
-| 1 | Gate B executed: `run_adapted_validation_v2.py` completed on the 500-image validation split with 0 invariant violations and 0 unexplained v1 discrepancies | run `deliverables/kaggle_adapted_validation_v2.ipynb`, return `attestation.json` + public-key fingerprint | **open** |
-| 2 | GPU budget authorized (electricity/quota) for EditGuard and OmniGuard inference | written authorization | **open** |
+| 1 | Gate B executed: `run_adapted_validation_v2.py` completed on the 500-image validation split with 0 invariant violations and 0 unexplained v1 discrepancies | run `deliverables/kaggle_adapted_validation_v2.ipynb`, return `attestation.json` + public-key fingerprint | **CLOSED** — 25,000 rows, 0 violations, 0 unexplained discrepancies (see `GATE_B_DISCREPANCY_REPORT.md`) |
+| 2 | GPU budget authorized for a neural baseline | written authorization | **open** — and EditGuard/OmniGuard are no longer the intended target; see item 4a |
 | 3 | SIIM-ISIC 2020 access accepted under its CC BY-NC 4.0 / Kaggle terms | accept terms, then download | **open** |
 | 4 | EditGuard license resolved (see below) | written permission from upstream authors, **or** decision to keep EditGuard out of the paper | **blocking** |
+| 4a | MIT-licensed alternative adopted instead | decision to use Meta FAIR WAM (`wam_mit.pth`, ICLR 2025, MIT) as the neural baseline, which removes the licence obstacle entirely | **recommended** — awaiting owner go-ahead |
 | 5 | OmniGuard license resolved (same) | written permission **or** omit | **blocking** |
 
 ## Why items 4 and 5 block publication rather than execution
@@ -30,11 +31,17 @@ the checkpoint, is another. Until a grant exists, the paper must either
 
 ## C1 — capacity phase transition and Merkle proof-size control
 
-Status: **partially delivered without GPU.** The phase transition is already
-measured on seeded synthetic RGB by `scripts/benchmark_bounded_acceleration.py`
-(`t ∈ {8, 64, 289}`, `k ∈ {0,…,350}`), and plotted in
-`deliverables/track_a_capacity_latency_figure.svg`. What is still missing is the
-same sweep on 100 authorized ISIC validation images, which needs item 1.
+Status: **Merkle control delivered without GPU; the capacity sweep on real images
+is not.** The phase transition is measured on seeded synthetic RGB by
+`scripts/benchmark_bounded_acceleration.py` (`t ∈ {8, 64, 289}`, `k ∈ {0,…,350}`) and
+plotted in `deliverables/track_a_capacity_latency_figure.svg`. The Merkle
+proof-size control is now executed rather than specified:
+`scripts/benchmark_merkle_comparator.py` measures a 122-byte signed root plus 482
+bytes per changed tile, crossing `bounded289` at `k = 39`. What remains is the same
+sweep on the authorized ISIC validation images, plus the six-condition multi-scale
+battery in `src/multiscale_edits.py`, whose runner is verified but has not been
+executed on real pixels. Item 1 is closed, so both can now run — they need the
+prepared pixels, not new authorization.
 
 Contract to implement before any Merkle baseline is claimed:
 
