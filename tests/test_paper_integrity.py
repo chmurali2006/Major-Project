@@ -299,7 +299,9 @@ class TestTwoColumnTableSwitch:
     def test_main_tex_defines_the_switch_off(self):
         text = (pathlib.Path(__file__).resolve().parents[1] / "paper/main.tex").read_text()
         assert r"\newif\iftwocol" in text
-        assert r"\iftwocolfalse" in text
+        # \newif makes \twocolfalse; \iftwocolfalse would be one undefined control word.
+        assert r"\twocolfalse" in text
+        assert r"\iftwocolfalse" not in text
 
     def test_venue_preambles_set_it_by_column_count(self):
         import scripts.compile_paper as cp
@@ -307,7 +309,9 @@ class TestTwoColumnTableSwitch:
         for venue, spec in cp.CLASSES.items():
             built = cp.preamble(spec)
             assert r"\newif\iftwocol" in built, venue
-            expected = r"\iftwocoltrue" if spec.get("two_column") else r"\iftwocolfalse"
+            # \newif defines \twocoltrue/\twocolfalse, not \iftwocoltrue: a control
+            # word is the longest alphabetic run, so \iftwocoltrue is undefined.
+            expected = r"\twocoltrue" if spec.get("two_column") else r"\twocolfalse"
             assert expected in built, (venue, expected)
 
     def test_wide_tables_are_wrapped(self):
