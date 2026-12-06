@@ -1,9 +1,11 @@
 # Venue selection and submission plan
 
-**Purpose.** The paper is deliberately venue-agnostic: `paper/` compiles to IEEE 6 pp,
-ACM 6–10 pp or Springer LNCS 8–10 pp by swapping one preamble block. This document
-records *which* venue we will aim at, *what evidence* each venue demands, and *what
-is still missing*. It supersedes the retired ISBI 2027 draft in `docs/ARCHIVE/`.
+**Purpose.** The paper is deliberately venue-agnostic: one source tree compiles to a
+real PDF under IEEEtran, acmart and llncs. Measured in CI, not estimated:
+**IEEE body 4 pp** (ceiling 6), **ACM body 3 pp** (ceiling 10), **LNCS body 9 pp**
+(ceiling 10), all with zero pages of overflow. This document records *which* venue we
+will aim at, *what evidence* each venue demands, and *what is still missing*. It
+supersedes the retired ISBI 2027 draft in `docs/ARCHIVE/`.
 
 **Deadlines are not quoted here.** They move, and a stale date in a repository is
 worse than no date. Confirm the current deadline on the venue's own call-for-papers
