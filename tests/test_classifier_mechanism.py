@@ -419,3 +419,49 @@ class TestWamInstallPathIsReal:
         assert not any("requirements.txt" in line and "pip" in line and "install" in line
                        for line in code.splitlines()), (
             "install the named dependencies, not upstream's pinned requirements.txt")
+
+
+class TestRunnerIsExecutableAsAScript:
+    """The notebook launches each runner as a subprocess, not as an import.
+
+    `python <bundle>/scripts/<runner>.py` puts <bundle>/scripts on sys.path and not
+    <bundle>, so a bare `from src import ...` fails with ModuleNotFoundError before any
+    pixel is opened. The WAM runner shipped without the bootstrap and failed on Kaggle
+    for exactly that reason; the existing tests missed it because they import the module
+    with the repository root already on sys.path.
+    """
+
+    RUNNERS = ("scripts/experiment_wam_mit_validation.py",
+               "scripts/experiment_multiscale_edits_v3.py")
+
+    @pytest.mark.parametrize("runner", RUNNERS)
+    def test_bootstraps_the_bundle_root_onto_sys_path(self, runner):
+        source = open(runner).read()
+        assert "sys.path.insert(0, str(ROOT))" in source, (
+            f"{runner} does not put its bundle root on sys.path, so it cannot be run as "
+            "a script from the embedded bundle")
+        # The bootstrap must come before the first real `from src` import, or it is
+        # useless. Match a line start: the comment explaining this failure quotes the
+        # import, and an unanchored search would find the prose instead of the code.
+        import re
+        bootstrap = source.index("sys.path.insert(0, str(ROOT))")
+        first_import = re.search(r"^from src import", source, re.M).start()
+        assert bootstrap < first_import
+
+    @pytest.mark.parametrize("runner", RUNNERS)
+    def test_runs_from_a_bundle_that_is_not_the_repository(self, runner, tmp_path):
+        """Copy the bundle elsewhere and execute it there: the real subprocess layout."""
+        import shutil, subprocess, sys
+        from pathlib import Path
+        root = Path(__file__).resolve().parents[1]
+        bundle = tmp_path / "bundle"
+        (bundle / "scripts").mkdir(parents=True)
+        shutil.copytree(root / "src", bundle / "src",
+                        ignore=shutil.ignore_patterns("__pycache__"))
+        shutil.copy2(root / runner, bundle / "scripts" / Path(runner).name)
+        result = subprocess.run([sys.executable, str(bundle / "scripts" / Path(runner).name),
+                                 "--help"], capture_output=True, text=True, cwd=str(tmp_path))
+        assert "ModuleNotFoundError" not in result.stderr, (
+            "the runner cannot find its own package when executed as a script:\n"
+            + result.stderr[-800:])
+        assert result.returncode == 0, result.stderr[-800:]

@@ -35,6 +35,15 @@ import sys
 import time
 from pathlib import Path
 
+# The notebook runs this file as a subprocess, `python <bundle>/scripts/<this>.py`, so
+# Python puts <bundle>/scripts on sys.path and NOT <bundle>, and `from src import ...`
+# below fails with ModuleNotFoundError before a single image is opened. The multiscale
+# runner has always done this bootstrap; this one did not, and no test noticed because
+# the tests import this module with the repository root already on sys.path.
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
 import numpy as np
 
 from src import multiscale_edits as E
