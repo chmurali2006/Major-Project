@@ -1,0 +1,244 @@
+{
+  "schema": "wam-mit-validation-v1",
+  "images": 500,
+  "checkpoint": {
+    "url": "https://dl.fbaipublicfiles.com/watermark_anything/wam_mit.pth",
+    "commit": "2c08af04d037d5667c02f6ddebbda9ff04581c3e",
+    "license": "MIT",
+    "sha256": "90ef232384e023bd63245eb0c131abd69d2afc7b8f17a71ccedceb542bf009e2"
+  },
+  "protocol": {
+    "message_bits": 32,
+    "message_rule": "validation index as a 32-bit big-endian integer",
+    "scaling_w": 2.0,
+    "operator_seed_rule": "2301 + validation index",
+    "paper_operators": [
+      "intact",
+      "copy32",
+      "local_blur32_surrogate",
+      "jpeg70",
+      "jpeg85",
+      "jpeg95",
+      "resize90_restore",
+      "contrast90",
+      "contrast110",
+      "gaussian05"
+    ],
+    "multiscale_conditions": [
+      "copy16",
+      "copy32",
+      "copy64",
+      "copy80",
+      "ellipse_inpaint",
+      "multi_patch_3x24"
+    ],
+    "intact_fpr_unit": "per image, then averaged (not pooled over pixels)",
+    "threshold_split": "thresholds chosen on the first half, reported on the second"
+  },
+  "fidelity": {
+    "mean_mse": 5.0172920935920575e-05,
+    "mean_psnr_db": 43.34208854484375,
+    "mean_ssim": 0.9782720123602204,
+    "min_psnr_db": 37.23002636533748,
+    "min_ssim": 0.7927277357753945
+  },
+  "detection": {
+    "intact_bit_accuracy_mean": 1.0,
+    "watermark_presence_recall_median": null,
+    "embedding_coverage_fraction_median": null,
+    "intact_max_probability_median": 0.9999717473983765,
+    "embed_seconds_mean": 0.04368322577599986,
+    "detect_seconds_mean": 0.0681592280079982
+  },
+  "operating_points": {
+    "fpr_1pct": {
+      "target_fpr": 0.01,
+      "threshold_chosen_on_fit_half": 0.9999988079071046,
+      "reported_on": "second half of the cohort",
+      "pixel_f1": 8.710247609478852e-05,
+      "pixel_iou": 4.3553134840337404e-05,
+      "observed_report_half_fpr": 0.008
+    },
+    "fpr_5pct": {
+      "target_fpr": 0.05,
+      "threshold_chosen_on_fit_half": 0.9999955892562867,
+      "reported_on": "second half of the cohort",
+      "pixel_f1": 0.00041465148265065895,
+      "pixel_iou": 0.00020736873420187555,
+      "observed_report_half_fpr": 0.028
+    }
+  },
+  "cases": {
+    "local_blur32_surrogate": {
+      "images": 500,
+      "family": "classic_surrogate",
+      "mean_auc": 0.4855562846520357,
+      "mean_average_precision": 0.007214160355594482,
+      "mean_bit_accuracy": 1.0,
+      "mean_detect_seconds": 0.0568497475159935,
+      "mean_changed_pixels": 1000.816,
+      "mean_erased_recall": null,
+      "pixels_outside_watermark_fraction": 0.0
+    },
+    "multi_patch_3x24": {
+      "images": 500,
+      "family": "multiscale_localised",
+      "mean_auc": 0.1730912890609505,
+      "mean_average_precision": 0.0053091389348969556,
+      "mean_bit_accuracy": 1.0,
+      "mean_detect_seconds": 0.0578268024400021,
+      "mean_changed_pixels": 1726.426,
+      "mean_erased_recall": null,
+      "pixels_outside_watermark_fraction": 0.0
+    },
+    "copy80": {
+      "images": 500,
+      "family": "multiscale_localised",
+      "mean_auc": 0.022643906195522354,
+      "mean_average_precision": 0.013115134024971508,
+      "mean_bit_accuracy": 1.0,
+      "mean_detect_seconds": 0.057408589444001,
+      "mean_changed_pixels": 6397.938,
+      "mean_erased_recall": null,
+      "pixels_outside_watermark_fraction": 0.0
+    },
+    "contrast110": {
+      "images": 500,
+      "family": "paper_benign",
+      "mean_auc": 0.6343423164550652,
+      "mean_average_precision": 0.9955511397609235,
+      "mean_bit_accuracy": 1.0,
+      "mean_detect_seconds": 0.05670466521799972,
+      "mean_changed_pixels": 260955.956,
+      "mean_erased_recall": null,
+      "pixels_outside_watermark_fraction": 0.0
+    },
+    "jpeg85": {
+      "images": 500,
+      "family": "paper_benign",
+      "mean_auc": 0.5055720950291538,
+      "mean_average_precision": 0.9765096705188845,
+      "mean_bit_accuracy": 1.0,
+      "mean_detect_seconds": 0.056856677764006235,
+      "mean_changed_pixels": 256086.95,
+      "mean_erased_recall": null,
+      "pixels_outside_watermark_fraction": 0.0
+    },
+    "ellipse_inpaint": {
+      "images": 500,
+      "family": "multiscale_localised",
+      "mean_auc": 0.002252568269428117,
+      "mean_average_precision": 0.007708683159624028,
+      "mean_bit_accuracy": 1.0,
+      "mean_detect_seconds": 0.057615452951997444,
+      "mean_changed_pixels": 4012.182,
+      "mean_erased_recall": null,
+      "pixels_outside_watermark_fraction": 0.0
+    },
+    "resize90_restore": {
+      "images": 500,
+      "family": "paper_benign",
+      "mean_auc": 0.5000754213818357,
+      "mean_average_precision": 0.6992413495102429,
+      "mean_bit_accuracy": 1.0,
+      "mean_detect_seconds": 0.05678917630200431,
+      "mean_changed_pixels": 183897.864,
+      "mean_erased_recall": null,
+      "pixels_outside_watermark_fraction": 0.0
+    },
+    "copy16": {
+      "images": 500,
+      "family": "multiscale_localised",
+      "mean_auc": 0.29902274978604204,
+      "mean_average_precision": 0.0017896599736859878,
+      "mean_bit_accuracy": 1.0,
+      "mean_detect_seconds": 0.0561066509579972,
+      "mean_changed_pixels": 255.832,
+      "mean_erased_recall": null,
+      "pixels_outside_watermark_fraction": 0.0
+    },
+    "gaussian05": {
+      "images": 500,
+      "family": "paper_benign",
+      "mean_auc": 0.5022618613770533,
+      "mean_average_precision": 0.5949468639332629,
+      "mean_bit_accuracy": 1.0,
+      "mean_detect_seconds": 0.05944573001399806,
+      "mean_changed_pixels": 156337.478,
+      "mean_erased_recall": null,
+      "pixels_outside_watermark_fraction": 0.0
+    },
+    "copy32": {
+      "images": 500,
+      "family": "multiscale_localised",
+      "mean_auc": 0.13713269889393181,
+      "mean_average_precision": 0.003117450719120966,
+      "mean_bit_accuracy": 1.0,
+      "mean_detect_seconds": 0.05689564608600824,
+      "mean_changed_pixels": 1023.472,
+      "mean_erased_recall": null,
+      "pixels_outside_watermark_fraction": 0.0
+    },
+    "copy64": {
+      "images": 500,
+      "family": "multiscale_localised",
+      "mean_auc": 0.01390507460228468,
+      "mean_average_precision": 0.00799331797156521,
+      "mean_bit_accuracy": 1.0,
+      "mean_detect_seconds": 0.05721859706600344,
+      "mean_changed_pixels": 4094.212,
+      "mean_erased_recall": null,
+      "pixels_outside_watermark_fraction": 0.0
+    },
+    "jpeg70": {
+      "images": 500,
+      "family": "paper_benign",
+      "mean_auc": 0.5077595196089045,
+      "mean_average_precision": 0.9878073251422084,
+      "mean_bit_accuracy": 1.0,
+      "mean_detect_seconds": 0.05673768271399751,
+      "mean_changed_pixels": 258991.102,
+      "mean_erased_recall": null,
+      "pixels_outside_watermark_fraction": 0.0
+    },
+    "contrast90": {
+      "images": 500,
+      "family": "paper_benign",
+      "mean_auc": 0.5866757400829025,
+      "mean_average_precision": 0.9992433088728826,
+      "mean_bit_accuracy": 1.0,
+      "mean_detect_seconds": 0.056739949770004953,
+      "mean_changed_pixels": 261933.908,
+      "mean_erased_recall": null,
+      "pixels_outside_watermark_fraction": 0.0
+    },
+    "jpeg95": {
+      "images": 500,
+      "family": "paper_benign",
+      "mean_auc": 0.5023974666559988,
+      "mean_average_precision": 0.956957014226768,
+      "mean_bit_accuracy": 1.0,
+      "mean_detect_seconds": 0.05683081663000269,
+      "mean_changed_pixels": 251016.138,
+      "mean_erased_recall": null,
+      "pixels_outside_watermark_fraction": 0.0
+    }
+  },
+  "hardware": {
+    "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+    "python": "3.13.16",
+    "numpy": "2.1.3",
+    "device": "cuda"
+  },
+  "limits": [
+    "Statistical detection, not cryptographic proof: a detector can be fooled and its output is not adversarial evidence.",
+    "Zero sidecar bytes, nonzero pixel distortion. The detached constructions are the opposite trade and the two must not be pooled into one ranking.",
+    "Fidelity is measured on this cohort, not quoted from the WAM paper.",
+    "The elliptical inpaint operator is an OpenCV Telea surrogate for lesion removal, not lesion removal.",
+    "Wall-clock seconds are a record of system time, not attestation.",
+    "Validation-split, image-level results only. No TEST-split, PH2 or external-cohort claim, and no patient-level interval."
+  ],
+  "elapsed_seconds": 1864.0975089830001,
+  "invariant_violations": 0,
+  "violation_details": []
+}
