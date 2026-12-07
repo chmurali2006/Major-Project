@@ -71,7 +71,7 @@ def multiscale_table(digest: dict) -> str:
                      f"{_band(block['tile_counts'])} & " + " & ".join(cells) + r" \\")
     lines += [
         r"\midrule",
-        r"\multicolumn{2}{r}{\cfg{bounded289} maps emitted} & "
+        r"\multicolumn{2}{l}{\cfg{bounded289} maps / 500} & "
         + " & ".join(
             f"{conditions[c]['configs']['bounded289']['answered']}"
             for c in CONDITIONS) + r" \\",

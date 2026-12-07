@@ -17,7 +17,7 @@ Condition & Changed tiles & \multicolumn{5}{c}{Mean IoU when a map is returned} 
 \texttt{ellipse\_inpaint} & 186--401 & 0.895 & 0.786 & 0.628 & 0.432 & 0.888 \\
 \texttt{multi\_patch\_3x24} & 92--147 & 0.792 & 0.602 & 0.392 & 0.202 & 0.792 \\
 \midrule
-\multicolumn{2}{r}{\cfg{bounded289} maps emitted} & 500 & 500 & 500 & 0 & 306 & 500 \\
+\multicolumn{2}{l}{\cfg{bounded289} maps / 500} & 500 & 500 & 500 & 0 & 306 & 500 \\
 \bottomrule
 \end{tabular}
 \par\smallskip\begin{minipage}{\columnwidth}\footnotesize Above $t=289$ the bounded construction must refuse and below it must answer; it does so in \textbf{0 of 2,500} audited records. It abstains on all 500 \texttt{copy80} records, where the edit exceeds the budget. The elliptical condition straddles the boundary by construction and is \emph{not} audited against the rule: it answered on 306 of 500 images and abstained on 194, which is the split the condition exists to produce. IoU falls monotonically with tile resolution within every condition, and \cfg{bounded289} matches \cfg{full4} byte for byte in IoU while emitting a map on a strict subset of records.\end{minipage}
