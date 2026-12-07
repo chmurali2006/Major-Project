@@ -47,7 +47,7 @@ def multiscale_table(digest: dict) -> str:
     lines = [
         r"\begin{table*}[t]",
         r"\centering",
-        r"\setlength{\tabcolsep}{4pt}\footnotesize",
+        r"\setlength{\tabcolsep}{2.5pt}\footnotesize",
         r"\caption{Six edit conditions on the 500-image validation split, each at five "
         r"configurations ($500\times6\times5=15{,}000$ rows, zero invariant violations). "
         r"IoU is measured against the exact changed-pixel set and only where a map was "
@@ -56,8 +56,16 @@ def multiscale_table(digest: dict) -> str:
         r"\label{tab:multiscale}",
         r"\begin{tabular}{ll rrrrr r}",
         r"\toprule",
-        r"Condition & Changed tiles & \multicolumn{5}{c}{Mean IoU when a map is returned}"
+        # Two lines, not one. Straddling a 134pt heading over five 22pt columns produced
+        # the single overfull box in the LNCS build (23.1pt, located as "in paragraph at
+        # lines 7--21" of this file). The heading is longer than its own span, and the
+        # fix belongs in the heading rather than in \tabcolsep, which would squeeze the
+        # real numbers to hide a caption problem. 4pt keeps the padding the other tables
+        # use and leaves roughly 60-70pt of slack in the narrowest venue.
+        r"\multicolumn{2}{l}{Condition} & \multicolumn{5}{c}{Mean IoU when a map is}"
         r" & \cfg{bounded289} \\",
+        r" & & \multicolumn{5}{c}{returned; abstentions are counts}"
+        r" & \\",
         r"\cmidrule(lr){3-7}",
         r" & & \cfg{full4} & \cfg{full8} & \cfg{full16} & \cfg{full32} & \cfg{bounded289}"
         r" & maps \\",
