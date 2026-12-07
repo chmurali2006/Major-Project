@@ -235,3 +235,39 @@ class TestReturnedExportsArePinned:
         families = digest["wam_mit_validation"]["families"]
         assert "classic_tamper" not in families
         assert digest["wam_mit_validation"]["case_entries_per_image"] == [14]
+
+
+def test_generated_tables_have_matching_column_counts():
+    """A cell/column mismatch is fatal to pdfLaTeX and invisible to every estimator.
+
+    The first version of tables/multiscale.tex had eight cells in a seven-column
+    tabular. `check_page_budget.py` happily counted it (it estimates area from row and
+    column counts) and `check_paper_sources.py` passed; only a real compile died, with
+    'Extra alignment tab has been changed to \\cr' and no PDF. This test is the cheap
+    stand-in so a compile is never the first thing to notice.
+    """
+    import re
+    for name in ("multiscale", "wam"):
+        table = (ROOT / "paper" / "tables" / f"{name}.tex").read_text()
+        spec = re.search(r"\\begin\{tabular\}\{([^}]*)\}", table)
+        assert spec, f"{name}: no tabular"
+        ncols = len(re.findall(r"[lcr]", spec.group(1).replace("|", "")))
+        for number, line in enumerate(table.splitlines(), 1):
+            if "&" not in line or line.strip().startswith("\\cmidrule"):
+                continue
+            spans = sum(int(m) - 1 for m in re.findall(r"\\multicolumn\{(\d+)\}", line))
+            cells = line.count("&") + 1 + spans
+            assert cells == ncols, (f"{name}.tex line {number}: {cells} cells in a "
+                                    f"{ncols}-column tabular: {line[:70]}")
+
+
+def test_the_tables_come_from_the_digest_not_from_typing():
+    """Regenerating must reproduce the committed tables exactly."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        "multiscale_wam_tables", ROOT / "scripts" / "build_multiscale_wam_tables.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    for name, body in module.build().items():
+        committed = (ROOT / "paper" / "tables" / name).read_text()
+        assert committed == body, f"{name} is stale; rerun build_multiscale_wam_tables.py"

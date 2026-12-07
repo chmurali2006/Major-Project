@@ -4,20 +4,18 @@
 \setlength{\tabcolsep}{4pt}\footnotesize
 \caption{Six edit conditions on the 500-image validation split, each at five configurations ($500\times6\times5=15{,}000$ rows, zero invariant violations). IoU is measured against the exact changed-pixel set and only where a map was returned, so an abstention is a count, never an IoU of zero. Tiles are counted on the 4-pixel grid. Conditions are ordered by nominal size.}
 \label{tab:multiscale}
-\begin{tabular}{ll rrrrr}
+\begin{tabular}{ll rrrrr r}
 \toprule
-Condition & Changed tiles & \multicolumn{5}{c}{Mean IoU when a map is returned} \\
+Condition & Changed tiles & \multicolumn{5}{c}{Mean IoU when a map is returned} & \cfg{bounded289} \\
 \cmidrule(lr){3-7}
- & & \cfg{full4} & \cfg{full8} & \cfg{full16} & \cfg{full32} & \cfg{bounded289} \\
+ & & \cfg{full4} & \cfg{full8} & \cfg{full16} & \cfg{full32} & \cfg{bounded289} & maps \\
 \midrule
-\texttt{copy16} & 16--25 & 0.725 & 0.498 & 0.279 & 0.146 & 0.725 \\
-\texttt{copy32} & 64--81 & 0.841 & 0.681 & 0.475 & 0.268 & 0.841 \\
-\texttt{copy64} & 256--289 & 0.916 & 0.818 & 0.664 & 0.462 & 0.916 \\
-\texttt{copy80} & 400--441 & 0.928 & 0.846 & 0.715 & 0.546 & -- \\
-\texttt{ellipse\_inpaint} & 186--401 & 0.895 & 0.786 & 0.628 & 0.432 & 0.888 \\
-\texttt{multi\_patch\_3x24} & 92--147 & 0.792 & 0.602 & 0.392 & 0.202 & 0.792 \\
-\midrule
-\multicolumn{2}{l}{\cfg{bounded289} maps / 500} & 500 & 500 & 500 & 0 & 306 & 500 \\
+\texttt{copy16} & 16--25 & 0.725 & 0.498 & 0.279 & 0.146 & 0.725 & 500/500 \\
+\texttt{copy32} & 64--81 & 0.841 & 0.681 & 0.475 & 0.268 & 0.841 & 500/500 \\
+\texttt{copy64} & 256--289 & 0.916 & 0.818 & 0.664 & 0.462 & 0.916 & 500/500 \\
+\texttt{copy80} & 400--441 & 0.928 & 0.846 & 0.715 & 0.546 & -- & 0/500 \\
+\texttt{ellipse\_inpaint} & 186--401 & 0.895 & 0.786 & 0.628 & 0.432 & 0.888 & 306/500 \\
+\texttt{multi\_patch\_3x24} & 92--147 & 0.792 & 0.602 & 0.392 & 0.202 & 0.792 & 500/500 \\
 \bottomrule
 \end{tabular}
 \par\smallskip\begin{minipage}{\columnwidth}\footnotesize Above $t=289$ the bounded construction must refuse and below it must answer; it does so in \textbf{0 of 2,500} audited records. It abstains on all 500 \texttt{copy80} records, where the edit exceeds the budget. The elliptical condition straddles the boundary by construction and is \emph{not} audited against the rule: it answered on 306 of 500 images and abstained on 194, which is the split the condition exists to produce. IoU falls monotonically with tile resolution within every condition, and \cfg{bounded289} matches \cfg{full4} byte for byte in IoU while emitting a map on a strict subset of records.\end{minipage}

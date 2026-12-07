@@ -54,11 +54,13 @@ def multiscale_table(digest: dict) -> str:
         r"returned, so an abstention is a count, never an IoU of zero. Tiles are counted "
         r"on the 4-pixel grid. Conditions are ordered by nominal size.}",
         r"\label{tab:multiscale}",
-        r"\begin{tabular}{ll rrrrr}",
+        r"\begin{tabular}{ll rrrrr r}",
         r"\toprule",
-        r"Condition & Changed tiles & \multicolumn{5}{c}{Mean IoU when a map is returned} \\",
+        r"Condition & Changed tiles & \multicolumn{5}{c}{Mean IoU when a map is returned}"
+        r" & \cfg{bounded289} \\",
         r"\cmidrule(lr){3-7}",
-        r" & & \cfg{full4} & \cfg{full8} & \cfg{full16} & \cfg{full32} & \cfg{bounded289} \\",
+        r" & & \cfg{full4} & \cfg{full8} & \cfg{full16} & \cfg{full32} & \cfg{bounded289}"
+        r" & maps \\",
         r"\midrule",
     ]
     for condition in CONDITIONS:
@@ -67,14 +69,12 @@ def multiscale_table(digest: dict) -> str:
         for config in CONFIGS:
             entry = block["configs"][config]
             cells.append(_fmt(entry["mean_iou_when_answered"]))
+        answered = (f"{block['configs']['bounded289']['answered']}/"
+                    f"{block['configs']['bounded289']['images']}")
         lines.append(f"\\texttt{{{condition.replace('_', chr(92) + '_')}}} & "
-                     f"{_band(block['tile_counts'])} & " + " & ".join(cells) + r" \\")
+                     f"{_band(block['tile_counts'])} & " + " & ".join(cells)
+                     + f" & {answered}" + r" \\")
     lines += [
-        r"\midrule",
-        r"\multicolumn{2}{l}{\cfg{bounded289} maps / 500} & "
-        + " & ".join(
-            f"{conditions[c]['configs']['bounded289']['answered']}"
-            for c in CONDITIONS) + r" \\",
         r"\bottomrule",
         r"\end{tabular}",
         r"\par\smallskip\begin{minipage}{\columnwidth}\footnotesize "
@@ -139,7 +139,7 @@ def wam_table(digest: dict) -> str:
         r"$^{\dagger}$The upstream mask localises where the watermark \emph{survives}, so "
         r"on an edit that erased it the response is anti-correlated with the truth mask by "
         r"construction. "
-        + ("Pooled pixel AUC at the 1\% operating point is "
+        + (r"Pooled pixel AUC at the 1\% operating point is "
            f"{_fmt(operating_1pct.get('pooled_pixel_auc'), 4)}. "
            if operating_1pct.get('pooled_pixel_auc') is not None else
            r"This run predates the field that records it; the per-case column above is "
