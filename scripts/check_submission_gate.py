@@ -18,6 +18,7 @@ passes is neither.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import subprocess
@@ -167,31 +168,122 @@ def check_5_merkle_measured() -> dict:
                 "deliverables/tables/merkle.tex")
 
 
+# --- 6 / 7 shared --------------------------------------------------------------------
+RETURNS = EVIDENCE / "kaggle-returns-2026-12-07"
+
+
+def _verified_return(prefix: str) -> tuple[dict, list] | None:
+    """Load a returned export only if its files still match their recorded digests.
+
+    Reading a summary because a path matched ``*summary*.json`` is how a gate certifies
+    the thing it was meant to check. A file named for a run is evidence that someone
+    typed a filename; a file whose digest matches the manifest the run wrote is evidence
+    that this is the artefact that run produced.
+    """
+    manifest_path = RETURNS / f"{prefix}-manifest.json"
+    rows_path = RETURNS / f"{prefix}-rows.json"
+    summary_path = RETURNS / f"{prefix}-summary.json"
+    if not all(path.is_file() for path in (manifest_path, rows_path, summary_path)):
+        return None
+    manifest = json.loads(text(manifest_path))
+    recorded = manifest.get("files", {})
+    for name, path in (("rows.json", rows_path), ("summary.json", summary_path)):
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        if recorded.get(name) != digest:
+            return None
+    return json.loads(text(summary_path)), json.loads(text(rows_path))
+
+
 # --- 6 -----------------------------------------------------------------------------
 def check_6_multiscale_measured() -> dict:
-    candidates = list((ROOT / "deliverables").rglob("*multiscale*summary*.json"))
-    if not candidates:
+    """Require a completed, internally consistent six-condition run.
+
+    The pre-fix runner applied the same operator to every "condition", so the first
+    version of this item would have passed on a sweep that did not exist. The checks
+    below are the ones that failure would have tripped: the conditions must differ, the
+    abstention rule must hold everywhere it applies, and the run must record a full
+    cohort rather than a pilot.
+    """
+    loaded = _verified_return("m1")
+    if loaded is None:
         return item(6, "Multi-scale real-image edits measured on ISIC 2019", "blocked",
-                    "the six-condition battery is implemented and unit-tested, and its "
-                    "runner is verified on a synthetic cohort, but no completed run "
-                    "exists. It needs the prepared validation pixels: run "
-                    "deliverables/kaggle_multiscale_edits_v3.ipynb",
+                    "no digest-verified returned export is committed under "
+                    "deliverables/verification-evidence/kaggle-returns-2026-12-07; run "
+                    "deliverables/kaggle_multiscale_edits_v3.ipynb and commit the return",
                     "scripts/experiment_multiscale_edits_v3.py")
+    summary, rows = loaded
+    authority = "deliverables/verification-evidence/kaggle-returns-2026-12-07"
+    problems = []
+    if summary.get("invariant_violations"):
+        problems.append(f"{summary['invariant_violations']} invariant violations recorded")
+    conditions = sorted({row["case"] for row in rows})
+    if len(conditions) != 6:
+        problems.append(f"{len(conditions)} conditions, expected 6")
+    # Distinctness: two conditions collapsing to one edit is the exact defect this item
+    # exists to catch, so it is checked from the rows rather than the run's own claim.
+    bands = {case: sorted({r["changed_tiles_4px"] for r in rows if r["case"] == case})
+             for case in conditions}
+    if len({tuple(band) for band in bands.values()}) != len(conditions):
+        problems.append("two conditions share an identical tile-count band")
+    audited = [r for r in rows
+               if r["method"] == "bounded289" and r["case"] != "ellipse_inpaint"]
+    breaks = [r for r in audited
+              if (r["changed_tiles_4px"] > 289) == bool(r["fine_map"])]
+    if breaks:
+        problems.append(f"{len(breaks)} abstention-rule breaks in {len(audited)} rows")
+    if summary.get("images", 0) < 500:
+        problems.append(f"{summary.get('images')} images, expected the fixed 500")
+    if problems:
+        return item(6, "Multi-scale real-image edits measured on ISIC 2019", "fail",
+                    "; ".join(problems), authority)
+    ellipse = [r for r in rows if r["method"] == "bounded289"
+               and r["case"] == "ellipse_inpaint"]
+    answered = sum(1 for r in ellipse if r["fine_map"])
     return item(6, "Multi-scale real-image edits measured on ISIC 2019", "pass",
-                f"run summary present: {candidates[0].name}")
+                f"{len(rows):,} rows over {summary['images']} images, 6 distinct "
+                f"conditions, 0 abstention breaks in {len(audited):,} audited rows; "
+                f"ellipse straddle {answered}/{len(ellipse)} answered", authority)
 
 
 # --- 7 -----------------------------------------------------------------------------
 def check_7_wam_measured() -> dict:
-    candidates = list((ROOT / "deliverables").rglob("*wam*summary*.json"))
-    if not candidates:
+    """Require a digest-verified WAM run with a complete case battery.
+
+    The first real return had 14 cases under 15 names: ``copy32`` exists in both
+    batteries and the second overwrote the first, with ``invariant_violations: 0``. A
+    gate that accepts any summary named for WAM would certify that run. This one checks
+    the battery count and that every family survived.
+    """
+    loaded = _verified_return("wam")
+    if loaded is None:
         return item(7, "MIT WAM evaluated as a separate embedded contract", "blocked",
-                    "runner and metrics are committed and tested, but the checkpoint "
-                    "needs a GPU: run deliverables/kaggle_wam_mit_validation.ipynb with "
-                    "Accelerator = GPU",
+                    "no digest-verified returned export is committed under "
+                    "deliverables/verification-evidence/kaggle-returns-2026-12-07; run "
+                    "deliverables/kaggle_wam_mit_validation.ipynb with Accelerator = GPU",
                     "scripts/experiment_wam_mit_validation.py")
+    summary, rows = loaded
+    authority = "deliverables/verification-evidence/kaggle-returns-2026-12-07"
+    problems = []
+    if summary.get("invariant_violations"):
+        problems.append(f"{summary['invariant_violations']} invariant violations recorded")
+    per_image = sorted({len(record.get("cases", {})) for record in rows})
+    if per_image != [15]:
+        problems.append(f"case battery has {per_image} entries per image, expected [15] "
+                        "(copy32 collides across two batteries)")
+    families = {case.get("family") for record in rows
+                for case in record.get("cases", {}).values()}
+    expected_families = {"classic_tamper", "classic_surrogate", "paper_benign",
+                         "multiscale_localised"}
+    lost = sorted(expected_families - families)
+    if lost:
+        problems.append(f"case families lost: {lost}")
+    if problems:
+        return item(7, "MIT WAM evaluated as a separate embedded contract", "fail",
+                    "; ".join(problems), authority)
+    fidelity = summary.get("fidelity", {})
     return item(7, "MIT WAM evaluated as a separate embedded contract", "pass",
-                f"run summary present: {candidates[0].name}")
+                f"{summary.get('images')} images, 15 cases each, all four families "
+                f"present; PSNR {fidelity.get('mean_psnr_db'):.2f} dB measured", authority)
 
 
 # --- 8 -----------------------------------------------------------------------------

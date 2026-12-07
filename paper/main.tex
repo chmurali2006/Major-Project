@@ -29,6 +29,9 @@
 % \SI{..}{\byte} is an undefined control sequence and no engine can build the
 % PDF. It went unnoticed because this repository had no engine to try it with.
 \DeclareSIUnit\byte{B}
+% Likewise \decibel. The same class of mistake: an undocumented siunitx unit that
+% only fails at compile time, and only in the venue that uses it.
+\DeclareSIUnit\decibel{dB}
 
 % Tables that need the full text width are wrapped in \iftwocol, which the venue
 % preamble in scripts/compile_paper.py switches on for two-column classes. The

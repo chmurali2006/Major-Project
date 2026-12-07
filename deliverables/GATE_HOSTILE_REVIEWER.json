@@ -26,7 +26,7 @@
       "id": 4,
       "item": "Real TeX compilation, three venues",
       "state": "pass",
-      "detail": "all three venues compile within their ceilings with zero overfull boxes (run 47628309552)",
+      "detail": "all three venues compile within their ceilings with zero overfull boxes (run see history for 420e42e)",
       "evidence": "deliverables/verification-evidence/paper-compile-measured.json"
     },
     {
@@ -39,16 +39,16 @@
     {
       "id": 6,
       "item": "Multi-scale real-image edits measured on ISIC 2019",
-      "state": "blocked",
-      "detail": "the six-condition battery is implemented and unit-tested, and its runner is verified on a synthetic cohort, but no completed run exists. It needs the prepared validation pixels: run deliverables/kaggle_multiscale_edits_v3.ipynb",
-      "evidence": "scripts/experiment_multiscale_edits_v3.py"
+      "state": "pass",
+      "detail": "15,000 rows over 500 images, 6 distinct conditions, 0 abstention breaks in 2,500 audited rows; ellipse straddle 306/500 answered",
+      "evidence": "deliverables/verification-evidence/kaggle-returns-2026-12-07"
     },
     {
       "id": 7,
       "item": "MIT WAM evaluated as a separate embedded contract",
-      "state": "blocked",
-      "detail": "runner and metrics are committed and tested, but the checkpoint needs a GPU: run deliverables/kaggle_wam_mit_validation.ipynb with Accelerator = GPU",
-      "evidence": "scripts/experiment_wam_mit_validation.py"
+      "state": "fail",
+      "detail": "case battery has [14] entries per image, expected [15] (copy32 collides across two batteries); case families lost: ['classic_tamper']",
+      "evidence": "deliverables/verification-evidence/kaggle-returns-2026-12-07"
     },
     {
       "id": 8,
@@ -82,15 +82,15 @@
       "id": 12,
       "item": "Hygiene scanner and double-blind clean",
       "state": "pass",
-      "detail": "566 tracked files, zero pixels/weights/keys/archives, anonymity clean, AI-use statement ready",
+      "detail": "583 tracked files, zero pixels/weights/keys/archives, anonymity clean, AI-use statement ready",
       "evidence": "scripts/check_release_hygiene.py"
     }
   ],
   "counts": {
-    "pass": 8,
-    "fail": 0,
-    "blocked": 4
+    "pass": 9,
+    "fail": 1,
+    "blocked": 2
   },
-  "verdict": "incomplete",
+  "verdict": "fail",
   "note": "A blocked item depends on an owner-side run and is not a pass. The gate passes only at 12/12."
 }
