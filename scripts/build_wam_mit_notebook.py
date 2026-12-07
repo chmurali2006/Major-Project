@@ -345,6 +345,39 @@ print("Columns. 'erased' is the mean mask response on the changed pixels inside 
       "'outside' is the fraction of changed pixels outside that region, which cannot "
       "be detected at all and are excluded from AUC/AP rather than scored as misses.")
 print()
+
+# An AUC far BELOW 0.5 is not a weak detector; it is an inverted one. The upstream mask
+# marks where the watermark survives, so on an edit that erased it the mask is low exactly
+# where the truth mask is high. Reporting "AUC 0.002" without saying that invites the
+# reader to treat it as a poor score, when the honest statement is that this score answers
+# the opposite question. Flag it, and say what the numbers can and cannot support.
+inverted = {name: row['mean_auc'] for name, row in summary['cases'].items()
+            if row.get('mean_auc') is not None and row['mean_auc'] < 0.35}
+if inverted:
+    print('INVERTED RESPONSE on', len(inverted), 'of', len(summary['cases']), 'cases:')
+    for name, value in sorted(inverted.items(), key=lambda kv: kv[1]):
+        print(f"  {name:24} AUC {value:.3f}  (1 - AUC = {1 - value:.3f} as a conventional score)")
+    print("  The upstream mask predicts where the watermark SURVIVES. On these edits the")
+    print("  watermark is destroyed where the edit is, so the response is anti-correlated")
+    print("  with the truth mask by construction. Do not report these as localisation")
+    print("  results and do not report them as detector failures: neither reading is true.")
+    print()
+print('OPERATING POINTS (threshold fitted on intact-image maxima, applied to edited pixels)')
+for key, point in summary.get('operating_points', {}).items():
+    pooled = point.get('pooled_pixel_auc')
+    usable = point.get('interpretable_as_localisation')
+    pooled_text = f'{pooled:.4f}' if pooled is not None else '-'
+    print(f"  {key:8} target FPR {point['target_fpr']:.2f} | pooled pixel AUC {pooled_text} | "
+          f"F1 {point['pixel_f1']:.4f} | IoU {point['pixel_iou']:.4f} | "
+          f"localisation result: {'yes' if usable else 'NO - threshold answers a different question'}")
+if any(not p.get('interpretable_as_localisation', True)
+       for p in summary.get('operating_points', {}).values()):
+    print()
+    print('  The F1/IoU above are structurally zero and are NOT evidence that the baseline')
+    print('  was tested and failed. The threshold is a watermark-presence threshold applied')
+    print('  to a tamper question, so the two are answering different things. Re-fit the')
+    print('  operating point inside a single case family before quoting an F1 for it.')
+print()
 print("Read fidelity and detection separately. A small sidecar and a small PSNR cost are "
       "not comparable quantities, and this embedded contract is not ranked against the "
       "detached sidecar.")
