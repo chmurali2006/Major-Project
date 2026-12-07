@@ -80,3 +80,53 @@ def test_written_report_matches_a_fresh_evaluation():
     fresh = GATE.evaluate()
     assert stored["counts"] == fresh["counts"], (
         "deliverables/GATE_HOSTILE_REVIEWER.json is stale; rerun the gate")
+
+
+class TestMeasuredRunItemsVerifyContent:
+    """Items 6 and 7 must read the artefact, not a filename that mentions it.
+
+    Both originally did ``rglob("*multiscale*summary*.json")`` / ``rglob("*wam*...")``.
+    Any file with the right name in it satisfied the item, including one written by a
+    runner that had collapsed every condition into a single edit -- the exact defect item
+    6 exists to catch. These tests pin the content checks that replaced the glob.
+    """
+
+    def test_item_6_fails_when_two_conditions_share_a_band(self, tmp_path, monkeypatch):
+        rows = []
+        for case in ("copy16", "copy32", "copy64", "copy80", "ellipse_inpaint",
+                     "multi_patch_3x24"):
+            # Deliberate defect: every condition reports the same tile count.
+            rows.append({"image_id": "x", "case": case, "method": "full4",
+                         "changed_tiles_4px": 20, "fine_map": True, "abstained": False})
+        summary = {"images": 500, "invariant_violations": 0}
+        monkeypatch.setattr(GATE, "_verified_return", lambda prefix: (summary, rows))
+        result = GATE.check_6_multiscale_measured()
+        assert result["state"] == "fail"
+        assert "identical tile-count band" in result["detail"]
+
+    def test_item_6_fails_on_an_abstention_rule_break(self, tmp_path, monkeypatch):
+        rows = [{"image_id": "a", "case": "copy80", "method": "bounded289",
+                 "changed_tiles_4px": 441, "fine_map": True, "abstained": False}]
+        summary = {"images": 500, "invariant_violations": 0}
+        monkeypatch.setattr(GATE, "_verified_return", lambda prefix: (summary, rows))
+        result = GATE.check_6_multiscale_measured()
+        assert result["state"] == "fail"
+        assert "abstention-rule breaks" in result["detail"]
+
+    def test_item_7_fails_on_the_real_fourteen_case_battery(self, tmp_path, monkeypatch):
+        """The returned 2026-12-07 WAM export had 14 cases; item 7 must not pass it."""
+        rows = [{"cases": {f"c{i}": {"family": "paper_benign"} for i in range(14)}}]
+        summary = {"images": 500, "invariant_violations": 0,
+                   "fidelity": {"mean_psnr_db": 43.3}}
+        monkeypatch.setattr(GATE, "_verified_return", lambda prefix: (summary, rows))
+        result = GATE.check_7_wam_measured()
+        assert result["state"] == "fail"
+        assert "14" in result["detail"] and "15" in result["detail"]
+
+    def test_an_unverified_return_is_blocked_not_passed(self, tmp_path, monkeypatch):
+        """No manifest digests, no pass: a filename alone is not evidence."""
+        monkeypatch.setattr(GATE, "_verified_return", lambda prefix: None)
+        for check in (GATE.check_6_multiscale_measured, GATE.check_7_wam_measured):
+            result = check()
+            assert result["state"] == "blocked", result
+            assert "digest-verified" in result["detail"]

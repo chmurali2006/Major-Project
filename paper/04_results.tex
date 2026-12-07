@@ -186,6 +186,70 @@ seeds; the two are never joined.
 
 \input{tables/classifier}
 
+\subsection{Edit size and shape, on real medical pixels}
+\label{sec:multiscale}
+
+The coverage results above use two fixed $32\times32$ squares. A tile-granular map
+should not be assumed to behave the same way when the edit is smaller, larger, or
+irregular, and this section measures that rather than assuming it. Six conditions
+span four square sizes and two irregular shapes, each at all five configurations:
+$500\times6\times5=15{,}000$ records, with four independently checked invariants and
+zero violations.
+
+\input{tables/multiscale}
+
+Two effects are visible. IoU falls monotonically as the grid coarsens, within every
+condition and by a similar ratio, so the ranking of configurations does not depend on
+edit size. Absolute IoU rises with edit size, from $0.725$ on \texttt{copy16} to
+$0.928$ on \texttt{copy80}, because a larger edit supports more tiles and a coarse
+map's fixed quantisation error costs proportionally less.
+
+The abstention rule holds without exception: in $2{,}500$ audited records it refuses
+exactly when the edit exceeds $t=289$ and answers exactly when it does not. The
+elliptical condition is excluded from that audit by design, because it straddles the
+budget; it split $306$ answered to $194$ abstained. That split is the behaviour a
+bounded construction should have -- a single global threshold applied to edits whose
+support varies case by case -- and a uniform outcome would have told us the condition
+was not doing its job.
+
+One negative result belongs here. An earlier run reported six conditions while
+applying one operator to all of them, because the condition name never reached the
+operator and the seed selected it instead: six groups of rows, six labels, identical
+numbers, nothing flagged. The invariants above exist because that failure was
+invisible, and the gate now recomputes them from the returned rows rather than
+trusting a summary.
+
+\subsection{A neural baseline is not interchangeable with a proof}
+\label{sec:wam}
+
+The detached constructions emit a compact proof that a tile was genuine when signed and
+has changed since; a neural watermark embeds the mark in the pixels and detects it
+statistically. These are different contracts, and the comparison below says what the
+difference costs, never that one is better.
+
+\input{tables/wam}
+
+Table~\ref{tab:wam} reports the MIT-licensed watermark-anything checkpoint on the same
+500 images. Its fidelity is good and measured here rather than quoted: PSNR
+\SI{43.34}{\decibel} mean, SSIM $0.9783$, and the embedded 32-bit message is recovered
+exactly on every intact image. Its localisation behaviour, however, must not be read as
+a weak result. The upstream mask localises where the watermark \emph{survives}, so on an
+edit that erased the watermark the response is anti-correlated with the truth mask by
+construction, and mean AUC falls to $0.002$ on the elliptical condition. The pixel $F_1$
+at a $1\,\%$ false-positive budget is therefore near zero for a reason that has nothing
+to do with detector quality: the threshold is a watermark-presence threshold applied to
+a tamper question. We report that operating point and mark it uninterpretable rather
+than either quoting it as a failure or quietly omitting it.
+
+The caution applies in the other direction too. The benign operations show average
+precision of $0.96$ to $0.999$, which is not evidence of good localisation: those edits
+change $150$k to $260$k of the $262{,}144$ pixels, so a mask that fires everywhere
+scores highly. Average precision must be read beside the changed-pixel column. Two
+further limits attach to every number here: absolute logits are not recoverable from the
+checkpoint's outputs, so no calibration claim follows, and statistical detection is not
+attestation. Nothing licenses pooling a zero-byte sidecar with a nonzero pixel
+distortion into one ordering of "better".
+
 \subsection{Summary of what is and is not measured}
 
 Table~\ref{tab:bytes} lists eight sizes. Five configurations were executed on all
