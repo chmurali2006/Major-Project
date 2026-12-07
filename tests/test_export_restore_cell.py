@@ -182,3 +182,56 @@ def test_cell_still_targets_the_documented_paths():
     assert "pathlib.Path('/kaggle/input/wam-mit-export.zip')" in source
     assert "pathlib.Path('/kaggle/working/restored')" in source
     assert "files.upload()" in source, "the direct-upload fallback must stay documented"
+
+
+class TestReturnedExportsArePinned:
+    """The digest generator must reproduce from the committed returns, and detect loss.
+
+    These files are evidence, so they are checked rather than trusted: a regenerated
+    digest that differs from the committed one means a returned file changed under us.
+    """
+
+    def test_digest_regenerates_from_the_committed_returns(self, tmp_path):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location(
+            "summarise_returns", ROOT / "scripts" / "summarise_returned_exports.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        fresh = module.build()
+        committed = json.loads(
+            (ROOT / "deliverables" / "verification-evidence" / "kaggle-returns-2026-12-07"
+             / "digest.json").read_text())
+        assert fresh == committed, "regenerate with scripts/summarise_returned_exports.py"
+
+    def test_the_m1_sweep_is_six_distinct_ascending_conditions(self):
+        digest = json.loads(
+            (ROOT / "deliverables" / "verification-evidence" / "kaggle-returns-2026-12-07"
+             / "digest.json").read_text())
+        conditions = digest["multiscale_edits_v3"]["conditions"]
+        assert len(conditions) == 6
+        tiles = {name: body["tile_counts"] for name, body in conditions.items()}
+        assert len({tuple(v) for v in tiles.values()}) == 6, "conditions collapsed"
+        assert max(tiles["copy16"]) < min(tiles["copy32"]) < max(tiles["copy32"]) < min(
+            tiles["copy64"]) < max(tiles["copy64"]) < min(tiles["copy80"])
+
+    def test_the_abstention_rule_has_no_breaks_in_the_returned_rows(self):
+        digest = json.loads(
+            (ROOT / "deliverables" / "verification-evidence" / "kaggle-returns-2026-12-07"
+             / "digest.json").read_text())
+        m1 = digest["multiscale_edits_v3"]
+        assert m1["abstention_rule_audited_rows"] == 2500
+        assert m1["abstention_rule_breaks"] == 0
+
+    def test_the_returned_wam_export_is_recorded_as_missing_classic_tamper(self):
+        """The pre-fix export lost a family. The digest must keep saying so.
+
+        If this test starts failing because the family reappeared, that means a fixed
+        export replaced the old one: re-pin ARCHIVES and regenerate, do not delete the
+        check.
+        """
+        digest = json.loads(
+            (ROOT / "deliverables" / "verification-evidence" / "kaggle-returns-2026-12-07"
+             / "digest.json").read_text())
+        families = digest["wam_mit_validation"]["families"]
+        assert "classic_tamper" not in families
+        assert digest["wam_mit_validation"]["case_entries_per_image"] == [14]

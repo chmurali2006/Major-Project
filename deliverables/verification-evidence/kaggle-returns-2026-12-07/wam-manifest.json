@@ -1,0 +1,20 @@
+{
+  "schema": "wam-mit-validation-export-v1",
+  "files": {
+    "rows.json": "34c473c298cd291919d995be33e8a385168900d408d8fb7d0774bcd0e7fa71ed",
+    "summary.json": "f2fa5bf4c750af1a3c11e348b4da6c97a81f458097f40eaf81234c821f427f75"
+  },
+  "checkpoint_sha256": "90ef232384e023bd63245eb0c131abd69d2afc7b8f17a71ccedceb542bf009e2",
+  "checkpoint_url": "https://dl.fbaipublicfiles.com/watermark_anything/wam_mit.pth",
+  "checkpoint_commit": "2c08af04d037d5667c02f6ddebbda9ff04581c3e",
+  "licence": "MIT",
+  "cohort_sha256": "c524a43fce2951dbd68514a94d60610a8daa4f88fd40b8b93c53ee1f03f5aa42",
+  "limits": [
+    "Statistical detection, not cryptographic proof: a detector can be fooled and its output is not adversarial evidence.",
+    "Zero sidecar bytes, nonzero pixel distortion. The detached constructions are the opposite trade and the two must not be pooled into one ranking.",
+    "Fidelity is measured on this cohort, not quoted from the WAM paper.",
+    "The elliptical inpaint operator is an OpenCV Telea surrogate for lesion removal, not lesion removal.",
+    "Wall-clock seconds are a record of system time, not attestation.",
+    "Validation-split, image-level results only. No TEST-split, PH2 or external-cohort claim, and no patient-level interval."
+  ]
+}
