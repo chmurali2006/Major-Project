@@ -151,8 +151,8 @@ assert not PACKAGE.exists()
 with zipfile.ZipFile(PACKAGE,'x',zipfile.ZIP_DEFLATED) as z:
     for name in ('protocol.json','rows.jsonl','setup.jsonl','diagnostic-predictions.jsonl','diagnostic-summary.json','summary.json'):
         if (OUT/name).is_file():z.write(OUT/name,name)
-    # The experiment writes the signing key's public half to OUT, and the reviewer looks
-    # for it at the ZIP root: without it the returned archive cannot verify its own packet
+    # The experiment writes the signing key's public half to OUT, and the reviewer looks for
+    # it at the ZIP root. Without it the returned archive cannot verify its own packet
     # signatures, and review falls back to hashes and header structure, which is not
     # authentication. Omit it only if the run itself did not produce one.
     if (OUT/'public-key.bin').is_file():z.write(OUT/'public-key.bin','public-key.bin')
