@@ -297,13 +297,31 @@ process = subprocess.run([
     '--device', 'cuda',
     '--cohort-sha256', """ + repr(COHORT_SHA256) + """,
 ])
-print('Exit code:', process.returncode, '(2 = invariant violation; retain outputs either way)')
-assert process.returncode == 0, 'Run did not complete cleanly; read the log above'
+print('Exit code:', process.returncode, '(2 = invariant violation; outputs retained)')
+# Exit 2 means the run finished and found something it must flag, not that it crashed.
+# The whole point of the checks added below is to report a bad measurement rather than
+# produce a silent one, so a flagged run must still hand its outputs to the next cell.
+# Anything else (1 = error, 3 = refused) is a failure and must stop here.
+assert process.returncode in (0, 2), (
+    'Run failed for a reason other than an invariant flag; read the log above')
+if process.returncode == 2:
+    print()
+    print('The run completed but flagged an invariant. The export is still written and')
+    print('is the honest record of what happened; the reporting cell explains the flags.')
 """)
 
     add("code", """import json
 summary = json.loads((OUT / 'summary.json').read_text())
-assert summary['invariant_violations'] == 0
+# A flagged run is not a failed run, and a cell that raises here would throw away the
+# outputs of a completed GPU sweep for the second time in this project's history. Print
+# the flags in full, keep going, and let the manifest carry them.
+if summary['invariant_violations']:
+    print(f"!! {summary['invariant_violations']} invariant flag(s) recorded by this run:")
+    for violation in summary.get('violation_details', []):
+        print('   -', violation.get('reason', violation))
+    print('   These are reported, not suppressed. Do not quote a number they touch')
+    print('   without stating the flag beside it.')
+    print()
 
 print('FIDELITY (measured here, not quoted)')
 fid = summary['fidelity']
@@ -399,6 +417,14 @@ manifest['checkpoint_commit'] = summary['checkpoint']['commit']
 manifest['licence'] = summary['checkpoint']['license']
 manifest['cohort_sha256'] = """ + repr(COHORT_SHA256) + """
 manifest['limits'] = summary['limits']
+# Carry the flags into the manifest. A rerun legitimately records invariants (the
+# inverted-response check fires on every such run), and the export must arrive saying
+# so rather than looking clean until someone opens summary.json.
+manifest['invariant_violations'] = summary['invariant_violations']
+manifest['violation_details'] = summary.get('violation_details', [])
+assert manifest['checkpoint_sha256'], (
+    'the checkpoint digest is empty; a manifest without it cannot show which weights '
+    'produced these numbers')
 (export / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\\n')
 shutil.make_archive(str(WORK / 'wam-mit-export'), 'zip', export)
 for path in sorted(export.iterdir()):
