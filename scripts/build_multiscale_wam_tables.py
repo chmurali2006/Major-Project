@@ -125,10 +125,26 @@ def wam_table(digest: dict) -> str:
         r"Case & Mean changed px & Mean AUC & $1-$AUC & Mean AP \\",
         r"\midrule",
     ]
+    def label(name: str, family: str) -> str:
+        """Render a case name, disambiguating one that collided across batteries.
+
+        `copy32` exists in both the paper's classic battery and the M1 multi-scale one, so
+        the runner keys the second as `family::name`. Printing that key raw gives
+        `classic\_tamper::copy32`, which is correct and unreadable. The family is the part
+        that carries the meaning, so it is shown plainly and the separator is dropped.
+        """
+        if "::" in name:
+            # The runner keys a collision as f"{family}::{case}", so the part after the
+            # separator is the case name and the family is the disambiguator.
+            _, _, case = name.partition("::")
+            return (f"\\texttt{{{case.replace('_', chr(92) + '_')}}}"
+                    f" ({family.replace('_', ' ')})")
+        return f"\\texttt{{{name.replace('_', chr(92) + '_')}}}"
+
     for name, row in ordered:
         marker = r"$^{\dagger}$" if row["inverted"] else ""
         lines.append(
-            f"\\texttt{{{name.replace('_', chr(92) + '_')}}}{marker} & "
+            f"{label(name, row['family'])}{marker} & "
             f"{int(row['mean_changed_pixels']):,} & "
             f"{_fmt(row['mean_auc'])} & {_fmt(row['conventional_score'])} & "
             f"{_fmt(row['mean_average_precision'])} \\\\")
