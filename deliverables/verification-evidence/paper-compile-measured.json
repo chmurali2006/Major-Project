@@ -3,30 +3,30 @@
   "note": "Measured page counts from a real TeX Live compile, not the estimator. Recorded here because the CI artifact and job log are not reachable from the development sandbox, and a page count that exists only inside an artifact is not a reported measurement.",
   "source_run": {
     "workflow": "paper-compile",
-    "run_id": "see history for 420e42e",
-    "head_sha": "420e42e",
+    "run_id": 47771721228,
+    "head_sha": "7e0bb45",
     "all_venues": "success",
-    "note": "page counts read from the check-run annotations of commit 420e42e; the job log and artifact ZIP are not reachable from the development sandbox."
+    "note": "page counts read from the job annotations of run 47771721228 (pull_request trigger on 7e0bb45). The run is reachable from this sandbox via gh, unlike earlier ones."
   },
   "engine": "pdflatex via latexmk, TeX Live on ubuntu-latest",
   "measured": {
     "ieee": {
       "body_pages": 4,
-      "total_pages": 9,
+      "total_pages": 11,
       "ceiling": 6,
       "within_ceiling": true,
       "overfull_hboxes": 0
     },
     "lncs": {
       "body_pages": 10,
-      "total_pages": 18,
+      "total_pages": 20,
       "ceiling": 10,
       "within_ceiling": true,
-      "overfull_hboxes": 0
+      "overfull_hboxes": 1
     },
     "acm": {
       "body_pages": 4,
-      "total_pages": 9,
+      "total_pages": 10,
       "ceiling": 10,
       "within_ceiling": true,
       "overfull_hboxes": 0
@@ -192,21 +192,42 @@
         "overfull_hboxes": 0
       },
       "note": "M3 prose trimmed by about 150 words so the ACM estimator returns to exactly 1.0 pages of drift. Measured counts are unchanged from 1df1e73: all three venues inside ceiling, zero overfull boxes."
+    },
+    {
+      "run_id": 47771721228,
+      "head_sha": "7e0bb45",
+      "ieee": {
+        "body_pages": 4,
+        "total_pages": 11,
+        "overfull_hboxes": 0
+      },
+      "acm": {
+        "body_pages": 4,
+        "total_pages": 10,
+        "overfull_hboxes": 0
+      },
+      "lncs": {
+        "body_pages": 10,
+        "total_pages": 20,
+        "overfull_hboxes": 1
+      },
+      "note": "the M1 multi-scale table and the M2 WAM table land here, with their two results subsections. Body length did not move at all in any venue (IEEE 4, ACM 4, LNCS 10): the added material displaced prose within the same pages. Totals grew because both new tables are table* floats placed after the body. One overfull box appeared in LNCS only; IEEE and ACM are clean."
     }
   ],
   "estimator_comparison": {
-    "estimator_ieee": 4.87,
-    "estimator_acm": 5.0,
-    "estimator_lncs": 10.69,
+    "estimator_ieee": 5.71,
+    "estimator_acm": 5.71,
+    "estimator_lncs": null,
     "measured_ieee_body": 4,
     "measured_acm_body": 4,
     "measured_lncs_body": 10,
-    "note": "The estimator over-predicts by 0.87 pp on IEEE, 1.0 on ACM and 0.69 on LNCS: it cannot see how efficiently tables and figures fill a column, so it is a cross-check and the measurement is the authority.",
-    "consequence": "Measured headroom is IEEE 2 pp, ACM 6 pp, LNCS 0 pp. LNCS is at its ceiling: the M3 section took LNCS from 9 to 10 body pages, and nothing else fits LNCS without a cut."
+    "note": "The estimator now reads 5.71 pp for IEEE against a measured 4, a drift of 1.71. The drift is real and is the estimator reacting to two new wide tables; it over-predicts because it cannot see how efficiently a table* float fills a column. The measurement is the authority.",
+    "consequence": "IEEE headroom 2 pp, ACM 6 pp, LNCS 0 pp. LNCS remains exactly at its ceiling with one overfull box outstanding: the next addition to the manuscript needs a cut, not a trim."
   },
   "open_quality_item": {
     "item": "overfull hboxes",
-    "count": 0,
-    "status": "closed"
+    "count": 1,
+    "status": "open",
+    "detail": "one 23.1pt overfull box in the LNCS build only (run 47771721228, annotation on jobs/146469497033). IEEE and ACM are clean. Candidate cause is the new tables/multiscale.tex note paragraph or the WAM caption; it must be located from the LNCS log before it is claimed fixed."
   }
 }

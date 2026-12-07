@@ -86,8 +86,7 @@ def multiscale_table(digest: dict) -> str:
         f"against the rule: it answered on {straddle['answered']} of "
         f"{straddle['images']} images and abstained on {straddle['abstained']}, which is "
         r"the split the condition exists to produce. IoU falls monotonically with tile "
-        r"resolution within every condition, and \cfg{bounded289} matches \cfg{full4} "
-        r"byte for byte in IoU while emitting a map on a strict subset of records."
+        r"resolution within every condition."
         r"\end{minipage}",
         r"\end{table*}",
         "",
