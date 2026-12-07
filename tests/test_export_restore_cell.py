@@ -19,12 +19,30 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 CELL = ROOT / "deliverables" / "KAGGLE_EXPORT_RESTORE_CELL.py"
 
-WAM_ROW = {"image_id": "ISIC_0000001", "index": 0, "case": "copy32", "family": "local",
-           "detected": True, "changed_pixels": 1024, "auc": 0.5, "average_precision": 0.4}
+# The WAM export is one record per IMAGE (not per case) with a nested cases dict. These
+# fixtures mirror the real 2026-12-07 archive; an earlier version of this file guessed at
+# a flat per-case row and rejected a perfectly good export.
+def _wam_case(name, family):
+    return {"case": name, "family": family, "detected": True, "changed_pixels": 1024,
+            "auc": 0.5, "average_precision": 0.4, "detect_seconds": 0.05,
+            "bit_accuracy": 1.0, "truth_outside_watermark_fraction": 0.0,
+            "erased_recall": None}
+
+
+WAM_CASES = {
+    "copy32": _wam_case("copy32", "classic_tamper"),
+    "local_blur32_surrogate": _wam_case("local_blur32_surrogate", "classic_surrogate"),
+    "jpeg70": _wam_case("jpeg70", "paper_benign"),
+    "copy16": _wam_case("copy16", "multiscale_localised"),
+    "multiscale_localised::copy32": _wam_case("copy32", "multiscale_localised"),
+}
+WAM_ROW = {"index": 0, "cases": WAM_CASES, "mse": 5e-5, "psnr": 43.3, "ssim": 0.978,
+           "embed_seconds": 0.04, "detect_seconds": 0.07, "intact_bit_accuracy": 1.0}
 M1_ROW = {"image_id": "ISIC_0000001", "index": 0, "case": "copy16", "method": "full4",
           "fine_map": True, "abstained": False, "changed_tiles_4px": 20,
           "verdict": "localised"}
-SUMMARY = {"checkpoint": {}, "fidelity": {}, "protocol": {},
+SUMMARY = {"checkpoint": {}, "fidelity": {}, "protocol": {}, "detection": {},
+           "operating_points": {}, "cases": WAM_CASES,
            "cohort_sha256": "abc", "invariant_violations": 0}
 M1_SUMMARY = {"images": 500, "methods": 5, "cases": ["copy16"],
               "invariant_violations": 0, "cohort_sha256": "abc"}
@@ -117,11 +135,28 @@ class TestRefusesToTrustTheArchive:
 
     def test_renamed_row_field_is_fatal(self, tmp_path):
         """The M1 crash in miniature: the reader must name the fields it needs."""
-        renamed = {k: v for k, v in WAM_ROW.items() if k != "case"}
-        renamed["method"] = renamed.get("method", "copy32")
+        renamed = {k: v for k, v in WAM_ROW.items() if k != "intact_bit_accuracy"}
         result = run_cell(tmp_path, build(tmp_path / "f.zip", [renamed], SUMMARY))
         assert result.returncode != 0
-        assert "missing" in result.stderr and "case" in result.stderr
+        assert "missing" in result.stderr and "intact_bit_accuracy" in result.stderr
+
+    def test_renamed_case_field_is_fatal(self, tmp_path):
+        """A nested case that lost a key must stop the load, not average over None."""
+        broken = json.loads(json.dumps(WAM_CASES))
+        del broken["jpeg70"]["auc"]
+        row = dict(WAM_ROW, cases=broken)
+        result = run_cell(tmp_path, build(tmp_path / "f2.zip", [row], SUMMARY))
+        assert result.returncode != 0
+        assert "jpeg70" in result.stderr and "auc" in result.stderr
+
+    def test_a_collapsed_case_battery_is_fatal(self, tmp_path):
+        """Reproduces the real defect: copy32 in two families, one key survives."""
+        collapsed = {k: v for k, v in WAM_CASES.items()
+                     if k != "copy32"}          # classic_tamper gone
+        row = dict(WAM_ROW, cases=collapsed)
+        result = run_cell(tmp_path, build(tmp_path / "f3.zip", [row], SUMMARY))
+        assert result.returncode != 0
+        assert "classic_tamper" in result.stderr and "overwritten" in result.stderr
 
     def test_recorded_violations_are_fatal(self, tmp_path):
         violated = dict(SUMMARY, invariant_violations=3)

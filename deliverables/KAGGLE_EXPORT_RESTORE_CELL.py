@@ -98,9 +98,15 @@ if not isinstance(rows, list) or not rows:
         'entries; expected a non-empty list of per-image rows.')
 
 if 'wam-mit' in schema:
-    required_row_keys = {'image_id', 'index', 'case', 'family', 'detected', 'changed_pixels',
-                         'auc', 'average_precision'}
-    required_summary_keys = {'checkpoint', 'fidelity', 'protocol'}
+    # The WAM export is one record per IMAGE with a nested per-case dict, not one row per
+    # case. This was written from the real 2026-12-07 export after an earlier guess at
+    # the schema rejected a perfectly good archive.
+    required_row_keys = {'index', 'cases', 'mse', 'psnr', 'ssim', 'embed_seconds',
+                         'detect_seconds', 'intact_bit_accuracy'}
+    required_case_keys = {'case', 'family', 'detected', 'changed_pixels', 'auc',
+                          'average_precision', 'detect_seconds', 'bit_accuracy'}
+    required_summary_keys = {'checkpoint', 'fidelity', 'protocol', 'detection',
+                             'operating_points', 'cases'}
 elif 'multiscale' in schema:
     required_row_keys = {'image_id', 'index', 'case', 'method', 'fine_map',
                          'abstained', 'changed_tiles_4px', 'verdict'}
@@ -117,6 +123,30 @@ missing = required_summary_keys - set(summary)
 if missing:
     raise SystemExit(f'summary.json is missing {sorted(missing)}')
 
+if 'wam-mit' in schema:
+    # Every nested case must carry the keys the comparison table reads, and the case
+    # battery must be complete. `copy32` lives in two families; a dict keyed by bare name
+    # silently deletes one, which is exactly what happened before the fix.
+    families = set()
+    worst = None
+    for record in rows:
+        for key, case in record.get('cases', {}).items():
+            families.add(case.get('family'))
+            absent = required_case_keys - set(case)
+            if absent and worst is None:
+                worst = (record.get('index'), key, sorted(absent))
+    if worst is not None:
+        raise SystemExit(f'row {worst[0]} case {worst[1]!r} is missing {worst[2]}')
+    expected_families = {'classic_tamper', 'classic_surrogate', 'paper_benign',
+                         'multiscale_localised'}
+    if not expected_families <= families:
+        raise SystemExit(
+            f'case families {sorted(expected_families - families)} are absent. copy32 exists '
+            'in both the classic and multiscale batteries; if only one family survives, the '
+            'two collided on a shared key and one case was overwritten.')
+    print(f'cases   : {sorted(families)}')
+    print(f'per-record case entries: {sorted({len(r["cases"]) for r in rows})}')
+
 # A run that recorded invariant violations is not reportable, whatever its numbers say.
 violations = summary.get('invariant_violations', 0)
 if violations:
@@ -125,8 +155,18 @@ if violations:
         'reported. Inspect violation_details in the original run before re-running.')
 
 print()
-print(f'rows    : {len(rows):,}  ({len({r["image_id"] for r in rows}):,} images, '
-      f'{len({r["case"] for r in rows})} cases)')
+# The two exports count different things: M1 has one row per (image, case, config), WAM
+# has one record per image with the cases nested inside it.
+if 'image_id' in rows[0]:
+    print(f'rows    : {len(rows):,}  ({len({r["image_id"] for r in rows}):,} images, '
+          f'{len({r["case"] for r in rows})} cases)')
+else:
+    print(f'records : {len(rows):,} images')
+    per_image = sorted({len(r.get('cases', {})) for r in rows})
+    if len(per_image) > 1:
+        raise SystemExit(f'inconsistent per-image case counts {per_image}; the battery '
+                         'changed partway through the run, so these rows are not comparable')
+    print(f'cases per image: {per_image[0]}')
 print(f'manifest cohort_sha256  : {manifest.get("cohort_sha256")}')
 print(f'summary cohort_sha256   : {summary.get("cohort_sha256")}')
 print(f'restored to: {RESTORE}')

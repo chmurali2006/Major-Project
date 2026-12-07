@@ -316,3 +316,131 @@ class TestUpstreamApiContract:
         notebook = json.loads(open("deliverables/kaggle_wam_mit_validation.ipynb").read())
         text = "\n".join("".join(c["source"]) for c in notebook["cells"])
         assert "'--repo', str(WAM_REPO)" in text, "params.json lives in the checkout"
+
+
+class TestCaseNameCollision:
+    """`copy32` is in both batteries and must not overwrite itself.
+
+    The paper battery's classic 32x32 square is family ``classic_tamper``; M1's 32x32
+    square is family ``multiscale_localised``. Same name, different edit, different truth
+    mask. The per-image dict was keyed by name, so the second silently replaced the first
+    and the first real run reported 14 cases under 15 names with invariant_violations
+    still 0 -- the paper's own tamper case was gone and nothing said so.
+    """
+
+    def test_the_two_copy32_cases_are_distinct_edits(self):
+        source = random_image(11)
+        packets = [p for p in WAM._cases(source, 0) if "copy32" in p["case"]]
+        assert len(packets) == 2
+        assert {p["family"] for p in packets} == {"classic_tamper", "multiscale_localised"}
+        first, second = (p["pixel_truth"] for p in packets)
+        assert not np.array_equal(first, second), "the two copy32 cases are the same edit"
+
+    def test_fifteen_cases_reach_the_record_with_fourteen_plus_one_unique_keys(self):
+        """The count is the whole check: 9 paper operators + 6 M1 conditions."""
+        source = random_image(12)
+        packets = list(WAM._cases(source, 0))
+        assert len(packets) == 15
+        assert len({p["case"] for p in packets}) == 14      # copy32 repeats by name
+        families = {p["family"] for p in packets}
+        assert "classic_tamper" in families and "multiscale_localised" in families
+
+    def test_a_lost_family_is_reported_as_a_violation(self):
+        """The guard must fire on a summary that lost a family, not just count rows."""
+        record = {"index": 0, "intact_max_probability": 0.99,
+                  "mse": 5e-5, "psnr": 43.3, "ssim": 0.978,
+                  "embed_seconds": 0.04, "detect_seconds": 0.07,
+                  "intact_bit_accuracy": 1.0, "presence_recall_image": True,
+                  "presence_recall_pixels": 1.0, "coverage_fraction": None,
+                  "cases": {"copy32": {"case": "copy32", "family": "multiscale_localised",
+                                       "auc": 0.5, "average_precision": 0.5,
+                                       "changed_pixels": 1024,
+                                       "truth_outside_watermark_fraction": 0.0,
+                                       "erased_recall": None, "bit_accuracy": 1.0,
+                                       "detected": True, "detect_seconds": 0.05}}}
+        summary = WAM.summarise([record])
+        reasons = " ".join(str(v.get("reason", ""))
+                           for v in summary.get("violation_details", []))
+        assert summary["invariant_violations"] > 0
+        assert "case battery has" in reasons
+        assert "classic_tamper" in reasons
+
+
+class TestEvaluateImageKeepsBothCopy32Cases:
+    """Run the real per-image path, not a summary of it.
+
+    The earlier tests could not fail on this bug: they exercised ``_cases`` and
+    ``summarise`` but never ``evaluate_image``, which is where the dict is built. Two of
+    them passed against the reintroduced defect, which makes them decorative.
+    """
+
+    def test_record_keeps_fifteen_entries_under_fifteen_keys(self):
+        backend = StubBackend()
+        record = WAM.evaluate_image(backend, random_image(13), 0)
+        cases = record["cases"]
+        assert len(cases) == 15, sorted(cases)
+        assert "copy32" in cases and "multiscale_localised::copy32" in cases
+        assert cases["copy32"]["family"] == "classic_tamper"
+        assert cases["multiscale_localised::copy32"]["family"] == "multiscale_localised"
+
+    def test_the_two_copy32_entries_are_not_the_same_edit(self):
+        backend = StubBackend()
+        record = WAM.evaluate_image(backend, random_image(14), 0)
+        paper = record["cases"]["copy32"]
+        m1 = record["cases"]["multiscale_localised::copy32"]
+        assert paper["changed_pixels"] != m1["changed_pixels"] or (
+            paper["auc"] != m1["auc"]), "one copy32 overwrote the other"
+
+
+class TestInvertedResponseIsNamed:
+    """AUC 0.002 is an inverted detector, not a weak one, and the export must say so.
+
+    Upstream's mask marks where the watermark survives, so on an edit that erased it the
+    mask is low exactly where the truth mask is high. The first real run reported AUC
+    down to 0.002 with pixel F1 of 0.0001 and nothing in the summary explained that the
+    two quantities are answering opposite questions.
+    """
+
+    def _record(self, auc, probability, truth):
+        return {"index": 0, "mse": 5e-5, "psnr": 43.0, "ssim": 0.97,
+                "embed_seconds": 0.04, "detect_seconds": 0.06,
+                "intact_bit_accuracy": 1.0, "intact_max_probability": 0.999,
+                "presence_recall_pixels": None, "presence_recall_image": True,
+                "coverage_fraction": None,
+                "cases": {"copy64": {"case": "copy64", "family": "multiscale_localised",
+                                     "detected": True, "detect_seconds": 0.05,
+                                     "bit_accuracy": 1.0, "changed_pixels": int(truth.sum()),
+                                     "truth_outside_watermark_fraction": 0.0,
+                                     "erased_recall": None, "auc": auc,
+                                     "average_precision": 0.01,
+                                     "_probability": probability, "_truth": truth}}}
+
+    def _records(self, auc, positive, count=4):
+        """Enough images that the fit half is non-empty.
+
+        ``split_for_thresholds(1)`` returns an empty fit half for a single record, which
+        silently skips the entire operating-point block -- so a one-record fixture would
+        have tested nothing while appearing to pass.
+        """
+        truth = np.zeros((64, 64), bool)
+        truth[10:30, 10:30] = True
+        probability = np.where(truth, 0.99 if positive else 0.01,
+                               0.01 if positive else 0.99).astype(np.float32)
+        return [self._record(auc, probability, truth) for _ in range(count)]
+
+    def test_anti_correlated_mask_marks_the_operating_point_uninterpretable(self):
+        summary = WAM.summarise(self._records(0.002, positive=False))
+        for key, point in summary["operating_points"].items():
+            assert point["interpretable_as_localisation"] is False, key
+            assert point["pooled_pixel_auc"] < 0.5
+        reasons = " ".join(v["reason"] for v in summary["violation_details"])
+        assert "ANTI-correlated" in reasons
+
+    def test_a_well_correlated_mask_is_not_flagged(self):
+        """The guard must not fire on an honest detector, or it is just noise."""
+        summary = WAM.summarise(self._records(0.99, positive=True))
+        for point in summary["operating_points"].values():
+            assert point["interpretable_as_localisation"] is True
+            assert point["pooled_pixel_auc"] > 0.5
+        assert not any("ANTI-correlated" in v["reason"]
+                       for v in summary["violation_details"])

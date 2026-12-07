@@ -322,12 +322,23 @@ def evaluate_image(backend: WAMBackend, source: np.ndarray, index: int) -> dict:
     per_case = {}
     for case in _cases(watermarked, index):
         name, received = case["case"], case["received"]
+        # `copy32` exists in BOTH batteries -- the paper's classic 32x32 square
+        # (classic_tamper) and the M1 multi-scale 32x32 square (multiscale_localised).
+        # They are different edits on the same image with different truth masks. Keying
+        # by name alone let the second silently overwrite the first, so the first real
+        # run measured 14 cases under 15 names and lost the paper's own tamper case
+        # without a single warning. Same defect class as passing the wrong operator:
+        # a name that carries less information than the thing it names.
+        key = name if name not in per_case else f"{case['family']}::{name}"
+        if key != name:
+            # Make the collision loud the first time it happens on this image.
+            assert key not in per_case, f"{key} collided twice on image {index}"
         truth = np.asarray(case["pixel_truth"], dtype=bool)
         started = time.perf_counter()
         masks, bits = backend.detect(received)
         seconds = time.perf_counter() - started
         if not masks:
-            per_case[name] = {"case": name, "family": case["family"], "detected": False,
+            per_case[key] = {"case": name, "family": case["family"], "detected": False,
                               "detect_seconds": seconds, "bit_accuracy":
                               W.bit_accuracy(bits, message)}
             continue
@@ -348,7 +359,7 @@ def evaluate_image(backend: WAMBackend, source: np.ndarray, index: int) -> dict:
             presence = probability[truth_in_watermark] if truth_in_watermark.any() else None
             if presence is not None and presence.size:
                 erased_recall = float((presence >= 0.5).mean())
-        per_case[name] = {
+        per_case[key] = {
             "case": name,
             "family": case["family"],
             "detected": True,
@@ -380,6 +391,35 @@ def summarise(records: list[dict]) -> dict:
     report half. Applying a threshold to the images that chose it would report an
     operating point the method did not earn.
     """
+    # The case battery must survive to the summary intact. `copy32` lives in both the
+    # paper battery (classic_tamper) and the M1 battery (multiscale_localised); keying the
+    # per-image dict by case name alone deleted one of them, and the first real run
+    # reported 14 cases under 15 names with invariant_violations still 0. Counting is
+    # cheap, and it is the only check that would have caught it. It lives here rather
+    # than in the caller because the caller assigns invariant_violations afterwards and
+    # would overwrite it.
+    # O.operators refuses anything but a 512x512 uint8 RGB image, so this probe uses the
+    # real geometry rather than a cheap stand-in. Only the family/name pairs are read.
+    battery = []
+    for packet in O.operators(np.zeros((512, 512, 3), np.uint8), seed=0):
+        if packet["case"] != "intact":
+            battery.append((packet["case"], packet["family"]))
+    battery += [(c, "multiscale_localised") for c in E.CONDITIONS]
+    expected_cases = len(battery)
+    families_expected = {family for _, family in battery}
+    case_problems = []
+    for record in records:
+        seen = record.get("cases", {})
+        if len(seen) != expected_cases:
+            case_problems.append({"index": record.get("index"),
+                                  "reason": f"case battery has {len(seen)} entries, "
+                                            f"expected {expected_cases}"})
+            break
+    families_seen = {c.get("family") for r in records for c in r.get("cases", {}).values()}
+    for missing_family in sorted(families_expected - families_seen):
+        case_problems.append({"reason": f"no case survived with family {missing_family!r}; "
+                                        "a case name collided and overwrote it"})
+
     fit_index, report_index = W.split_for_thresholds(len(records))
     fit = [records[i] for i in fit_index]
     report = [records[i] for i in report_index]
@@ -409,10 +449,30 @@ def summarise(records: list[dict]) -> dict:
                                  for c in r["cases"].values() if c.get("detected")])
         truth = np.concatenate([c["_truth"].ravel() for r in report
                                 for c in r["cases"].values() if c.get("detected")])
+        # The threshold is fitted on intact-image maxima (a WATERMARK-PRESENCE score) and
+        # then applied to edited pixels (a TAMPER question). Those are different
+        # questions, and on this checkpoint the answer to the second is the inverse of
+        # the first: the mask is high where the watermark survives, so on an edit that
+        # erased it the mask is LOW exactly where the truth mask is high. Measured
+        # pooled pixel AUC on these runs is ~0.002-0.03 on the localised cases, i.e.
+        # near-perfect anti-correlation. A pixel F1 computed at a presence threshold is
+        # therefore structurally zero and means nothing. Report the pooled AUC beside it
+        # and flag the run, so nobody reads 0.000 F1 as "the baseline was tested and
+        # failed" when what actually happened is that it answers a different question.
+        pooled_auc = W.roc_auc(scores, truth) if truth.any() and not truth.all() else None
+        if pooled_auc is not None and pooled_auc < 0.5:
+            case_problems.append({
+                "reason": "pooled pixel AUC below 0.5: the detector response is "
+                          f"ANTI-correlated with the truth mask (AUC {pooled_auc:.4f}). "
+                          "pixel_f1/pixel_iou at this threshold are not interpretable and "
+                          "must not be reported as a localisation result.",
+                "pooled_pixel_auc": pooled_auc})
         operating[f"fpr_{int(target * 100)}pct"] = {
             "target_fpr": target,
             "threshold_chosen_on_fit_half": threshold,
             "reported_on": "second half of the cohort",
+            "pooled_pixel_auc": pooled_auc,
+            "interpretable_as_localisation": bool(pooled_auc is None or pooled_auc >= 0.5),
             "pixel_f1": W.pixel_f1_at_threshold(scores, truth, threshold),
             "pixel_iou": W.iou_at_threshold(scores, truth, threshold),
             "observed_report_half_fpr": float(
@@ -504,6 +564,9 @@ def summarise(records: list[dict]) -> dict:
             "Validation-split, image-level results only. No TEST-split, PH2 or "
             "external-cohort claim, and no patient-level interval.",
         ],
+        # Pre-seeded with the case-battery check so a caller can only ever add to it.
+        "invariant_violations": len(case_problems),
+        "violation_details": case_problems,
     }
 
 
@@ -561,8 +624,10 @@ def run(preparation: Path, out: Path, *, checkpoint: Path, device: str,
     summary["checkpoint"]["sha256"] = _sha256_file(checkpoint)
     summary["hardware"]["device"] = device
     summary["elapsed_seconds"] = time.perf_counter() - started
-    summary["invariant_violations"] = len(violations)
-    summary["violation_details"] = violations
+    # Add to what summarise already found; assigning here would erase the case-battery
+    # check, which is exactly the bug this guard exists to catch.
+    summary["violation_details"] = summary["violation_details"] + violations
+    summary["invariant_violations"] = len(summary["violation_details"])
 
     rows = []
     for record in records:
