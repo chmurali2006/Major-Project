@@ -2,11 +2,11 @@
   "schema": "paper-compile-measured-v1",
   "note": "Measured page counts from a real TeX Live compile, not the estimator. Recorded here because the CI artifact and job log are not reachable from the development sandbox, and a page count that exists only inside an artifact is not a reported measurement.",
   "source_run": {
-    "workflow": "paper-compile",
-    "run_id": 47771721228,
-    "head_sha": "7e0bb45",
-    "all_venues": "success",
-    "note": "page counts read from the job annotations of run 47771721228 (pull_request trigger on 7e0bb45). The run is reachable from this sandbox via gh, unlike earlier ones."
+    "run_id": 47781016720,
+    "head_sha": "d00d7b9ac8b729ca9333ee14f29e59e2f0949a5b",
+    "workflow": "paper-compile.yml",
+    "conclusion": "success",
+    "note": "All three venues compiled with zero overfull boxes. The run is reachable from this sandbox via `gh`, which is how the overfull box was located: the compile report now names the source line."
   },
   "engine": "pdflatex via latexmk, TeX Live on ubuntu-latest",
   "measured": {
@@ -22,7 +22,7 @@
       "total_pages": 20,
       "ceiling": 10,
       "within_ceiling": true,
-      "overfull_hboxes": 1
+      "overfull_hboxes": 0
     },
     "acm": {
       "body_pages": 4,
@@ -212,6 +212,26 @@
         "overfull_hboxes": 1
       },
       "note": "the M1 multi-scale table and the M2 WAM table land here, with their two results subsections. Body length did not move at all in any venue (IEEE 4, ACM 4, LNCS 10): the added material displaced prose within the same pages. Totals grew because both new tables are table* floats placed after the body. One overfull box appeared in LNCS only; IEEE and ACM are clean."
+    },
+    {
+      "head_sha": "d00d7b9ac8b729ca9333ee14f29e59e2f0949a5b",
+      "run_id": 47781016720,
+      "change": "multiscale heading split over two rows; tabcolsep 4pt -> 2.5pt in that table; compile report now names the source line of each overfull box",
+      "ieee": {
+        "body_pages": 4,
+        "total_pages": 11,
+        "overfull_hboxes": 0
+      },
+      "acm": {
+        "body_pages": 4,
+        "total_pages": 10,
+        "overfull_hboxes": 0
+      },
+      "lncs": {
+        "body_pages": 10,
+        "total_pages": 20,
+        "overfull_hboxes": 0
+      }
     }
   ],
   "estimator_comparison": {
@@ -226,8 +246,9 @@
   },
   "open_quality_item": {
     "item": "overfull hboxes",
-    "count": 1,
-    "status": "open",
-    "detail": "one 23.1pt overfull box in the LNCS build only (run 47771721228, annotation on jobs/146469497033). IEEE and ACM are clean. Candidate cause is the new tables/multiscale.tex note paragraph or the WAM caption; it must be located from the LNCS log before it is claimed fixed."
+    "count": 0,
+    "status": "closed",
+    "closed_by": "d00d7b9ac8b729ca9333ee14f29e59e2f0949a5b",
+    "detail": "The single 23.1pt box was in tables/multiscale.tex, located from the CI annotation 'in paragraph at lines 7--21' on run 47780310703 rather than by inspection. Cause: the straddling heading 'Mean IoU when a map is returned' is 134pt wide over a five-column span of 22pt columns; the headline row measured 347.7pt against llncs's 347.1pt textwidth. Fixed by splitting the heading across two header rows and setting tabcolsep to 2.5pt in that table only. Measured worst row after the fix: 280pt, 67pt of slack. Confirmed by run 47781016720: 0 overfull boxes in all three venues."
   }
 }
