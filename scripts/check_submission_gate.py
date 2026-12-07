@@ -348,20 +348,46 @@ def check_8_dermoscopy_justification() -> dict:
             elif not decomposed:
                 detail = (f"{artifact.name} is present but an aggregate is missing its "
                           f"ECE, Brier or margin field; not a decomposition")
+    # Name the artifact that closes this, not just the one that exists. A blocked item
+    # whose remedy is unnamed stays blocked forever, because nobody knows what to run.
+    handoff = ROOT / "deliverables/kaggle_classifier_missing_cases.ipynb"
+    if handoff.is_file():
+        detail += (". Hand-off ready: deliverables/kaggle_classifier_missing_cases.ipynb "
+                   "produces the four missing cases and exports probabilities.json; "
+                   "rerun it, return the export, and this item can be recomputed")
     return item(8, "Dermoscopy justification via T1 AUC/ECE/Brier/logit", "blocked",
                 detail, "deliverables/verification-evidence/classifier-mechanism-v1.json")
 
 
 # --- 9 -----------------------------------------------------------------------------
 def check_9_external_cohort() -> dict:
-    candidates = list((ROOT / "deliverables").rglob("*siim*summary*.json"))
-    if not candidates:
-        return item(9, "SIIM-ISIC 2020 with patient-clustered CIs", "blocked",
-                    "authorization is confirmed, but the corpus is not in this "
-                    "environment and the patient-clustered bootstrap has not run",
-                    "docs/PHASE_C_AUTHORIZATION_GATE.md")
-    return item(9, "SIIM-ISIC 2020 with patient-clustered CIs", "pass",
-                f"run summary present: {candidates[0].name}")
+    # Look for the return by schema, not only by filename: a glob over a name certifies
+    # nothing, and the intervals have to actually be patient-clustered to count.
+    for candidate in sorted((ROOT / "deliverables").rglob("*siim*")):
+        if candidate.suffix != ".json":
+            continue
+        try:
+            payload = json.loads(text(candidate))
+        except (ValueError, OSError):
+            continue
+        blocks = [v for v in (payload.get("intervals") or payload).values()
+                  if isinstance(v, dict)] if isinstance(payload, dict) else []
+        clustered = [b for b in blocks
+                     if isinstance(b.get("recall"), dict)
+                     and b["recall"].get("patient_clustered")]
+        if clustered:
+            return item(9, "SIIM-ISIC 2020 with patient-clustered CIs", "pass",
+                        f"patient-clustered intervals present for {len(clustered)} "
+                        f"configuration(s) in {candidate.name}", str(candidate))
+    detail = ("authorization is confirmed, but the corpus is not in this environment and "
+              "the patient-clustered bootstrap has not run")
+    handoff = ROOT / "deliverables/kaggle_siim_patient_bootstrap.ipynb"
+    if handoff.is_file():
+        detail += (". Hand-off ready: deliverables/kaggle_siim_patient_bootstrap.ipynb "
+                   "computes clustered and image-level intervals side by side; attach "
+                   "SIIM-ISIC 2020 and return siim-patient-bootstrap-export.zip")
+    return item(9, "SIIM-ISIC 2020 with patient-clustered CIs", "blocked", detail,
+                "docs/PHASE_C_AUTHORIZATION_GATE.md")
 
 
 # --- 10 ----------------------------------------------------------------------------

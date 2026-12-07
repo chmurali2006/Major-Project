@@ -213,9 +213,22 @@ def overfull(log: Path, limit: int = 12) -> tuple[int, list[str]]:
     if not log.is_file():
         return 0, []
     text = log.read_text(encoding="utf-8", errors="replace")
-    matches = re.findall(r"^Overfull \\hbox \(([\d.]+)pt too wide\)[^\n]*(?:\n\s*([^\n]{0,80}))?",
-                         text, re.M)
-    found = [(float(amount), (context or "").strip()) for amount, context in matches]
+    # TeX puts three separate lines around an overfull box:
+    #
+    #   Overfull \hbox (23.1pt too wide) in paragraph at lines 812--813
+    #   []\T1/lmr/m/n/10 something
+    #   [] []          <- the offending material, one more line down
+    #
+    # The first draft captured only the following line, which for a table is an empty
+    # box: the artifact said "23.1pt: [][]" and named no source line at all, so the one
+    # overfull box in the manuscript could not be located without the full log.
+    pattern = re.compile(
+        r"^Overfull \\hbox \(([\d.]+)pt too wide\)([^\n]*)\n\s*([^\n]*)\n\s*([^\n]*)",
+        re.M)
+    found = []
+    for amount, where, first, second in pattern.findall(text):
+        source = " ".join(part.strip() for part in (where, first, second) if part.strip())
+        found.append((float(amount), " ".join(source.split())[:160]))
     found.sort(reverse=True)
     return len(found), [f"{amount:.1f}pt: {context}" for amount, context in found[:limit]]
 
