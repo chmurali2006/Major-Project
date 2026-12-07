@@ -128,7 +128,9 @@ def review(archive,out):
                       'Strict fixed-carrier non-carrier correction necessarily adds squared error for any nonzero change.']}
         out.mkdir(parents=True,exist_ok=False)
         for n in ('protocol.json','summary.json','public-key.bin'):(out/n).write_bytes(z.read(n))
-        (out/'rows.jsonl.gz').write_bytes(gzip.compress(z.read('rows.jsonl'),mtime=0))
+        # Uncompressed: .gz is on the release-hygiene gate's forbidden list, and a
+        # .jsonl of 42-byte rows is not worth a policy exception.
+        (out/'rows.jsonl').write_bytes(z.read('rows.jsonl'))
         (out/'review.json').write_text(json.dumps(report,indent=2,default=lambda v:int(v))+'\n')
         (out/'packet-hashes.json').write_text(json.dumps(packet_hashes,indent=2)+'\n')
         return report
