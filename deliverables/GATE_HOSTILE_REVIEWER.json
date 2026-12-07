@@ -25,9 +25,9 @@
     {
       "id": 4,
       "item": "Real TeX compilation, three venues",
-      "state": "pass",
-      "detail": "all three venues compile within their ceilings with zero overfull boxes (run see history for 420e42e)",
-      "evidence": "deliverables/verification-evidence/paper-compile-measured.json"
+      "state": "fail",
+      "detail": "lncs: 1 overfull boxes",
+      "evidence": ""
     },
     {
       "id": 5,
@@ -82,13 +82,13 @@
       "id": 12,
       "item": "Hygiene scanner and double-blind clean",
       "state": "pass",
-      "detail": "583 tracked files, zero pixels/weights/keys/archives, anonymity clean, AI-use statement ready",
+      "detail": "586 tracked files, zero pixels/weights/keys/archives, anonymity clean, AI-use statement ready",
       "evidence": "scripts/check_release_hygiene.py"
     }
   ],
   "counts": {
-    "pass": 9,
-    "fail": 1,
+    "pass": 8,
+    "fail": 2,
     "blocked": 2
   },
   "verdict": "fail",

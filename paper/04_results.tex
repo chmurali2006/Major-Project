@@ -213,33 +213,31 @@ support varies case by case -- and a uniform outcome would have told us the cond
 was not doing its job.
 
 One negative result belongs here. An earlier run reported six conditions while
-applying one operator to all of them, because the condition name never reached the
-operator and the seed selected it instead: six groups of rows, six labels, identical
+applying one operator to all of them: six groups of rows, six labels, identical
 numbers, nothing flagged. The invariants above exist because that failure was
-invisible, and the gate now recomputes them from the returned rows rather than
-trusting a summary.
+invisible, and the gate recomputes them from the returned rows rather than trusting a
+summary.
 
 \subsection{A neural baseline is not interchangeable with a proof}
 \label{sec:wam}
 
 The detached constructions emit a compact proof that a tile was genuine when signed and
-has changed since; a neural watermark embeds the mark in the pixels and detects it
-statistically. These are different contracts, and the comparison below says what the
-difference costs, never that one is better.
+has since changed; a neural watermark embeds the mark in the pixels and detects it
+statistically. These are different contracts: the comparison says what the difference
+costs, never that one is better.
 
 \input{tables/wam}
 
 Table~\ref{tab:wam} reports the MIT-licensed watermark-anything checkpoint on the same
-500 images. Its fidelity is good and measured here rather than quoted: PSNR
-\SI{43.34}{\decibel} mean, SSIM $0.9783$, and the embedded 32-bit message is recovered
-exactly on every intact image. Its localisation behaviour, however, must not be read as
-a weak result. The upstream mask localises where the watermark \emph{survives}, so on an
-edit that erased the watermark the response is anti-correlated with the truth mask by
-construction, and mean AUC falls to $0.002$ on the elliptical condition. The pixel $F_1$
-at a $1\,\%$ false-positive budget is therefore near zero for a reason that has nothing
-to do with detector quality: the threshold is a watermark-presence threshold applied to
-a tamper question. We report that operating point and mark it uninterpretable rather
-than either quoting it as a failure or quietly omitting it.
+500 images. Its fidelity is measured here rather than quoted: PSNR
+\SI{43.34}{\decibel} mean, SSIM $0.9783$, and the embedded 32-bit message recovered
+exactly on every intact image. Its localisation behaviour must not be read as a weak
+result. The upstream mask localises where the watermark \emph{survives}, so on an edit
+that erased it the response is anti-correlated with the truth mask by construction, and
+mean AUC falls to $0.002$ on the elliptical condition. The pixel $F_1$ at a $1\,\%$
+false-positive budget is therefore near zero for reasons unconnected to detector quality:
+the threshold is a watermark-presence threshold applied to a tamper question. We report
+that operating point and mark it uninterpretable rather than quoting it as a failure.
 
 The caution applies in the other direction too. The benign operations show average
 precision of $0.96$ to $0.999$, which is not evidence of good localisation: those edits
