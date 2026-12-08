@@ -2,14 +2,14 @@
 """Build the M3b notebook: close the four protocol cases the classifier archive lacks.
 
 ``classifier-mechanism-v1`` carries ECE, Brier, AUC and the reconstructed logit margin for
-three frozen classifiers over ten operators, but four protocol cases are missing:
+the frozen classifiers over ten operators, but four protocol cases are missing:
 ``copy64``, ``ellipse_inpaint``, ``wam_mit_intact``, ``wam_mit_jpeg70``. The first two need
 the M1 multi-scale edits; the last two need a WAM watermark applied before the operator.
 None of that exists in the returned classifier archive, so the gate item stays blocked.
 
 This notebook produces exactly those four cases and, for each, the *probabilities* the
 classifiers emit. It does not retrain anything and does not touch the closed holdout: it
-takes the 500 validation images, applies a deterministic edit, and runs three frozen
+takes the 500 validation images, applies a deterministic edit, and runs the two frozen
 checkpoints on the result.
 
 The weights are never committed. The notebook asserts them and refuses to run without
@@ -203,6 +203,13 @@ import subprocess
 
 PREPARATION = WORK / 'classifier-missing-cases-preparation'
 preparation = PREPARATION / 'preparation.json'
+if PREPARATION.exists() and not preparation.is_file():
+    # A previous run died mid-preparation: the directory exists but is incomplete. The
+    # preparer refuses to overwrite an existing directory, so rerunning would fail with
+    # "new output directory required". An incomplete preparation is safe to delete; the
+    # complete one (preparation.json present) is never touched.
+    import shutil
+    shutil.rmtree(PREPARATION)
 if preparation.is_file():
     print('reusing complete preparation:', PREPARATION)
 else:
@@ -250,8 +257,7 @@ from torchvision.models import densenet121, resnet50
 # resnet50_aug/best.pt, and the baseline results archive ships a bare best.pt at its root.
 # Every one of them is named best.pt. The previous version looked for
 # 'densenet121_base_best.pt' and friends, which no produced archive contains, so this cell
-# would have stopped with "attach the three best.pt files" on an owner who had attached all
-# three.
+# would have stopped with "attach the best.pt files" on an owner who had attached them all.
 #
 # Architecture alone is still not enough, because the baseline is ALSO DenseNet-121. The
 # training protocol is the authority, and both runs write one:
@@ -339,7 +345,10 @@ if wam_repo is None:
     import subprocess
     clone = WORK / 'watermark-anything'
     if (clone / '.git').is_dir():
-        subprocess.run(['git', '-C', str(clone), 'fetch', '--quiet', 'origin'], check=True)
+        # Best effort: the checkout below is what actually pins the commit, and it works
+        # offline as long as the pin already exists locally. Requiring the fetch to
+        # succeed would kill the run on a GitHub outage or an expired session.
+        subprocess.run(['git', '-C', str(clone), 'fetch', '--quiet', 'origin'], check=False)
     else:
         subprocess.run(['git', 'clone', '--quiet',
                         'https://github.com/facebookresearch/watermark-anything', str(clone)],
@@ -538,10 +547,13 @@ for index, entry in enumerate(selected):
     with Image.open(path) as handle:
         source = np.array(handle.convert('RGB').resize((512, 512), Image.BICUBIC))
     # The preparation digest is over the prepared 512x512 RGB. Checking it here means the
-    # classifier is scored on the same pixels the other batteries used.
-    if entry.get('prepared_rgb_sha256'):
-        assert hashlib.sha256(source.tobytes()).hexdigest() == entry['prepared_rgb_sha256'], \\
-            f'{image_id}: prepared RGB does not match the manifest'
+    # classifier is scored on the same pixels the other batteries used. The field is
+    # mandatory: the preparer always writes it, so its absence means a foreign or
+    # doctored preparation file, and the digest check must not silently skip.
+    assert entry.get('prepared_rgb_sha256'), (
+        image_id + ': preparation.json lacks prepared_rgb_sha256 for this image')
+    assert hashlib.sha256(source.tobytes()).hexdigest() == entry['prepared_rgb_sha256'], \\
+        f'{image_id}: prepared RGB does not match the manifest'
 
     edits = {'intact': source}
     seed = E.SEED_BASE + index
