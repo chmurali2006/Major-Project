@@ -119,9 +119,10 @@ image is opened.
 * ISIC 2019 (`andrewmvd/isic-2019`) -- source pixels.
 * The prepared validation manifest from the M1 hand-off (`preparation.json`), which pins
   every image's RGB digest. If you no longer have it, rerun `kaggle_multiscale_edits_v3`.
-* Your three frozen classifier checkpoints (`best.pt` from each training run). **These are
-  not and never will be in Git.** Without them the notebook stops at the first cell that
-  needs one.
+* The two T1 augmented checkpoints in `t1-checkpoints-v1.zip`: `densenet121_aug/best.pt`
+  and `resnet50_aug/best.pt`. **These are not and never will be in Git.** The historical
+  baseline is not loaded: its ten-operator decomposition already exists, and this hand-off
+  supplies the four cases that are missing across the protocol.
 * For the two WAM cases: the upstream checkout at `{WAM_COMMIT[:12]}` and `wam_mit.pth`.
 
 Everything runs on CPU. The WAM embedder is the only heavy part and it is two passes over
