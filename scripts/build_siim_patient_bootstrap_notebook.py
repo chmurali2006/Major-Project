@@ -131,7 +131,7 @@ tile map against the detector's own exact per-pixel difference, and reports the 
 each flagged tile that had actually changed -- the over-claim that coarsening costs.
 
 **Attach:** the SIIM-ISIC 2020 competition data (`siim-isic-melanoma-classification`), and
-the trained classifier checkpoints you already have. No WAM checkpoint is needed here.
+and nothing else. No classifier or WAM checkpoint is needed here; this notebook is pure CPU NumPy.
 
 **Fixed before the run, not after:** {BOOTSTRAP_REPLICATES} bootstrap replicates, seed
 {BOOTSTRAP_SEED}, configurations {", ".join(CONFIGS)}, an edit of {EDIT_TILES} changed
