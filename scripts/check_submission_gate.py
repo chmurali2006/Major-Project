@@ -264,8 +264,14 @@ def check_7_wam_measured() -> dict:
     summary, rows = loaded
     authority = "deliverables/verification-evidence/kaggle-returns-2026-12-07"
     problems = []
+    # Only the structural count can fail this item. `measured_flags` records that the
+    # detector response is anti-correlated with the truth mask -- a property of the
+    # checkpoint that fires on every correct run. Treating a non-zero flag count as a
+    # failure made correct evidence permanently un-passable, so the flag goes into the
+    # detail instead of into the verdict.
     if summary.get("invariant_violations"):
-        problems.append(f"{summary['invariant_violations']} invariant violations recorded")
+        problems.append(f"{summary['invariant_violations']} structural invariant "
+                        "violations recorded (the run contradicts its own protocol)")
     per_image = sorted({len(record.get("cases", {})) for record in rows})
     if per_image != [15]:
         problems.append(f"case battery has {per_image} entries per image, expected [15] "
@@ -281,9 +287,15 @@ def check_7_wam_measured() -> dict:
         return item(7, "MIT WAM evaluated as a separate embedded contract", "fail",
                     "; ".join(problems), authority)
     fidelity = summary.get("fidelity", {})
+    flags = summary.get("flag_count") or 0
+    detail = (f"{summary.get('images')} images, 15 cases each, all four families "
+              f"present; PSNR {fidelity.get('mean_psnr_db'):.2f} dB measured")
+    if flags:
+        detail += (f"; {flags} measured flag(s) recorded (the detector response is "
+                   "anti-correlated with the truth mask, so pooled pixel F1/IoU are not "
+                   "localisation results -- stated, not hidden)")
     return item(7, "MIT WAM evaluated as a separate embedded contract", "pass",
-                f"{summary.get('images')} images, 15 cases each, all four families "
-                f"present; PSNR {fidelity.get('mean_psnr_db'):.2f} dB measured", authority)
+                detail, authority)
 
 
 # --- 8 -----------------------------------------------------------------------------

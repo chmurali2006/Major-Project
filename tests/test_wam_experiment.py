@@ -433,8 +433,14 @@ class TestInvertedResponseIsNamed:
         for key, point in summary["operating_points"].items():
             assert point["interpretable_as_localisation"] is False, key
             assert point["pooled_pixel_auc"] < 0.5
-        reasons = " ".join(v["reason"] for v in summary["violation_details"])
+        # The finding is reported in measured_flags, NOT in violation_details. The two used
+        # to be one list, so a correct run on this checkpoint always carried a non-zero
+        # invariant_violations and could never be certified as evidence.
+        reasons = " ".join(f["reason"] for f in summary["measured_flags"])
         assert "ANTI-correlated" in reasons
+        assert summary["flag_count"] == len(summary["measured_flags"]) > 0
+        assert not any("ANTI-correlated" in v["reason"]
+                       for v in summary["violation_details"])
 
     def test_a_well_correlated_mask_is_not_flagged(self):
         """The guard must not fire on an honest detector, or it is just noise."""
@@ -442,5 +448,6 @@ class TestInvertedResponseIsNamed:
         for point in summary["operating_points"].values():
             assert point["interpretable_as_localisation"] is True
             assert point["pooled_pixel_auc"] > 0.5
-        assert not any("ANTI-correlated" in v["reason"]
-                       for v in summary["violation_details"])
+        assert not any("ANTI-correlated" in f["reason"]
+                       for f in summary["measured_flags"])
+        assert summary["flag_count"] == 0

@@ -408,6 +408,7 @@ def summarise(records: list[dict]) -> dict:
     expected_cases = len(battery)
     families_expected = {family for _, family in battery}
     case_problems = []
+    findings = []
     for record in records:
         seen = record.get("cases", {})
         if len(seen) != expected_cases:
@@ -462,7 +463,9 @@ def summarise(records: list[dict]) -> dict:
         # failed" when what actually happened is that it answers a different question.
         pooled_auc = W.roc_auc(scores, truth) if truth.any() and not truth.all() else None
         if pooled_auc is not None and pooled_auc < 0.5:
-            case_problems.append({
+            # A finding, not an integrity failure. See the note on measured_flags.
+            findings.append({
+                "kind": "anti_correlated_response",
                 "reason": "pooled pixel AUC below 0.5: the detector response is "
                           f"ANTI-correlated with the truth mask (AUC {pooled_auc:.4f}). "
                           "pixel_f1/pixel_iou at this threshold are not interpretable and "
@@ -584,9 +587,21 @@ def summarise(records: list[dict]) -> dict:
             "Validation-split, image-level results only. No TEST-split, PH2 or "
             "external-cohort claim, and no patient-level interval.",
         ],
-        # Pre-seeded with the case-battery check so a caller can only ever add to it.
+        # Two different things, kept apart on purpose.
+        #
+        # `invariant_violations` is STRUCTURAL: the run contradicts its own protocol -- a
+        # case battery that lost entries, a summary that collapsed names. Nothing in the
+        # protocol can cause it, so a non-zero count means the run is not evidence.
+        #
+        # `measured_flags` is a FINDING: the detector's response is anti-correlated with
+        # the truth mask, which is a property of the checkpoint and happens on every
+        # correct run. Folding this into invariant_violations made a perfect run
+        # indistinguishable from a broken one, and any consumer that refuses a non-zero
+        # count would reject correct evidence forever.
         "invariant_violations": len(case_problems) + len(aggregate_problems),
         "violation_details": case_problems + aggregate_problems,
+        "measured_flags": findings,
+        "flag_count": len(findings),
     }
 
 
@@ -648,6 +663,7 @@ def run(preparation: Path, out: Path, *, checkpoint: Path, device: str,
     # check, which is exactly the bug this guard exists to catch.
     summary["violation_details"] = summary["violation_details"] + violations
     summary["invariant_violations"] = len(summary["violation_details"])
+    # measured_flags is deliberately untouched here: run() adds integrity failures only.
 
     rows = []
     for record in records:
