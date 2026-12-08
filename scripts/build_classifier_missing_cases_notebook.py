@@ -416,11 +416,18 @@ for name, (source, load, state) in WEIGHTS.items():
     digest = hashlib.sha256(load()).hexdigest()
     protocol = state['protocol']
     trained_on = protocol['cohort_sha256']
-    # Class order, preprocessing and split overlap are the properties that make a number
-    # comparable, so they are checked here too, not only inside the densenet helper.
+    # Class order, preprocessing and cohort are the properties that make a number comparable,
+    # so they are checked here too. The T1 checkpoint records its protocol as counts and
+    # digests, not id lists: train/validation/test split overlap was enforced at training
+    # time (multi_arch_classifier.fit_one refuses on overlap), and the frozen cohort digest
+    # is checked here, so the checkpoint must have been trained against THIS preparation's
+    # cohort. A checkpoint trained on anything else stops the run.
     assert protocol['class_names'] == ['nonMEL', 'MEL'], (name, protocol['class_names'])
     assert protocol['input_size'] == 512, (name, protocol['input_size'])
-    assert not set(protocol['train_ids']) & set(protocol['validation_ids']), name
+    assert trained_on == COHORT_SHA256, (name, trained_on)
+    assert protocol.get('train_n') == 1500 and protocol.get('validation_n') == 500, (
+        name, protocol.get('train_n'), protocol.get('validation_n'))
+    assert protocol.get('test_accessed') is False, (name, 'checkpoint accessed the test split')
 
     # Cross-check the declaration against what the weights themselves say. If these
     # disagree the file was mislabelled, and building the declared graph would produce
