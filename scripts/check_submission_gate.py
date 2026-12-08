@@ -363,8 +363,13 @@ def check_8_dermoscopy_justification() -> dict:
 def check_9_external_cohort() -> dict:
     # Look for the return by schema, not only by filename: a glob over a name certifies
     # nothing, and the intervals have to actually be patient-clustered to count.
-    for candidate in sorted((ROOT / "deliverables").rglob("*siim*")):
-        if candidate.suffix != ".json":
+    # Match on the whole PATH, not the filename. The real return is
+    # `siim-patient-bootstrap-export/intervals.json`: the folder says "siim" and the file
+    # does not, so both `rglob("*siim*")` (matched the directory, then skipped it for not
+    # being .json) and `rglob("*siim*.json")` (never matched at all) missed it. This item
+    # would have stayed blocked after a perfectly good return.
+    for candidate in sorted((ROOT / "deliverables").rglob("*.json")):
+        if "siim" not in str(candidate).lower():
             continue
         try:
             payload = json.loads(text(candidate))
@@ -372,9 +377,19 @@ def check_9_external_cohort() -> dict:
             continue
         blocks = [v for v in (payload.get("intervals") or payload).values()
                   if isinstance(v, dict)] if isinstance(payload, dict) else []
-        clustered = [b for b in blocks
-                     if isinstance(b.get("recall"), dict)
-                     and b["recall"].get("patient_clustered")]
+        # Accept either layout. The first draft of the notebook nested the statistic under
+        # a "recall" key; it now reports a single flat "patient_clustered" block, which is
+        # what the measurement actually produces. Requiring one shape would have left this
+        # item blocked after a correct return, which is worse than a loose check.
+        def _has_clustered(block: dict) -> bool:
+            nested = block.get("recall")
+            if isinstance(nested, dict) and nested.get("patient_clustered"):
+                return True
+            flat = block.get("patient_clustered")
+            return isinstance(flat, dict) and flat.get("low") is not None \
+                and flat.get("high") is not None
+
+        clustered = [b for b in blocks if _has_clustered(b)]
         if clustered:
             return item(9, "SIIM-ISIC 2020 with patient-clustered CIs", "pass",
                         f"patient-clustered intervals present for {len(clustered)} "

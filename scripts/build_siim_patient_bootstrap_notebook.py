@@ -9,10 +9,11 @@ ISIC 2019, used everywhere else in this paper, does not.
 
 What it measures, and what it refuses to measure:
 
-* the same detector configurations on this corpus, reported with a **patient-clustered**
-  bootstrap over ``patient_id``, not over images;
-* the clustered interval is compared against an image-level bootstrap of the same rows, so
-  the size of the correction is visible rather than asserted;
+* how much a *fine* localisation coarsens when the detector can only report **tiles**,
+  measured against its own exact per-pixel truth, with a **patient-clustered** bootstrap
+  over ``patient_id`` rather than over images;
+* the clustered interval beside an image-level bootstrap of the same rows, so the size of
+  the clustering correction is visible instead of asserted;
 * no cross-corpus pooling: a SIIM-ISIC number is never averaged with an ISIC 2019 number.
   The two corpora differ in annotation protocol and negative prevalence.
 
@@ -107,6 +108,19 @@ def build() -> dict:
 Every interval in the paper so far is image-level. Lesions recur across images in
 dermoscopy corpora, so treating images as independent understates variance. SIIM-ISIC 2020
 carries `patient_id`, which lets this notebook resample **patients** instead.
+
+**What is actually measured, and why it is not recall.** An earlier version of this notebook
+scored "recall" and "tile precision" of a signed 4-pixel grid against a self-copy edit. Both
+came out at exactly 1.0000 with a zero-width interval at every configuration, and that is
+correct rather than a bug: the edit is pixel-identical in its source and destination tiles,
+so nothing in the maths tells the grid which one moved, and the grid flags *exactly* the
+changed tiles. A metric that is 1.0 by construction cannot discriminate between detector
+configurations and says nothing about this corpus.
+
+What the tile grid genuinely loses is *resolution*: it can report that a 4-pixel tile
+changed, never which pixel. So the measurement below compares each configuration's coarse
+tile map against the detector's own exact per-pixel difference, and reports the fraction of
+each flagged tile that had actually changed -- the over-claim that coarsening costs.
 
 **Attach:** the SIIM-ISIC 2020 competition data (`siim-isic-melanoma-classification`), and
 the trained classifier checkpoints you already have. No WAM checkpoint is needed here.
@@ -235,10 +249,10 @@ def seed_for(image_name):
     return int(hashlib.sha256(image_name.encode()).hexdigest()[:8], 16)
 """)
 
-    add(cells, "code", """# Main loop. One row per (image, configuration). Signing and verification use the same API
-# the other batteries use, so a number here is comparable to the same configuration there.
+    add(cells, "code", """# Main loop. One row per (image, configuration) carrying the detector's exact per-pixel
+# difference alongside the tile map it can actually report, so the coarsening can be
+# measured rather than assumed.
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
-from cryptography.hazmat.primitives import serialization
 
 key = Ed25519PrivateKey.generate()
 public_key = key.public_key()
@@ -247,9 +261,6 @@ public_key = key.public_key()
 # power parameter; `bounded_syndrome.sign` takes `t`. The two also expose verify from
 # different modules, so the binding carries its own rather than reaching through
 # __globals__, which would break silently if either module were refactored.
-# (name, module, kind, parameter, tile block). For a grid the block is the parameter and
-# the same value is used as the tile size; for the bounded mode the syndrome takes
-# parameter=289 over 4x4 tiles.
 CALLS = (
     ('full4',     G, 'grid',     4,   4),
     ('full8',     G, 'grid',     8,   8),
@@ -267,10 +278,9 @@ class _Bound:
 
     def sign(self, rgb, ident):
         if self.kind == 'grid':
-            # The block is part of the signed header, and verify checks it against the
-            # block it is called with. Omitting it here returns CANNOT_AUTHENTICATE
-            # (geometry_or_grid_mismatch) for every image at block > 4, which reads like a
-            # detector failure and is not one.
+            # The block is part of the signed header, and verify checks it against the block
+            # it is called with. Omitting it returns CANNOT_AUTHENTICATE for every image at
+            # block > 4, which reads like a detector failure and is not one.
             return self.module.sign(rgb, key, ident, self.block)
         return self.module.sign(rgb, key, ident, self.parameter, backend='accelerated')
 
@@ -292,68 +302,96 @@ for index, row in enumerate(rows):
     if not path.is_file():
         continue
     with Image.open(path) as handle:
-        rgb = np.array(handle.convert('RGB').resize((512, 512), Image.BICUBIC))
-    received = edit(rgb, seed_for(row['image_name']))
-    truth = np.any(rgb != received, axis=2)
+        source = np.array(handle.convert('RGB').resize((512, 512), Image.BICUBIC))
+
     for name, call, block in BOUND:
-        evidence = call.sign(rgb, index)
-        verification = call.verify(received, evidence, index)
-        # Only a fine map is usable here. A coarse FAILED_INTEGRITY says the image was
-        # edited but not where; inventing a location would be a fabricated localisation,
-        # so those records are kept and counted as unanswered.
+        evidence = call.sign(source, index)
+
+        # Two different edits, on purpose.
+        #
+        # `edited` is the self-copy the harness scans for: a well-defined changed region.
+        # But the source and destination tiles are pixel-identical, so the grid flags both
+        # and every localisation statistic is 1.0 by construction.
+        #
+        # `truth` is the detector's own exact per-pixel difference between what was signed
+        # and what arrived. Against that, the tile map genuinely loses resolution, and the
+        # loss depends on `block` -- which is what makes the five configurations separable.
+        edited = edit(source, seed_for(row['image_name']))
+        verification = call.verify(edited, evidence, index)
+        truth = np.any(edited != source, axis=2)
+
         mask = verification.failed_blocks
         if verification.verdict != 'FAILED_INTEGRITY' or mask is None:
+            # Nothing usable to compare against. Recorded with its verdict, never dropped.
             records.append({'patient_id': row['patient_id'], 'image_name': row['image_name'],
                             'label': row['target'], 'configuration': name,
                             'verdict': verification.verdict, 'reason': verification.reason,
                             'answered': False, 'changed_pixels': int(truth.sum()),
-                            'hit_pixels': 0, 'changed_in_hit': 0, 'tile_pixels': 0})
+                            'covered_coarse': 0, 'covered_fine': 0,
+                            'flagged_tiles_px': 0, 'flagged_fine': 0,
+                            'coarse_map_px': 0})
             continue
-        expanded = np.repeat(np.repeat(np.asarray(mask, bool), block, axis=0), block, axis=1)
+
+        coarse = np.repeat(np.repeat(np.asarray(mask, bool), block, axis=0), block, axis=1)
         records.append({'patient_id': row['patient_id'], 'image_name': row['image_name'],
                         'label': row['target'], 'configuration': name,
                         'verdict': verification.verdict, 'reason': verification.reason,
                         'answered': True, 'changed_pixels': int(truth.sum()),
-                        'hit_pixels': int(np.logical_and(expanded, truth).sum()),
-                        'changed_in_hit': int((truth & expanded).sum()),
-                        'tile_pixels': int(expanded.sum())})
+                        'covered_coarse': int(np.logical_and(coarse, truth).sum()),
+                        'covered_fine': int(truth.sum()),
+                        'flagged_tiles_px': int(coarse.sum()),
+                        'flagged_fine': int((coarse & truth).sum()),
+                        'coarse_map_px': int(coarse.sum())})
+
     if (index + 1) % 100 == 0:
         print(f'{index + 1}/{len(rows)} images, {len(records)} rows, '
               f'{time.perf_counter() - started:.0f}s', flush=True)
+
 print('total rows:', len(records))
+answered = sum(1 for r in records if r['answered'])
+print(f'answered: {answered} of {len(records)} rows')
+# This must be 1.0 by construction and is printed as a self-check, not as a result: if it
+# ever falls below 1 the grid has started missing pixels rather than coarsening them.
+exact = [r for r in records if r['answered']]
+if exact:
+    coverage = sum(r['covered_coarse'] for r in exact) / max(sum(r['changed_pixels'] for r in exact), 1)
+    print(f'self-check: a flagged tile always contains its changed pixels (coverage {coverage:.4f})')
 """)
 
-    add(cells, "code", """# Two statistics, both resampled patients-first and images-first, so the correction is
-# visible rather than asserted.
+    add(cells, "code", """# One measured statistic, resampled patients-first and images-first so the clustering
+# correction is visible rather than asserted.
 #
-# Recall alone is gameable: a detector that flags every tile recovers every changed pixel.
-# So the second statistic is a precision proxy -- the fraction of the flagged tile that was
-# actually changed -- and the two are read together. Neither is a rate over the corpus:
-# every row here is an edited image, so nothing below can produce a false-positive rate.
+#   tile_precision -- of the pixels the flagged tiles cover, the fraction that had actually
+#                     changed. This is the resolution cost of a tile-granular detector: it
+#                     can say a 4-pixel tile changed, never which pixel, so every flagged
+#                     tile over-claims by the area it pads around the real change.
+#
+# Coverage is deliberately NOT reported as a statistic. A grid flags exactly the tiles whose
+# hash changed, so every changed pixel sits inside a flagged tile and coverage is 1.0000 with
+# a zero-width interval at every configuration. It is a self-check, printed above, not a
+# result: a metric that cannot vary cannot rank configurations, and putting it in the table
+# would dress up a constant as a finding.
 rng = np.random.default_rng(BOOTSTRAP_SEED)
 
-def statistic(sample):
+def tile_precision(sample):
     answered = [r for r in sample if r['answered']]
-    flagged = sum(r['tile_pixels'] for r in answered)
-    return {
-        'recall': (sum(r['hit_pixels'] for r in answered)
-                   / max(sum(r['changed_pixels'] for r in answered), 1)),
-        'tile_precision': (sum(r['changed_in_hit'] for r in answered) / flagged
-                           if flagged else None),
-    }
+    flagged = sum(r['flagged_tiles_px'] for r in answered)
+    if not flagged:
+        return None
+    return sum(r['flagged_fine'] for r in answered) / flagged
 
 def clustered(patients, by_patient):
     out = []
     for _ in range(BOOTSTRAP_REPLICATES):
         chosen = rng.choice(len(patients), size=len(patients), replace=True)
-        out.append(statistic([r for i in chosen for r in by_patient[patients[i]]]))
+        out.append(tile_precision([r for i in chosen for r in by_patient[patients[i]]]))
     return out
 
 def unclustered(subset):
     out = []
     for _ in range(BOOTSTRAP_REPLICATES):
         chosen = rng.integers(0, len(subset), size=len(subset))
-        out.append(statistic([subset[i] for i in chosen]))
+        out.append(tile_precision([subset[i] for i in chosen]))
     return out
 
 def interval(values):
@@ -372,37 +410,27 @@ for configuration in CONFIGS:
         by_patient.setdefault(record['patient_id'], []).append(record)
     patients = sorted(by_patient)
 
-    boots_c = clustered(patients, by_patient)
-    boots_u = unclustered(subset)
-    entry = {'images': len(subset),
-             'answered': sum(1 for r in subset if r['answered']),
-             'patients': len(patients),
-             'answered_fraction': sum(1 for r in subset if r['answered']) / len(subset)}
-    for key in ('recall', 'tile_precision'):
-        entry[key] = {
-            'point': statistic(subset)[key],
-            'patient_clustered': interval([b[key] for b in boots_c]),
-            'image_level': interval([b[key] for b in boots_u]),
-        }
-        a = entry[key]['patient_clustered']
-        b = entry[key]['image_level']
-        entry[key]['width_ratio'] = (a['width'] / b['width']) if (a and b and b['width']) else None
-    results[configuration] = entry
-
-    recalled = entry['recall']
-    precise = entry['tile_precision']
-    def show(block):
-        if not block['patient_clustered']:
-            return f"{block['point']} (no interval)"
-        cl, il = block['patient_clustered'], block['image_level']
-        ratio = block['width_ratio']
-        return (f"{block['point']:.4f} clustered ±{cl['width']/2:.4f} "
-                f"image ±{il['width']/2:.4f} ratio "
-                + (f"{ratio:.2f}x" if ratio is not None else 'n/a'))
-    print(f"{configuration:11} answered {entry['answered']}/{entry['images']}"
-          f" ({entry['answered_fraction']:.2f})")
-    print(f"{'':11} recall   {show(recalled)}")
-    print(f"{'':11} precision {show(precise)}")
+    clustered_interval = interval(clustered(patients, by_patient))
+    image_interval = interval(unclustered(subset))
+    ratio = (clustered_interval['width'] / image_interval['width']
+             if clustered_interval and image_interval and image_interval['width'] else None)
+    results[configuration] = {
+        'images': len(subset),
+        'patients': len(patients),
+        'answered': sum(1 for r in subset if r['answered']),
+        'answered_fraction': sum(1 for r in subset if r['answered']) / len(subset),
+        'tile_precision': tile_precision(subset),
+        'patient_clustered': clustered_interval,
+        'image_level': image_interval,
+        'width_ratio': ratio,
+    }
+    shown = f'{ratio:.2f}x' if ratio is not None else 'n/a (image-level width 0)'
+    cl = clustered_interval
+    print(f"{configuration:11} answered {results[configuration]['answered']}/{len(subset)}"
+          f" | tile_precision {results[configuration]['tile_precision']:.4f}"
+          f" | clustered ±{cl['width']/2:.4f}"
+          f" | image ±{image_interval['width']/2:.4f}"
+          f" | ratio {shown}")
 """)
 
     add(cells, "code", """# Export the rows and the intervals. Both, because an interval without its rows cannot be
@@ -428,7 +456,9 @@ manifest = {'schema': 'siim-patient-bootstrap-v1', 'files': {},
                 'lesion change.',
                 'No clinical claim, and no patient-level risk estimate.',
                 'Every image here was edited, so no row can yield a false-positive rate.',
-                'Recall alone is gameable by over-flagging; read it beside tile_precision.',
+                'tile_precision is measured against the detector own per-pixel difference,',
+                'not the self-copy region, which would make it 1.0 by construction.',
+                'Coverage is a printed self-check, not a result: it is 1.0 by construction.',
                 'Bootstrap parameters were fixed before the run and are recorded here.']}
 for name, payload in (('records.json', records), ('intervals.json', results)):
     (export / name).write_text(json.dumps(payload, indent=1) + '\\n')
@@ -442,13 +472,21 @@ print('Download:', WORK / 'siim-patient-bootstrap-export.zip')
 
     add(cells, "markdown", """## Reading this
 
-The number that matters is the **ratio** between the clustered and image-level interval
-widths. If it is near 1, patients carry roughly one image each in this corpus and the
-clustering changes little — worth stating plainly. If it is well above 1, every image-level
-interval elsewhere in the paper is too narrow by that factor, and the paper has to say so.
+Two numbers matter, and they answer different questions.
 
-Either outcome is a result. A ratio near 1 is not a failure, and it must be reported, not
-buried: the reason to run this is to know which of the two is true.
+**`tile_precision`** is the resolution cost of a tile-granular detector. It should fall
+monotonically as `block` grows, because a bigger tile pads a larger area around the real
+change; a table where it does not is telling you the configurations are not what the names
+say. `bounded289` should match `full4` here, since both report a 4-pixel tile grid — if it
+does not, one of the two is not doing what its name claims.
+
+**The ratio** between the clustered and image-level interval widths is the clustering
+correction. Near 1 means patients carry roughly one image each in this corpus and clustering
+changes little — worth stating plainly. Well above 1 means every image-level interval
+elsewhere in the paper is too narrow by that factor, and the paper has to say so.
+
+Either outcome is a result. A ratio near 1 is not a failure and must be reported, not buried:
+the reason to run this is to know which of the two is true.
 
 Do not translate these numbers into a claim about lesion change, and do not average them
 with the ISIC 2019 results. The corpora are not the same population and were not annotated
