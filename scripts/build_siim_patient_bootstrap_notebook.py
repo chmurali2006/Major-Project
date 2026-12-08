@@ -87,9 +87,17 @@ def bundle() -> bytes:
                                         "signed_manifest", "sparse_refinement"))
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
-        archive.write(ROOT / "src" / "__init__.py", "src/__init__.py")
+        # Fixed timestamps and permissions: a rebuilt notebook must be byte-identical when
+        # the sources did not change, otherwise every rebuild shows a spurious multi-KB
+        # base64 diff and the assert hash churns for no reason.
+        def _add_frozen(path: Path, arcname: str) -> None:
+            info = zipfile.ZipInfo(arcname, date_time=(2020, 1, 1, 0, 0, 0))
+            info.compress_type = zipfile.ZIP_DEFLATED
+            info.external_attr = 0o644 << 16
+            archive.writestr(info, path.read_bytes())
+        _add_frozen(ROOT / "src" / "__init__.py", "src/__init__.py")
         for name in names:
-            archive.write(ROOT / name, name)
+            _add_frozen(ROOT / name, name)
     return buffer.getvalue()
 
 
@@ -140,7 +148,7 @@ would describe neither.
 
     add(cells, "code", f"""import os
 os.environ['OMP_NUM_THREADS'] = '2'
-import base64, hashlib, io, json, sys, zipfile
+import base64, hashlib, io, sys, zipfile
 from pathlib import Path
 
 WORK = Path('/kaggle/working')
