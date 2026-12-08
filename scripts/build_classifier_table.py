@@ -55,6 +55,13 @@ def _label(case: str) -> str:
         "gaussian05": "Gaussian $\\sigma{=}0.5$",
         "copy32": "copy $32^{2}$\\textsuperscript{\\S}",
         "local_blur32_surrogate": "local blur\\textsuperscript{\\S}",
+        # The four cases the classifier archive cannot supply, measured by the
+        # classifier-missing-cases hand-off. Without these the table falls back to the raw
+        # archive key, which is fine in a log and wrong in a paper column.
+        "copy64": "copy $64^{2}$\\textsuperscript{\\dag}",
+        "ellipse_inpaint": "ellipse inpaint\\textsuperscript{\\dag}",
+        "wam_mit_intact": "WAM watermarked\\textsuperscript{\\ddag}",
+        "wam_mit_jpeg70": "WAM + JPEG $q{=}70$\\textsuperscript{\\ddag}",
     }
     return labels.get(case, case)
 
@@ -105,7 +112,7 @@ def classifier_table(payload: dict) -> str:
         r"\iftwocol\begin{table*}[t]\else\begin{table}[t]\fi",
         r"\centering",
         TIGHT,
-        r"\caption{What the ten deterministic operators do to the adapted DenseNet121 "
+        r"\caption{What the deterministic operators do to the adapted DenseNet121 "
         r"(no augmentation) on the 500-image validation split, ordered by the change "
         r"in the melanoma margin $\ln(p_{\mathrm{nonMEL}}/p_{\mathrm{MEL}})$ averaged over "
         r"that condition's MEL images, so a positive $\Delta$ means they moved toward a "
