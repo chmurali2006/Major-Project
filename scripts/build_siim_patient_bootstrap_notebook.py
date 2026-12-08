@@ -170,15 +170,31 @@ def find(*names):
 # The competition data ships a CSV and a JPEG tree. Both are required: the CSV carries
 # patient_id, which is the whole point of this corpus, and without it nothing here works.
 csv_path = find('train.csv')
-image_dir = None
-for candidate in sorted(INPUT.rglob('*')):
-    if candidate.is_dir() and any(candidate.glob('ISIC_*.jpg')):
-        image_dir = candidate
-        break
 assert csv_path, 'attach the SIIM-ISIC 2020 competition data (its train.csv)'
-assert image_dir, 'no ISIC_*.jpg tree found under /kaggle/input'
+
+# Index images by stem rather than selecting the first directory that happens to contain
+# ISIC_*.jpg. The competition archive may nest train/test trees differently, and the old
+# first-match rule could choose a directory that contains no train image_name at all,
+# leaving the main loop with zero rows and a ZeroDivisionError in the bootstrap cell.
+candidates = {{}}
+for pattern in ('ISIC_*.jpg', 'ISIC_*.jpeg', 'ISIC_*.png', 'ISIC_*.JPG'):
+    for path in INPUT.rglob(pattern):
+        if path.is_file():
+            candidates.setdefault(path.stem, []).append(path)
+
+def image_path_for(image_name):
+    options = candidates.get(image_name) or []
+    if not options:
+        return None
+    # If several files share a stem, prefer the one under a training tree. Otherwise use
+    # the first deterministically ordered candidate. This never substitutes another ID.
+    train_options = [path for path in options if any('train' in part.lower()
+                                                     for part in path.parts)]
+    return (train_options or options)[0]
+
+assert candidates, 'no ISIC image files found under /kaggle/input'
 print('metadata :', csv_path)
-print('images   :', image_dir)
+print('indexed  :', len(candidates), 'unique image IDs from the input tree')
 """)
 
     add(cells, "code", f"""raw = base64.b64decode('{base64.b64encode(raw).decode()}')
@@ -305,9 +321,11 @@ BOUND = tuple((name, _Bound(module, kind, parameter, block), block)
 import time
 records = []
 started = time.perf_counter()
+missing_images = []
 for index, row in enumerate(rows):
-    path = image_dir / (row['image_name'] + '.jpg')
-    if not path.is_file():
+    path = image_path_for(row['image_name'])
+    if path is None:
+        missing_images.append(row['image_name'])
         continue
     with Image.open(path) as handle:
         source = np.array(handle.convert('RGB').resize((512, 512), Image.BICUBIC))
@@ -355,6 +373,12 @@ for index, row in enumerate(rows):
         print(f'{index + 1}/{len(rows)} images, {len(records)} rows, '
               f'{time.perf_counter() - started:.0f}s', flush=True)
 
+assert not missing_images, (
+    '%d train.csv image IDs were not present in the input tree (e.g. %s). '
+    'Attach the full SIIM-ISIC 2020 competition data, not a random sampled/preview dataset.'
+    % (len(missing_images), missing_images[:5]))
+assert records, ('no images were opened. The input tree did not contain the selected '
+                 'train.csv image IDs; attach the full competition data.')
 print('total rows:', len(records))
 answered = sum(1 for r in records if r['answered'])
 print(f'answered: {answered} of {len(records)} rows')
