@@ -191,7 +191,7 @@ prep = json.loads(preparation.read_text())
 # it is the one the classifiers came from.
 assert prep.get('ready_for_validation') is True, (
     'this preparation.json is not the M1 validation hand-off: it has '
-    f"schema={prep.get('schema')!r} and keys {sorted(prep)}, no ready_for_validation.\n"
+    f"schema={prep.get('schema')!r} and keys {sorted(prep)}, no ready_for_validation. "
     'Only prepare_adapted_validation_v2.py writes that schema, and the notebook that runs '
     'it is kaggle_wam_mit_validation.ipynb. Run that first and attach the preparation '
     'directory it writes to /kaggle/working/wam-mit-validation-500-preparation. '
