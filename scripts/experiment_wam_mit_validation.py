@@ -420,6 +420,7 @@ def summarise(records: list[dict]) -> dict:
         case_problems.append({"reason": f"no case survived with family {missing_family!r}; "
                                         "a case name collided and overwrote it"})
 
+
     fit_index, report_index = W.split_for_thresholds(len(records))
     fit = [records[i] for i in fit_index]
     report = [records[i] for i in report_index]
@@ -480,7 +481,18 @@ def summarise(records: list[dict]) -> dict:
         }
 
     cases = {}
-    for name in list({c["case"] for r in records for c in r["cases"].values()}):
+    # Aggregate over the per-image KEYS, not the bare case names. `copy32` exists in both
+    # the paper battery and the M1 battery; evaluate_image already disambiguates them as
+    # `copy32` and `multiscale_localised::copy32`, but collecting distinct `c["case"]`
+    # values here threw that away again: 15 per-image entries became 14 aggregates, and
+    # the M1 copy32 aggregate was unreachable entirely. The label is the key, so the
+    # summary keeps the same identity the rows do.
+    seen_labels = []
+    for record in records:
+        for key, case in record["cases"].items():
+            if key not in seen_labels:
+                seen_labels.append(key)
+    for name in seen_labels:
         rows = [r["cases"][name] for r in records if r["cases"].get(name, {}).get("detected")]
         if not rows:
             continue
@@ -506,6 +518,14 @@ def summarise(records: list[dict]) -> dict:
                 [r["truth_outside_watermark_fraction"] for r in rows]),
         }
 
+    # The loop above checks the ROWS. Aggregating by bare case name collapsed the same 15
+    # entries into 14 summary entries while every row still had 15, so check the aggregate
+    # too: the summary is what the gate and the paper read.
+    aggregate_problems = []
+    if len(cases) != expected_cases:
+        aggregate_problems.append({"reason": f"summary has {len(cases)} case aggregates, "
+                                             f"expected {expected_cases}; a case name "
+                                             "collided while aggregating"})
     return {
         "schema": "wam-mit-validation-v1",
         "images": len(records),
@@ -565,8 +585,8 @@ def summarise(records: list[dict]) -> dict:
             "external-cohort claim, and no patient-level interval.",
         ],
         # Pre-seeded with the case-battery check so a caller can only ever add to it.
-        "invariant_violations": len(case_problems),
-        "violation_details": case_problems,
+        "invariant_violations": len(case_problems) + len(aggregate_problems),
+        "violation_details": case_problems + aggregate_problems,
     }
 
 
