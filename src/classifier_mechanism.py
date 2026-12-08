@@ -242,8 +242,63 @@ def load_predictions(path: Path) -> list[dict]:
     return rows
 
 
-def analyse_archive(root: Path, models: tuple[str, ...]) -> dict:
-    """Build the full M3 table from an extracted ``t1-results-v1`` tree."""
+def load_probability_export(path: Path) -> dict[str, dict[str, list[dict]]]:
+    """Read a ``classifier-missing-cases-v1`` export and reshape it like the archive.
+
+    The hand-off notebook produces the four cases this archive cannot, in one flat row per
+    (image, case, model). Without this, that export is unreadable by the only thing that
+    consumes it: the archive path wants ``<model>/operator-evaluation/predictions.jsonl``,
+    which no notebook writes. Reshaping here keeps one definition of the metrics rather
+    than a second copy inside the notebook, where it would drift.
+    """
+    payload = json.loads(Path(path).read_text(encoding="utf-8"))
+    if payload.get("schema") != "classifier-missing-cases-v1":
+        raise SystemExit(f"not a classifier-missing-cases-v1 export: {path}")
+    grouped: dict[str, dict[str, list[dict]]] = {}
+    for row in payload.get("rows", []):
+        if row.get("label") is None:
+            raise SystemExit(f"row without a label in {path}: {row.get('image_id')}")
+        # Keep image_id. Dropping it made every row key to None, so the intact cross-check
+        # below compared one colliding key instead of 500 images.
+        grouped.setdefault(row["model"], {}).setdefault(row["case"], []).append(
+            {"image_id": row.get("image_id"), "probabilities": row["probabilities"],
+             "label": int(row["label"])})
+    return grouped
+
+
+def same_intact(archive_rows: list[dict], supplement_rows: list[dict],
+                tolerance: float = 1e-6) -> bool:
+    """Whether both sources scored `intact` on the same images with the same answers.
+
+    Same image set, same label per image, and probabilities that agree to ``tolerance``.
+    Anything looser would let a supplement scored on different pixels pass as a baseline.
+    """
+    left = {r.get("image_id"): r for r in archive_rows}
+    right = {r.get("image_id"): r for r in supplement_rows}
+    if left.keys() != right.keys():
+        return False
+    for key, row in left.items():
+        other = right[key]
+        if int(row["label"]) != int(other["label"]):
+            return False
+        if not np.allclose(np.asarray(row["probabilities"], dtype=float),
+                           np.asarray(other["probabilities"], dtype=float),
+                           atol=tolerance, rtol=0):
+            return False
+    return True
+
+
+def analyse_archive(root: Path, models: tuple[str, ...],
+                    supplement: Path | None = None) -> dict:
+    """Build the full M3 table from an extracted ``t1-results-v1`` tree.
+
+    ``supplement`` is the returned ``classifier-missing-cases`` export. When it is given,
+    its cases are folded in per model, which is what turns four "cannot be supplied"
+    cases into measured ones. Its labels are the same validation labels, and the merge is
+    by (model, case) with a hard refusal on overlap: silently averaging two runs of the
+    same case would be a new experiment nobody declared.
+    """
+    extra = load_probability_export(supplement) if supplement else {}
     per_model = {}
     for model in models:
         operator_path = Path(root) / model / "operator-evaluation" / "predictions.jsonl"
@@ -253,6 +308,27 @@ def analyse_archive(root: Path, models: tuple[str, ...]) -> dict:
         by_case: dict[str, list[dict]] = {}
         for row in rows:
             by_case.setdefault(row["case"], []).append(row)
+        for case, group in extra.get(model, {}).items():
+            reshaped = [{"image_id": r.get("image_id"), "case": case,
+                         "probabilities": r["probabilities"], "label": r["label"]}
+                        for r in group]
+            # `intact` is in BOTH by construction: the archive has it, and the hand-off
+            # carries it as the contrast baseline. Requiring the two to agree is the check
+            # worth making -- if they disagree the supplement was scored on different
+            # pixels or a different label convention, and the contrast would be
+            # meaningless. For any other case, both sources means two runs of one
+            # condition, which is a new experiment nobody declared, so that is refused.
+            if case in by_case:
+                if case != "intact":
+                    raise SystemExit(
+                        f"{model}/{case} is in both the archive and the supplement; refusing "
+                        "to merge two runs of the same case")
+                if not same_intact(by_case[case], reshaped):
+                    raise SystemExit(
+                        f"{model}/intact differs between the archive and the supplement; "
+                        "the supplement was not scored on the same pixels or labels")
+                continue
+            by_case[case] = reshaped
         metrics = {case: summarise_case(group) for case, group in by_case.items()}
         intact = metrics.get("intact")
         if intact is None:
@@ -267,18 +343,24 @@ def analyse_archive(root: Path, models: tuple[str, ...]) -> dict:
             "editguard_pair": _editguard_contrast(Path(root) / model / "editguard-paired"
                                                   / "paired-predictions.jsonl"),
         }
+    # What is still missing, measured rather than declared. The previous version listed
+    # UNAVAILABLE_CASES unconditionally, so supplying the hand-off export would have left
+    # the item blocked on a list that no longer described the artifact.
+    covered = {case for block in per_model.values() for case in block["cases_present"]}
+    still_missing = [case for case in UNAVAILABLE_CASES if case not in covered]
     return {
         "schema": "classifier-mechanism-v1",
         "per_model": per_model,
         "unavailable": {
-            "cases": list(UNAVAILABLE_CASES),
+            "cases": still_missing,
+            "supplement": str(supplement) if supplement else None,
             "reason": ("the returned archive carries probabilities for the ten paper "
-                       "operators only. WAM cases need the M2 run and the multi-scale "
-                       "cases need the M1 run; neither archive contains them, and the "
-                       "masked two-class logit is recoverable only from stored "
-                       "probabilities, which do not exist for those cases."),
-            "missing_artifacts": ["wam-mit-validation summary", "multiscale-edits summary",
-                                  "classifier checkpoints (weights are never committed)"],
+                       "operators only. WAM cases and the two multi-scale cases are absent "
+                       "from it; they come from the classifier-missing-cases export when "
+                       "one is supplied. The masked two-class logit is recoverable only "
+                       "from stored probabilities."),
+            "missing_artifacts": (["classifier-missing-cases export"] if still_missing else [])
+                                 + ["classifier checkpoints (weights are never committed)"],
         },
     }
 
@@ -321,7 +403,12 @@ def format_table(report: dict) -> str:
         lines.append("{:<18} {:<24} {:>6.3f} {:>6.3f} {:>8.3f} {:>7.3f} {:>7.3f} {:>8}  {}".format(
             model, "intact", intact["roc_auc"], intact["balanced_accuracy"],
             intact["mel_sensitivity"], intact["ece_15bin"], intact["brier"], "-", "-"))
-        for case in OPERATOR_ORDER:
+        # Follow the artifact, not a fixed list. Iterating OPERATOR_ORDER alone computed the
+        # four supplied cases and then never printed them, so the table the paper is built
+        # from would have shown ten rows while the report held fourteen.
+        ordered = list(OPERATOR_ORDER) + [c for c in block["cases_present"]
+                                          if c not in OPERATOR_ORDER]
+        for case in ordered:
             if case not in block["metrics"] or case == "intact":
                 continue
             metric = block["metrics"][case]
@@ -343,9 +430,11 @@ def main() -> int:
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--models", nargs="+",
                         default=["densenet121_base", "densenet121_aug", "resnet50_aug"])
+    parser.add_argument("--supplement", type=Path, default=None,
+                        help="classifier-missing-cases probabilities.json, if returned")
     args = parser.parse_args()
 
-    report = analyse_archive(args.tree, tuple(args.models))
+    report = analyse_archive(args.tree, tuple(args.models), args.supplement)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(format_table(report))

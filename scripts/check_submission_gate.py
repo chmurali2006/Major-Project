@@ -338,14 +338,35 @@ def check_8_dermoscopy_justification() -> dict:
                 and entry.get("mean_mel_logit") is not None
                 for block in per_model.values() for entry in block.get("metrics", {}).values())
             missing = sorted(payload.get("unavailable", {}).get("cases", []))
+            # The protocol cases the item is about. Read from the artifact's own coverage,
+            # not assumed, so a run that closes them becomes visible.
+            protocol_cases = ("copy64", "ellipse_inpaint", "wam_mit_intact", "wam_mit_jpeg70")
+            uncovered = [case for case in protocol_cases if case not in covered]
+            # The pass path. It did not exist before: the branches were `decomposed and
+            # missing` and `not decomposed`, so an artifact with every protocol case
+            # measured fell through to the blocked return below. Supplying the hand-off
+            # could never close this item.
+            if decomposed and not uncovered:
+                return item(8, "Dermoscopy justification via T1 AUC/ECE/Brier/logit", "pass",
+                            f"ECE/Brier/AUC/margin decomposition present for "
+                            f"{len(per_model)} models over {len(covered)} cases including "
+                            f"all {len(protocol_cases)} protocol cases "
+                            f"({artifact.name})", str(artifact))
             if decomposed and missing:
                 detail = (f"ECE/Brier/AUC/margin decomposition is present for all "
                           f"{len(per_model)} models and {len(covered)} returned operators "
-                          f"({artifact.name}), but {len(missing)} protocol cases cannot be "
-                          f"supplied by the classifier archive: {', '.join(missing)}. "
+                          f"({artifact.name}), but {len(uncovered)} protocol cases remain "
+                          f"unsupplied: {', '.join(uncovered)}. "
                           f"Absolute logits are also unrecoverable from returned "
                           f"probabilities; only the two-class margin is exact.")
-            elif not decomposed:
+            elif decomposed:
+                # Decomposed, nothing declared missing, yet a protocol case is absent from
+                # every model. Previously this fell into the "not a decomposition" branch,
+                # which was false, and the item stayed blocked naming the wrong problem.
+                detail = (f"{artifact.name} is decomposed for all {len(per_model)} models, "
+                          f"but {', '.join(uncovered)} appear in no model's cases_present "
+                          f"and are not declared unavailable either")
+            else:
                 detail = (f"{artifact.name} is present but an aggregate is missing its "
                           f"ECE, Brier or margin field; not a decomposition")
     # Name the artifact that closes this, not just the one that exists. A blocked item

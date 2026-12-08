@@ -54,7 +54,7 @@
       "id": 8,
       "item": "Dermoscopy justification via T1 AUC/ECE/Brier/logit",
       "state": "blocked",
-      "detail": "ECE/Brier/AUC/margin decomposition is present for all 3 models and 10 returned operators (classifier-mechanism-v1.json), but 4 protocol cases cannot be supplied by the classifier archive: copy64, ellipse_inpaint, wam_mit_intact, wam_mit_jpeg70. Absolute logits are also unrecoverable from returned probabilities; only the two-class margin is exact.. Hand-off ready: deliverables/kaggle_classifier_missing_cases.ipynb produces the four missing cases and exports probabilities.json; rerun it, return the export, and this item can be recomputed",
+      "detail": "ECE/Brier/AUC/margin decomposition is present for all 3 models and 10 returned operators (classifier-mechanism-v1.json), but 4 protocol cases remain unsupplied: copy64, ellipse_inpaint, wam_mit_intact, wam_mit_jpeg70. Absolute logits are also unrecoverable from returned probabilities; only the two-class margin is exact.. Hand-off ready: deliverables/kaggle_classifier_missing_cases.ipynb produces the four missing cases and exports probabilities.json; rerun it, return the export, and this item can be recomputed",
       "evidence": "deliverables/verification-evidence/classifier-mechanism-v1.json"
     },
     {
