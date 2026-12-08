@@ -183,7 +183,17 @@ preparation = find('preparation.json')
 assert preparation, ('Attach the preparation.json written by the M1 hand-off. It carries the '
                      'per-image RGB digests this notebook checks against.')
 prep = json.loads(preparation.read_text())
-assert prep.get('ready_for_validation') is True, 'preparation is not marked ready'
+# Say WHICH preparation was attached when this fails. Two files in these archives are called
+# preparation.json: the M1 validation hand-off (schema below) and the classifier-training
+# cohort (ready_for_training, split_counts test/train/validation). The second satisfies "a
+# preparation.json exists" and then failed a bare 'is not marked ready' with no hint that the
+# wrong file was attached -- which is the archive an owner is most likely to attach, because
+# it is the one the classifiers came from.
+assert prep.get('ready_for_validation') is True, (
+    'this preparation.json is not the M1 validation hand-off: it has '
+    f"schema={prep.get('schema')!r} and keys {sorted(prep)}, no ready_for_validation. "
+    'Attach the preparation.json unpacked by kaggle_multiscale_edits_v3.ipynb / '
+    'prepare_adapted_validation_v2.py, not the classifier-training cohort file.')
 attest = prep.get('authorization_attestations', {})
 assert attest.get('source_image_license_reviewed') and \\
        attest.get('validation_preparation_authorized'), \\
@@ -211,26 +221,79 @@ print('validation images:', len(selected))
 import torch
 from torchvision.models import densenet121, resnet50
 
-def find_weight(*names):
-    for name in names:
-        hit = find(name)
-        if hit:
-            return hit
+# Locate the checkpoints by WHAT THEY SAY ABOUT THEMSELVES, not by filename. Filenames
+# cannot do this job: t1-checkpoints-v1.zip ships densenet121_aug/best.pt and
+# resnet50_aug/best.pt, and the baseline results archive ships a bare best.pt at its root.
+# Every one of them is named best.pt. The previous version looked for
+# 'densenet121_base_best.pt' and friends, which no produced archive contains, so this cell
+# would have stopped with "attach the three best.pt files" on an owner who had attached all
+# three.
+#
+# Architecture alone is still not enough, because the baseline is ALSO DenseNet-121. The
+# training protocol is the authority, and both runs write one:
+#   baseline -> schema 'adapted-isic-classifier-training-v1', augmentation 'none'
+#   T1 run   -> schema 't1-multi-architecture-v1',        flips/turn/jitter, per arm
+# Reading it places each file by what it says about itself, and the state_dict keys are
+# cross-checked against the declared arm so a mislabelled file cannot be loaded silently.
+import zipfile as _zipfile
+
+def _architecture(state_dict):
+    keys = list(state_dict)
+    if any(k.startswith('features.denseblock1') for k in keys):
+        return 'densenet121'
+    if any(k.startswith('layer1.0.conv1') for k in keys):
+        return 'resnet50'
     return None
 
-WEIGHTS = {
-    'densenet121_base': find_weight('densenet121_base_best.pt', 'base_best.pt',
-                                    'densenet121_base.pt'),
-    'densenet121_aug': find_weight('densenet121_aug_best.pt', 'aug_best.pt',
-                                   'densenet121_aug.pt'),
-    'resnet50_aug': find_weight('resnet50_aug_best.pt', 'resnet_best.pt',
-                                'resnet50_aug.pt'),
-}
-missing = [name for name, path in WEIGHTS.items() if path is None]
-assert not missing, (f'no checkpoint found for {missing}. Attach the three best.pt files; '
-                     'weights are never in the repository.')
-for name, path in WEIGHTS.items():
-    print(f'{name:18} {path.name}')
+def _scan_checkpoints():
+    # Every checkpoint-looking file, as (hint, archive_or_None, member, loader). The loader
+    # is a thunk so a zip member is read only once inspected, and it reopens the archive by
+    # path: a ZipFile handle does not survive the scan, and a document-format input is a
+    # directory rather than a zip, so handles are best not kept at all.
+    found = []
+    for path in sorted(INPUT.rglob('*.pt')):
+        if path.is_file():
+            found.append((str(path.parent.name), None, path, lambda p=path: p.read_bytes()))
+    for archive in sorted(INPUT.rglob('*.zip')):
+        try:
+            with _zipfile.ZipFile(archive) as z:
+                members = [m for m in z.namelist() if Path(m).name == 'best.pt']
+        except (OSError, _zipfile.BadZipFile):
+            continue
+        for member in members:
+            found.append((Path(member).parent.name or archive.stem, str(archive), member,
+                          lambda a=str(archive), m=member: _zipfile.ZipFile(a).read(m)))
+    return found
+
+# Only the two augmented checkpoints are needed here. The baseline already produced metrics
+# in the returned archive, so demanding it would force a rerun of a model whose numbers
+# already exist and are digest-pinned.
+WANTED = ('densenet121_aug', 'resnet50_aug')
+WEIGHTS, seen = {}, []
+for hint, archive, member, load in _scan_checkpoints():
+    try:
+        state = torch.load(io.BytesIO(load()), map_location='cpu', weights_only=True)
+    except Exception:
+        continue                      # not a torch checkpoint; some inputs hold several files
+    if not isinstance(state, dict) or 'state_dict' not in state:
+        continue
+    protocol = state.get('protocol') or {}
+    schema, label = protocol.get('schema'), protocol.get('architecture')
+    seen.append((hint, schema, label, _architecture(state['state_dict'])))
+    if schema != 't1-multi-architecture-v1' or label not in WANTED or label in WEIGHTS:
+        del state                 # baseline, foreign checkpoint, or a duplicate arm
+        continue
+    WEIGHTS[label] = (str(member if archive is None else f'{archive}!{member}'), load, state)
+print('checkpoints found (folder -> protocol schema -> arm -> architecture from weights):')
+for entry in seen:
+    print('  ' + ' | '.join(str(part) for part in entry))
+missing = sorted(set(WANTED) - set(WEIGHTS))
+assert not missing, (f'no checkpoint for {missing}. Attach t1-checkpoints-v1.zip from the '
+                     'multi-architecture run (it holds densenet121_aug/best.pt and '
+                     f'resnet50_aug/best.pt). Found: {seen}')
+print()
+for name in sorted(WEIGHTS):
+    print(f'{name:18} {WEIGHTS[name][0]}')
 print()
 print('Record these digests in your run notes; the report cell writes them into the export.')
 """)
@@ -286,7 +349,12 @@ import numpy as np
 from src.paper_aligned_operators import operators
 from src.isic_classifier_training import MEAN, STD
 
-CASES = ('copy64', 'ellipse_inpaint', 'wam_mit_intact', 'wam_mit_jpeg70')
+# Every case the decomposition needs, not only the missing four. The margin decomposition is
+# defined as a CONTRAST against intact, so an export without an intact baseline cannot be
+# turned into the artifact this hand-off exists to produce. `intact` is measured on the source
+# pixels themselves.
+CASES = ('intact', 'copy64', 'ellipse_inpaint', 'wam_mit_intact', 'wam_mit_jpeg70')
+MISSING_CASES = ('copy64', 'ellipse_inpaint', 'wam_mit_intact', 'wam_mit_jpeg70')
 MESSAGE_BITS = 32
 
 def deterministic_message(index):
@@ -318,9 +386,10 @@ def build(architecture):
     return model
 
 models = {}
-for name, path in WEIGHTS.items():
-    digest = hashlib.sha256(path.read_bytes()).hexdigest()
-    state = torch.load(path, map_location='cpu', weights_only=True)
+for name, (source, load, state) in WEIGHTS.items():
+    # The digest is over the checkpoint bytes, whichever container they came out of, so a
+    # zip member and a loose file with the same weights record the same identity.
+    digest = hashlib.sha256(load()).hexdigest()
     protocol = state['protocol']
     trained_on = protocol['cohort_sha256']
     # Class order, preprocessing and split overlap are the properties that make a number
@@ -329,7 +398,12 @@ for name, path in WEIGHTS.items():
     assert protocol['input_size'] == 512, (name, protocol['input_size'])
     assert not set(protocol['train_ids']) & set(protocol['validation_ids']), name
 
+    # Cross-check the declaration against what the weights themselves say. If these
+    # disagree the file was mislabelled, and building the declared graph would produce
+    # either a missing-keys traceback or a silently wrong model.
     architecture = ARCHITECTURE[name]
+    assert _architecture(state['state_dict']) == architecture, (
+        name, 'checkpoint weights are not', architecture)
     model = build(architecture)
     model.load_state_dict(state['state_dict'], strict=True)
     model.to('cpu').eval()
@@ -399,9 +473,18 @@ except Exception as error:
 """)
 
     add(cells, "code", """rows = []
+# The label comes from the preparation manifest, never from the filename or a guess.
+FAMILY = {'intact': 'intact',
+          'copy64': 'multiscale_localised', 'ellipse_inpaint': 'multiscale_localised',
+          'wam_mit_intact': 'wam_intact', 'wam_mit_jpeg70': 'wam_benign'}
+missing_labels = [e['image_id'] for e in selected if e.get('melanoma_label') is None]
+assert not missing_labels, (
+    'preparation.json has no melanoma_label for ' + str(len(missing_labels)) +
+    ' validation images (e.g. ' + str(missing_labels[:3]) + '); ECE and Brier need it')
 started = time.perf_counter()
 for index, entry in enumerate(selected):
     image_id = entry['image_id']
+    label = int(entry['melanoma_label'])
     path = IMAGES / f'{image_id}.jpg'
     if not path.is_file():
         path = IMAGES / f'{image_id}.png'
@@ -414,7 +497,7 @@ for index, entry in enumerate(selected):
         assert hashlib.sha256(source.tobytes()).hexdigest() == entry['prepared_rgb_sha256'], \\
             f'{image_id}: prepared RGB does not match the manifest'
 
-    edits = {}
+    edits = {'intact': source}
     seed = E.SEED_BASE + index
     for case in ('copy64', 'ellipse_inpaint'):
         received, _parameters = E.operator(source, seed, case)
@@ -431,9 +514,19 @@ for index, entry in enumerate(selected):
             continue
         probabilities = {name: predict(model, edits[case]).tolist()
                          for name, (model, _identity) in models.items()}
-        rows.append({'image_id': image_id, 'index': index, 'case': case,
-                     'probabilities': probabilities,
-                     'changed_pixels': int(np.any(edits[case] != source, axis=2).sum())})
+        # One row per (image, case, model), which is the shape the reference
+        # predictions.jsonl uses and the shape the decomposition reads. It also carries the
+        # label: without it ECE and Brier are not computable at all, because a probability
+        # without its ground truth is not a calibration measurement. The first version
+        # grouped the models into one dict per (image, case) and dropped the label, so the
+        # archive it produced could not have been recomputed into the very artifact this
+        # hand-off exists to produce.
+        changed = int(np.any(edits[case] != source, axis=2).sum())
+        for name, probability in probabilities.items():
+            rows.append({'image_id': image_id, 'index': index, 'case': case,
+                         'family': FAMILY[case], 'model': name,
+                         'label': int(label), 'probabilities': probability,
+                         'changed_pixels': changed})
     if (index + 1) % 50 == 0:
         print(f'{index + 1}/{len(selected)} images, {len(rows)} rows, '
               f'{time.perf_counter() - started:.0f}s', flush=True)
@@ -453,17 +546,29 @@ export = WORK / 'classifier-missing-cases-export'
 if export.exists():
     shutil.rmtree(export)
 export.mkdir()
+present = {r['case'] for r in rows}
+assert 'intact' in present, (
+    'no intact rows: the margin decomposition is a contrast against intact, so an export '
+    'without it cannot be recomputed into classifier-mechanism-v1')
+assert {'copy64', 'ellipse_inpaint'} <= present, (
+    'the two multi-scale cases were not produced; they need no checkpoint beyond the '
+    'classifiers, so this is a defect rather than an unavailable dependency')
 payload = {'schema': 'classifier-missing-cases-v1',
            'cohort_sha256': COHORT_SHA256,
-           'cases': [c for c in CASES if c in {r['case'] for r in rows}],
-           'cases_unavailable': [c for c in CASES if c not in {r['case'] for r in rows}],
+           # The four this hand-off exists to supply. `intact` is carried too but is not
+           # listed here: it is the contrast baseline, not a missing case.
+           'cases': [c for c in MISSING_CASES if c in present],
+           'cases_unavailable': [c for c in MISSING_CASES if c not in present],
+           'baseline_case': 'intact' if 'intact' in present else None,
            'models': {name: identity for name, (_m, identity) in models.items()},
            'rows': rows,
            'limits': [
                'Validation split only; this is development evidence, not a test result.',
                'The four cases were chosen by the protocol, not by their outcome.',
                'A classifier probability is not a clinical risk estimate.',
-               'wam_mit cases require the MIT-licensed checkpoint; no other weights were used.']}
+               'wam_mit cases require the MIT-licensed checkpoint; no other weights were used.',
+               'Rows are per (image, case, model) and carry melanoma_label, so ECE and '
+               'Brier are computable from this file alone.']}
 (export / 'probabilities.json').write_text(json.dumps(payload, indent=1) + '\\n')
 manifest = {'schema': 'classifier-missing-cases-export-v1',
             'files': {'probabilities.json':
