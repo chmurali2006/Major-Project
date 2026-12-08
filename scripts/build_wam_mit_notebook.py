@@ -275,15 +275,21 @@ assert not OUT.exists(), ('The runner refuses an existing OUT. If this fires aft
 
     add("code", """# Preparation hashes each prepared 512x512 RGB; the runner checks every image against
 # those digests and refuses the run on a mismatch.
-subprocess.run([
-    sys.executable, str(CODE / 'scripts/prepare_adapted_validation_v2.py'),
-    '--manifest', str(cohort),
-    '--images', str(INPUT),
-    '--out', str(PREPARATION),
-    '--source-image-license-reviewed',
-    '--authorize-validation-preparation',
-], check=True)
-print('Prepared validation pixels:', PREPARATION)
+# Re-entrant after a crash: preparation.json is the completion marker, so rerunning this
+# notebook in the same Kaggle working directory must not fail merely because the prepared
+# directory already exists.
+if (PREPARATION / 'preparation.json').is_file():
+    print('Reusing complete preparation:', PREPARATION)
+else:
+    subprocess.run([
+        sys.executable, str(CODE / 'scripts/prepare_adapted_validation_v2.py'),
+        '--manifest', str(cohort),
+        '--images', str(INPUT),
+        '--out', str(PREPARATION),
+        '--source-image-license-reviewed',
+        '--authorize-validation-preparation',
+    ], check=True)
+    print('Prepared validation pixels:', PREPARATION)
 """)
 
     add("code", """# Note the argument order: the runner needs the *directory* named preparation, not the
