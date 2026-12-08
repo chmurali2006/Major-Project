@@ -198,9 +198,11 @@ prep = json.loads(preparation.read_text())
 assert prep.get('ready_for_validation') is True, (
     'this preparation.json is not the M1 validation hand-off: it has '
     f"schema={prep.get('schema')!r} and keys {sorted(prep)}, no ready_for_validation. "
-    'Only prepare_adapted_validation_v2.py writes that schema, and the notebook that runs '
-    'it is kaggle_wam_mit_validation.ipynb. Run that first and attach the preparation '
-    'directory it writes to /kaggle/working/wam-mit-validation-500-preparation. '
+    'Only prepare_adapted_validation_v2.py writes that schema. It is run by '
+    'kaggle_wam_mit_validation.ipynb (writes /kaggle/working/wam-mit-validation-500-preparation) '
+    'and by kaggle_multiscale_edits_v3.ipynb (writes /kaggle/working/multiscale-edits-v3-preparation). '
+    'The wam-mit-export.zip and multiscale-edits-v3-export.zip files do NOT contain preparation.json; '
+    'save or download the preparation.json from that run as a Kaggle dataset and attach it here. '
     'Do NOT attach the preparation.json from adapted-isic2500-classifier-v1-results.zip: '
     'it is the classifier-training cohort manifest, and its self-identified cohort digest '
     'matches this one, so the two are easy to confuse and it will not work here.')
