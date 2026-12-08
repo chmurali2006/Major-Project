@@ -435,9 +435,11 @@ manifest['checkpoint_commit'] = summary['checkpoint']['commit']
 manifest['licence'] = summary['checkpoint']['license']
 manifest['cohort_sha256'] = """ + repr(COHORT_SHA256) + """
 manifest['limits'] = summary['limits']
-# Carry the flags into the manifest. A rerun legitimately records invariants (the
-# inverted-response check fires on every such run), and the export must arrive saying
-# so rather than looking clean until someone opens summary.json.
+# Carry the findings into the manifest. A rerun legitimately records the
+# inverted-response finding (it fires on any run where the stored mask marks where the
+# watermark survives), and the export must arrive saying so rather than looking clean
+# until someone opens summary.json. These are findings, not structural violations:
+# invariant_violations stays 0 and the gate item still passes.
 manifest['invariant_violations'] = summary['invariant_violations']
 manifest['violation_details'] = summary.get('violation_details', [])
 manifest['flag_count'] = summary.get('flag_count', 0)

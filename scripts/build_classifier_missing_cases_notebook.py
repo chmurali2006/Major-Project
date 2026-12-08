@@ -72,12 +72,19 @@ def bundle() -> bytes:
                                         "wam_metrics", "isic_classifier_training"))
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
-        archive.write(ROOT / "src" / "__init__.py", "src/__init__.py")
+        # Fixed timestamps and permissions so a rebuilt notebook is byte-identical when
+        # the inputs did not change (see build_siim_patient_bootstrap_notebook.py).
+        def _add_frozen(path: Path, arcname: str) -> None:
+            info = zipfile.ZipInfo(arcname, date_time=(2020, 1, 1, 0, 0, 0))
+            info.compress_type = zipfile.ZIP_DEFLATED
+            info.external_attr = 0o644 << 16
+            archive.writestr(info, path.read_bytes())
+        _add_frozen(ROOT / "src" / "__init__.py", "src/__init__.py")
         for name in names:
-            archive.write(ROOT / name, name)
-        archive.write(ROOT / "deliverables" / "verification-evidence"
-                      / "kaggle-returns-2026-12-07" / "m1-manifest.json",
-                      "cohort-anchor.json")
+            _add_frozen(ROOT / name, name)
+        _add_frozen(ROOT / "deliverables" / "verification-evidence"
+                    / "kaggle-returns-2026-12-07" / "m1-manifest.json",
+                    "cohort-anchor.json")
     return buffer.getvalue()
 
 
@@ -168,7 +175,6 @@ assert _anchor['cohort_sha256'] == COHORT_SHA256, 'anchor cohort digest differs'
 assert set(_anchor['files']) == {{'rows.json', 'summary.json'}}, _anchor['files']
 sys.path.insert(0, str(CODE))
 from src import multiscale_edits as E
-from src import paper_aligned_operators as O
 print('source bundle verified:', hashlib.sha256(raw).hexdigest())
 print('M1 conditions:', E.CONDITIONS)
 """)
@@ -203,8 +209,6 @@ assert attest.get('source_image_license_reviewed') and \\
        attest.get('validation_preparation_authorized'), \\
        'preparation lacks the source/licence attestations'
 
-import hashlib as _hash
-import numpy as np
 selected = [row for row in prep['selected'] if row.get('split') == 'validation']
 assert len(selected) == 500, f"validation split has {len(selected)} images, expected 500"
 print('validation images:', len(selected))
