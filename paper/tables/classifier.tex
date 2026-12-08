@@ -3,7 +3,7 @@
 \iftwocol\begin{table*}[t]\else\begin{table}[t]\fi
 \centering
 \setlength{\tabcolsep}{3.5pt}\footnotesize
-\caption{What the ten deterministic operators do to the adapted DenseNet121 (no augmentation) on the 500-image validation split, ordered by the change in the melanoma margin $\ln(p_{\mathrm{nonMEL}}/p_{\mathrm{MEL}})$ averaged over that condition's MEL images, so a positive $\Delta$ means they moved toward a non-melanoma verdict and rows above the rule cross zero. The margin is recovered \emph{exactly} from the returned two-class probabilities ($a-b=\ln p_0-\ln p_1$), not from re-run inference: the archive holds no logits and no checkpoints, and absolute logits are not recoverable. \emph{Reading} is the descriptive rule $\Delta\mathrm{AUC}>-0.02\Rightarrow$ ranking preserved, else discriminability lost; it is not a test.}
+\caption{What the deterministic operators do to the adapted DenseNet121 (no augmentation) on the 500-image validation split, ordered by the change in the melanoma margin $\ln(p_{\mathrm{nonMEL}}/p_{\mathrm{MEL}})$ averaged over that condition's MEL images, so a positive $\Delta$ means they moved toward a non-melanoma verdict and rows above the rule cross zero. The margin is recovered \emph{exactly} from the returned two-class probabilities ($a-b=\ln p_0-\ln p_1$), not from re-run inference: the archive holds no logits and no checkpoints, and absolute logits are not recoverable. \emph{Reading} is the descriptive rule $\Delta\mathrm{AUC}>-0.02\Rightarrow$ ranking preserved, else discriminability lost; it is not a test.}
 \label{tab:classifier}
 \begin{tabular}{l r r r r r l}
 \toprule
