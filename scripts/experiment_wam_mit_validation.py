@@ -57,6 +57,11 @@ WAM_LICENSE = "MIT"
 MESSAGE_BITS = 32
 SCALING_W = 2.0
 FIXED_IMAGES = 500
+# Pooled operating-point metrics cannot rank 3.9 billion pixels in float64 on a Kaggle
+# worker: the first full run was SIGKILLed after image 500 while summarise() was
+# concatenating every full-resolution map. A fixed stride keeps the estimate honest,
+# label-blind and recorded, instead of trading it for another run that dies at 95%.
+POOLED_STRIDE = 8
 
 
 def _sha256_file(path: Path) -> str:
@@ -234,6 +239,14 @@ def _at_embedding_grid(probability: np.ndarray, reference: np.ndarray | None) ->
     return _resize_map(probability, reference.shape)
 
 
+def _pooled_pixels(case: dict) -> tuple[np.ndarray, np.ndarray]:
+    if "_sample_scores" in case:
+        return case["_sample_scores"], case["_sample_labels"]
+    # Compatibility for fixtures/artifacts that still carry full maps.
+    return (case["_probability"][::POOLED_STRIDE, ::POOLED_STRIDE].ravel(),
+            case["_truth"][::POOLED_STRIDE, ::POOLED_STRIDE].ravel())
+
+
 def localisation_truth(source: np.ndarray, received: np.ndarray) -> np.ndarray:
     """Pixels that differ between source and received, at any channel."""
     return np.any(np.asarray(source) != np.asarray(received), axis=2)
@@ -370,8 +383,11 @@ def evaluate_image(backend: WAMBackend, source: np.ndarray, index: int) -> dict:
             "erased_recall": erased_recall,
             "auc": W.roc_auc(probability, truth),
             "average_precision": W.average_precision(probability, truth),
-            "_probability": probability,   # popped before serialisation
-            "_truth": truth,
+            # Full maps are ~1 MB each. Keeping them for 7,500 cases uses ~8 GB before
+            # the summary even starts. Retain only a fixed strided sample for pooled
+            # metrics; per-case AUC/AP above already used the full maps.
+            "_sample_scores": probability[::POOLED_STRIDE, ::POOLED_STRIDE].ravel().astype(np.float32),
+            "_sample_labels": truth[::POOLED_STRIDE, ::POOLED_STRIDE].ravel().astype(bool),
         }
     record["cases"] = per_case
     return record
@@ -447,10 +463,14 @@ def summarise(records: list[dict]) -> dict:
         if fit_negatives.size == 0:
             continue
         threshold = W.threshold_at_fpr(fit_negatives, target)
-        scores = np.concatenate([c["_probability"].ravel() for r in report
-                                 for c in r["cases"].values() if c.get("detected")])
-        truth = np.concatenate([c["_truth"].ravel() for r in report
-                                for c in r["cases"].values() if c.get("detected")])
+        sampled = [_pooled_pixels(c) for r in report
+                   for c in r["cases"].values() if c.get("detected")]
+        scores = np.concatenate([pair[0].ravel() for pair in sampled]) if sampled else np.array([], np.float32)
+        truth = np.concatenate([pair[1].ravel() for pair in sampled]) if sampled else np.array([], bool)
+        # Pooled metrics use a deterministic stride-8 sample, not every pixel: ranking
+        # every pixel in float64 is what made the first complete run die with SIGKILL.
+        # The sample is chosen before any score is inspected, and its stride/size are
+        # written into the summary.
         # The threshold is fitted on intact-image maxima (a WATERMARK-PRESENCE score) and
         # then applied to edited pixels (a TAMPER question). Those are different
         # questions, and on this checkpoint the answer to the second is the inverse of
@@ -476,6 +496,8 @@ def summarise(records: list[dict]) -> dict:
             "threshold_chosen_on_fit_half": threshold,
             "reported_on": "second half of the cohort",
             "pooled_pixel_auc": pooled_auc,
+            "pooled_pixel_stride": POOLED_STRIDE,
+            "pooled_pixels": int(truth.size),
             "interpretable_as_localisation": bool(pooled_auc is None or pooled_auc >= 0.5),
             "pixel_f1": W.pixel_f1_at_threshold(scores, truth, threshold),
             "pixel_iou": W.iou_at_threshold(scores, truth, threshold),
