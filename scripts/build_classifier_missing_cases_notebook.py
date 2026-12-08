@@ -504,6 +504,24 @@ except Exception as error:
 """)
 
     add(cells, "code", """rows = []
+# Resolve source pixels RECURSIVELY, exactly as the preparation step did. A direct
+# IMAGES / f'{image_id}.jpg' join misses images one level deeper in the tree, which is
+# what produced 'source image for ISIC_0028294 not found under .../ISIC_2019_Training_Input'
+# on a corpus the preparer had just validated as complete.
+by_id = {}
+for path in IMAGES.rglob('*'):
+    if path.is_file() and path.suffix.lower() in ('.jpg', '.jpeg', '.png'):
+        by_id.setdefault(path.stem, []).append(path)
+resolved = {}
+for entry in selected:
+    match = by_id.get(entry['image_id']) or []
+    assert len(match) == 1, (entry['image_id'] + ': expected exactly one source image under '
+                             + str(IMAGES) + ', found ' + str(len(match))
+                             + '. The tree changed after preparation; wipe '
+                             + '/kaggle/working/classifier-missing-cases-preparation and rerun.')
+    resolved[entry['image_id']] = match[0]
+print('resolved source pixels for', len(resolved), 'validation images')
+
 # The label comes from the preparation manifest, never from the filename or a guess.
 FAMILY = {'intact': 'intact',
           'copy64': 'multiscale_localised', 'ellipse_inpaint': 'multiscale_localised',
@@ -516,10 +534,7 @@ started = time.perf_counter()
 for index, entry in enumerate(selected):
     image_id = entry['image_id']
     label = int(entry['melanoma_label'])
-    path = IMAGES / f'{image_id}.jpg'
-    if not path.is_file():
-        path = IMAGES / f'{image_id}.png'
-    assert path.is_file(), f'source image for {image_id} not found under {IMAGES}'
+    path = resolved[image_id]
     with Image.open(path) as handle:
         source = np.array(handle.convert('RGB').resize((512, 512), Image.BICUBIC))
     # The preparation digest is over the prepared 512x512 RGB. Checking it here means the
