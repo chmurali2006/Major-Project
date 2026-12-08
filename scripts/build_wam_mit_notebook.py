@@ -312,15 +312,33 @@ if process.returncode == 2:
 
     add("code", """import json
 summary = json.loads((OUT / 'summary.json').read_text())
-# A flagged run is not a failed run, and a cell that raises here would throw away the
-# outputs of a completed GPU sweep for the second time in this project's history. Print
-# the flags in full, keep going, and let the manifest carry them.
-if summary['invariant_violations']:
-    print(f"!! {summary['invariant_violations']} invariant flag(s) recorded by this run:")
+# Two different things, and the difference matters for whether this export is evidence.
+#
+# invariant_violations is STRUCTURAL: the run contradicts its own protocol (a case battery
+# that lost entries, a summary that collapsed names). Any non-zero count means this export
+# should not be committed.
+#
+# measured_flags is a FINDING: the detector's response is anti-correlated with the truth
+# mask. That is a property of this checkpoint and it happens on every correct run. It must
+# be reported, and it must not read as a broken run.
+structural = summary['invariant_violations']
+findings = summary.get('flag_count', 0)
+if structural:
+    print(f"!! {structural} STRUCTURAL invariant violation(s): this run contradicts its")
+    print("   own protocol, so do not commit this export. They are listed in full:")
     for violation in summary.get('violation_details', []):
         print('   -', violation.get('reason', violation))
-    print('   These are reported, not suppressed. Do not quote a number they touch')
-    print('   without stating the flag beside it.')
+    print()
+elif findings:
+    print(f"OK: 0 structural violations. {findings} measured flag(s), reported, not errors:")
+    for flag in summary.get('measured_flags', []):
+        print('   -', flag.get('reason', flag))
+    print('   Meaning: the detector marks where the watermark SURVIVES, so on an edit that')
+    print('   erased it the response is inverted. Report the pooled AUC; do not report a')
+    print('   pooled pixel F1 or IoU from this threshold as a localisation result.')
+    print()
+else:
+    print("OK: 0 structural violations, 0 measured flags.")
     print()
 
 print('FIDELITY (measured here, not quoted)')
@@ -422,6 +440,8 @@ manifest['limits'] = summary['limits']
 # so rather than looking clean until someone opens summary.json.
 manifest['invariant_violations'] = summary['invariant_violations']
 manifest['violation_details'] = summary.get('violation_details', [])
+manifest['flag_count'] = summary.get('flag_count', 0)
+manifest['measured_flags'] = summary.get('measured_flags', [])
 assert manifest['checkpoint_sha256'], (
     'the checkpoint digest is empty; a manifest without it cannot show which weights '
     'produced these numbers')
@@ -432,6 +452,17 @@ for path in sorted(export.iterdir()):
 print('Download:', WORK / 'wam-mit-export.zip')
 print()
 print('Checkpoint digest to record in LICENSE_COMPLIANCE.md:', manifest['checkpoint_sha256'])
+print()
+# The gate does not read a zip. It reads three files from the repository, verified against
+# the digests in the manifest. Printing the exact rename step here is the difference
+# between "an export was produced" and "the gate can see it", and the previous version of
+# this notebook left the owner to work that out.
+print('TO CLOSE GATE ITEM 7, unzip wam-mit-export.zip into')
+print('  deliverables/verification-evidence/kaggle-returns-2026-12-07/')
+print('renaming the three files to the wam- prefix, so they land as:')
+for name in ('rows.json', 'summary.json', 'manifest.json'):
+    print(f'  wam-{name}')
+print('Then run: python scripts/check_submission_gate.py')
 """)
 
     add("markdown", """## What to send back
