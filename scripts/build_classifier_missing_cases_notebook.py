@@ -191,9 +191,13 @@ prep = json.loads(preparation.read_text())
 # it is the one the classifiers came from.
 assert prep.get('ready_for_validation') is True, (
     'this preparation.json is not the M1 validation hand-off: it has '
-    f"schema={prep.get('schema')!r} and keys {sorted(prep)}, no ready_for_validation. "
-    'Attach the preparation.json unpacked by kaggle_multiscale_edits_v3.ipynb / '
-    'prepare_adapted_validation_v2.py, not the classifier-training cohort file.')
+    f"schema={prep.get('schema')!r} and keys {sorted(prep)}, no ready_for_validation.\n"
+    'Only prepare_adapted_validation_v2.py writes that schema, and the notebook that runs '
+    'it is kaggle_wam_mit_validation.ipynb. Run that first and attach the preparation '
+    'directory it writes to /kaggle/working/wam-mit-validation-500-preparation. '
+    'Do NOT attach the preparation.json from adapted-isic2500-classifier-v1-results.zip: '
+    'it is the classifier-training cohort manifest, and its self-identified cohort digest '
+    'matches this one, so the two are easy to confuse and it will not work here.')
 attest = prep.get('authorization_attestations', {})
 assert attest.get('source_image_license_reviewed') and \\
        attest.get('validation_preparation_authorized'), \\
