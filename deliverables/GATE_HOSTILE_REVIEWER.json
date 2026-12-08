@@ -61,7 +61,7 @@
       "id": 9,
       "item": "SIIM-ISIC 2020 with patient-clustered CIs",
       "state": "blocked",
-      "detail": "authorization is confirmed, but the corpus is not in this environment and the patient-clustered bootstrap has not run. Hand-off ready: deliverables/kaggle_siim_patient_bootstrap.ipynb computes clustered and image-level intervals side by side; attach SIIM-ISIC 2020 and return siim-patient-bootstrap-export.zip",
+      "detail": "authorization is confirmed, but the corpus is not in this environment and the patient-clustered bootstrap has not run. Hand-off ready: deliverables/kaggle_siim_patient_bootstrap.ipynb computes clustered and image-level intervals side by side; attach SIIM-ISIC 2020 and return siim-patient-bootstrap-export.zip. Unpack it under deliverables/ keeping the folder name, so deliverables/siim-patient-bootstrap-export/intervals.json is the path this check reads",
       "evidence": "docs/PHASE_C_AUTHORIZATION_GATE.md"
     },
     {

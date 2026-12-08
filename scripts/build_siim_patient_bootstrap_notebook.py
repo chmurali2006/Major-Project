@@ -464,7 +464,12 @@ for name, payload in (('records.json', records), ('intervals.json', results)):
     (export / name).write_text(json.dumps(payload, indent=1) + '\\n')
     manifest['files'][name] = hashlib.sha256((export / name).read_bytes()).hexdigest()
 (export / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\\n')
-shutil.make_archive(str(WORK / 'siim-patient-bootstrap-export'), 'zip', export)
+# Root the archive one level up, not at `export`. Zipping the contents puts
+# intervals.json at the archive root, so a plain unzip leaves no "siim" anywhere in
+# the path and the gate cannot find the return. One level up makes the archive
+# extract to siim-patient-bootstrap-export/ with the files inside it.
+shutil.make_archive(str(WORK / 'siim-patient-bootstrap-export'), 'zip', WORK,
+                    'siim-patient-bootstrap-export')
 for path in sorted(export.iterdir()):
     print(path.name, path.stat().st_size, 'bytes')
 print('Download:', WORK / 'siim-patient-bootstrap-export.zip')

@@ -400,7 +400,10 @@ def check_9_external_cohort() -> dict:
     if handoff.is_file():
         detail += (". Hand-off ready: deliverables/kaggle_siim_patient_bootstrap.ipynb "
                    "computes clustered and image-level intervals side by side; attach "
-                   "SIIM-ISIC 2020 and return siim-patient-bootstrap-export.zip")
+                   "SIIM-ISIC 2020 and return siim-patient-bootstrap-export.zip. Unpack it "
+                   "under deliverables/ keeping the folder name, so "
+                   "deliverables/siim-patient-bootstrap-export/intervals.json is the path "
+                   "this check reads")
     return item(9, "SIIM-ISIC 2020 with patient-clustered CIs", "blocked", detail,
                 "docs/PHASE_C_AUTHORIZATION_GATE.md")
 
