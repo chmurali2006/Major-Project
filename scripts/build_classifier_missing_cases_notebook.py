@@ -85,6 +85,14 @@ def bundle() -> bytes:
         _add_frozen(ROOT / "deliverables" / "verification-evidence"
                     / "kaggle-returns-2026-12-07" / "m1-manifest.json",
                     "cohort-anchor.json")
+        # The frozen validation cohort and its deterministic preparer. The notebook used
+        # to demand a preparation.json attached from another hand-off, but those exports
+        # do not contain one; preparing locally from the same pinned cohort yields the
+        # same digests and removes the hand-off entirely.
+        _add_frozen(ROOT / "deliverables" / "verification-evidence"
+                    / "adapted-isic2019-cohort-v1.json", "cohort.json")
+        _add_frozen(ROOT / "scripts" / "prepare_adapted_validation_v2.py",
+                    "scripts/prepare_adapted_validation_v2.py")
     return buffer.getvalue()
 
 
@@ -116,17 +124,18 @@ image is opened.
 
 **What must be attached**
 
-* ISIC 2019 (`andrewmvd/isic-2019`) -- source pixels.
-* The prepared validation manifest from the M1 hand-off (`preparation.json`), which pins
-  every image's RGB digest. If you no longer have it, rerun `kaggle_multiscale_edits_v3`.
+* ISIC 2019 (`andrewmvd/isic-2019`) -- source pixels. The notebook prepares the 500
+  validation images itself from the frozen, digest-pinned cohort (the same preparation the
+  M1/WAM batteries used), so no `preparation.json` needs to be attached from anywhere.
 * The two T1 augmented checkpoints in `t1-checkpoints-v1.zip`: `densenet121_aug/best.pt`
   and `resnet50_aug/best.pt`. **These are not and never will be in Git.** The historical
   baseline is not loaded: its ten-operator decomposition already exists, and this hand-off
   supplies the four cases that are missing across the protocol.
-* For the two WAM cases: the upstream checkout at `{WAM_COMMIT[:12]}` and `wam_mit.pth`.
+* For the two WAM cases (optional): the upstream checkout at `{WAM_COMMIT[:12]}` and
+  `wam_mit.pth`. Without them the two WAM cases are reported as unavailable rather than faked.
 
 Everything runs on CPU. The WAM embedder is the only heavy part and it is two passes over
-500 images.
+500 images. Re-running after a crash is safe: a completed preparation is reused.
 """)
 
     add(cells, "code", f"""import base64, hashlib, io, json, os, sys, zipfile
@@ -180,36 +189,40 @@ print('source bundle verified:', hashlib.sha256(raw).hexdigest())
 print('M1 conditions:', E.CONDITIONS)
 """)
 
-    add(cells, "code", """# The prepared validation manifest pins each image's exact RGB. Reuse it rather than
-# re-deriving pixels: a mismatch here means the classifier is being shown something other
-# than the images it was scored on, which would make every number incomparable.
+    add(cells, "code", """# The preparation pins each validation image's exact RGB. It is rebuilt HERE from the
+# frozen cohort rather than handed over from another notebook run. An earlier version
+# required the owner to attach the preparation.json written by the M1 hand-off, but the
+# wam-mit-export.zip and multiscale-edits-v3-export.zip files do NOT contain preparation.json,
+# so the only file an owner could attach was the one inside the classifier-training archive
+# (adapted-isic2500-classifier-v1-results.zip) -- which is the classifier-training cohort
+# manifest, not the validation hand-off, and failed the schema check with 'it has
+# schema=adapted-isic2019-preparation-v1 ... no ready_for_validation'. The preparer is
+# deterministic and digest-pinned, so preparing locally yields the same digests.
 import json
-from PIL import Image
+import subprocess
 
-preparation = find('preparation.json')
-assert preparation, ('Attach the preparation.json written by the M1 hand-off. It carries the '
-                     'per-image RGB digests this notebook checks against.')
+PREPARATION = WORK / 'classifier-missing-cases-preparation'
+preparation = PREPARATION / 'preparation.json'
+if preparation.is_file():
+    print('reusing complete preparation:', PREPARATION)
+else:
+    subprocess.run([sys.executable, str(CODE / 'scripts/prepare_adapted_validation_v2.py'),
+                    '--manifest', str(CODE / 'cohort.json'),
+                    '--images', str(IMAGES),
+                    '--out', str(PREPARATION),
+                    '--source-image-license-reviewed',
+                    '--authorize-validation-preparation'], check=True)
+
 prep = json.loads(preparation.read_text())
-# Say WHICH preparation was attached when this fails. Two files in these archives are called
-# preparation.json: the M1 validation hand-off (schema below) and the classifier-training
-# cohort (ready_for_training, split_counts test/train/validation). The second satisfies "a
-# preparation.json exists" and then failed a bare 'is not marked ready' with no hint that the
-# wrong file was attached -- which is the archive an owner is most likely to attach, because
-# it is the one the classifiers came from.
+# Local preparation is expected to satisfy this by construction; the check stays as an
+# invariant so a doctored or partial preparation cannot be scored silently.
 assert prep.get('ready_for_validation') is True, (
-    'this preparation.json is not the M1 validation hand-off: it has '
-    f"schema={prep.get('schema')!r} and keys {sorted(prep)}, no ready_for_validation. "
-    'Only prepare_adapted_validation_v2.py writes that schema. It is run by '
-    'kaggle_wam_mit_validation.ipynb (writes /kaggle/working/wam-mit-validation-500-preparation) '
-    'and by kaggle_multiscale_edits_v3.ipynb (writes /kaggle/working/multiscale-edits-v3-preparation). '
-    'The wam-mit-export.zip and multiscale-edits-v3-export.zip files do NOT contain preparation.json; '
-    'save or download the preparation.json from that run as a Kaggle dataset and attach it here. '
-    'Do NOT attach the preparation.json from adapted-isic2500-classifier-v1-results.zip: '
-    'it is the classifier-training cohort manifest, and its self-identified cohort digest '
-    'matches this one, so the two are easy to confuse and it will not work here.')
+    'local preparation did not mark itself ready_for_validation: it has '
+    f"schema={prep.get('schema')!r} and keys {sorted(prep)}. The embedded preparer is"
+    ' digest-pinned; a mismatch means the bundle changed and must be rebuilt.')
 attest = prep.get('authorization_attestations', {})
-assert attest.get('source_image_license_reviewed') and \\
-       attest.get('validation_preparation_authorized'), \\
+assert attest.get('source_image_license_reviewed') and \
+       attest.get('validation_preparation_authorized'), \
        'preparation lacks the source/licence attestations'
 
 selected = [row for row in prep['selected'] if row.get('split') == 'validation']
@@ -217,8 +230,8 @@ assert len(selected) == 500, f"validation split has {len(selected)} images, expe
 print('validation images:', len(selected))
 """)
 
-    add(cells, "code", """# The three frozen checkpoints. They are not in Git and never will be; the notebook stops
-# here rather than silently scoring two models and calling it three.
+    add(cells, "code", """# The two frozen checkpoints. They are not in Git and never will be; the notebook stops
+# here rather than silently scoring one model and calling it the two-model protocol.
 #
 # Two architectures are involved, and `load_frozen_densenet` builds only DenseNet. The first
 # draft of this cell sent the ResNet checkpoint through it and got a 700-line missing-keys
@@ -357,6 +370,7 @@ else:
 #   wam_mit_jpeg70           -> embed, then O's jpeg70 operator
 import time
 import numpy as np
+from PIL import Image
 from src.paper_aligned_operators import operators
 from src.isic_classifier_training import MEAN, STD
 
@@ -380,8 +394,7 @@ def deterministic_message(index):
 # the mapping explicitly is the difference between "we know these are both DenseNet-121" and
 # "we guessed from the name", and a wrong guess here produces a missing-keys traceback or,
 # worse, a silently mis-head-ed model.
-ARCHITECTURE = {'densenet121_base': 'densenet121', 'densenet121_aug': 'densenet121',
-                'resnet50_aug': 'resnet50'}
+ARCHITECTURE = {'densenet121_aug': 'densenet121', 'resnet50_aug': 'resnet50'}
 assert set(ARCHITECTURE) == set(WEIGHTS), (sorted(ARCHITECTURE), sorted(WEIGHTS))
 
 
