@@ -1,0 +1,265 @@
+\section{Results}
+\label{sec:results}
+
+\subsection{Serialized size}
+\label{sec:size}
+
+Table~\ref{tab:bytes} gives every configuration's exact packet size. The
+complete-digest family spans more than two orders of magnitude,
+\SI{524378}{\byte} at a 4-pixel grid, \SI{131162}{\byte} at 8 pixels and
+\SI{32858}{\byte} at 16 pixels, down to \SI{8282}{\byte} at 32 pixels, while
+the bounded configuration reaches \SI{18620}{\byte} at the 4-pixel grid of
+\cfg{full4}: \SI{505758}{\byte} smaller, a 96.45\,\% reduction. The last column
+separates the five configurations that were executed on all 500 validation images
+from the three bounded budgets whose size follows from Equation~\eqref{eq:bounded}
+without any runner executing them. Every size, including the three unexecuted
+budgets, agrees exactly with the closed form and with the byte count the runner
+itself recorded.
+
+\input{tables/bytes}
+
+\subsection{Fine-map coverage on localised edits}
+\label{sec:coverage}
+
+Table~\ref{tab:coverage} reports the two localised conditions for all five
+configurations that have validation outcomes. Every configuration returns a map for
+all 500 images, so coverage is not what separates them here. Resolution is.
+\cfg{bounded289} and \cfg{full4} share the 4-pixel grid and therefore produce
+identical available-only IoU, $0.8373$ for the copy condition and $0.7946$ for the
+blur surrogate; agreement at the pixel level is expected when the maps agree at the
+tile level, and we report it as a consistency check rather than an independent
+result.
+
+The two grid controls bought at a ninety-plus percent size saving cost far more
+localisation than the coarser neighbour they were expected to resemble:
+\cfg{full8} reports $0.6797$ and $0.6436$.
+\cfg{full16} saves \SI{491520}{\byte} against \cfg{full4} and falls to $0.4658$ and
+$0.4409$; \cfg{full32} saves \SI{516096}{\byte} and falls to $0.2641$ and $0.2498$.
+Fine-map quality therefore degrades far faster than the byte saving grows. The
+dominance statement differs by configuration, and we state each case exactly.
+\cfg{bounded289} (\SI{18620}{\byte}) strictly dominates \cfg{full4}, \cfg{full8} and
+\cfg{full16} on both axes: it is smaller than each of them and matches or beats
+their IoU. Against \cfg{full32} (\SI{8282}{\byte}) it does \emph{not} dominate:
+\cfg{bounded289} pays \SI{10338}{\byte} more, and buys $+0.573$ IoU on the copy
+condition and $+0.545$ on the blur surrogate, with $14\times$ fewer extra
+false-positive pixels (205 against 2{,}953 per image; Figure~\ref{fig:pareto} draws
+the whole family in one view). A designer who values bytes
+above localisation should take \cfg{full32}; a designer who needs a usable map at a
+ninety-six percent saving should take \cfg{bounded289}. The bounded construction
+costs what it saves, and the cost is the abstention described next.
+
+\input{tables/coverage}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/bytes_vs_iou.pdf}
+  \caption{The byte/localisation cliff, drawn from the same executed 500-image
+  validation split as Table~\ref{tab:coverage}. The complete-digest family walks down
+  a cliff as the grid coarsens, while \cfg{bounded289} sits off that curve: a
+  96.45\,\% saving at the \cfg{full4} map. Points are measured, not calculated; the
+  three unexecuted budgets are omitted rather than plotted as if they behaved.}
+  \label{fig:pareto}
+\end{figure}
+
+\subsection{Abstention on global operations}
+\label{sec:abstain}
+
+The seven global conditions (JPEG 70/85/95, resize, two contrast factors, Gaussian
+$\sigma=0.5$) change most tiles, so the bounded decoder's support exceeds
+$t=289$ and it refuses: zero maps across $7\times500=3{,}500$ records. All four
+complete-digest configurations with outcomes return a full map for every one of
+those records.
+\cfg{full4} then reports large \emph{extra} pixel counts rather than missed ones
+(Table~\ref{tab:coverage}), because a global recompression genuinely alters nearly
+every tile, and the map is honest about that. We count abstention separately from
+zero-IoU error throughout: a decoder that says ``I cannot localise this'' is
+informative, whereas a map of zeros presented as a localisation would be wrong.
+
+The per-condition IoU column in Table~\ref{tab:coverage} must be read with care on
+these seven conditions. When almost every tile genuinely changes, ground truth
+covers nearly the whole frame, so IoU is dominated by the size of the true changed
+region and saturates: every grid configuration lands between $0.5589$ and $0.9992$,
+and the spread between them is much smaller than the spread on a localised edit. We
+therefore quote only the Gaussian $\sigma=0.5$ condition, the one case in this block
+where the changed region is a minority of the frame and the statistic still
+separates configurations; for the rest we report coverage and extra pixels, and we
+do not read the IoU ordering as a quality ranking.
+
+\subsection{Capacity phase transition}
+\label{sec:capacity}
+
+Figure~\ref{fig:capacity}(a) sweeps the changed-tile count $k$ over the range
+0 to 350 in steps chosen to straddle each budget, for $t\in\{8,64,289\}$. Fine-map
+availability is $100\,\%$ exactly while $k\le t$ and $0\,\%$ immediately after.
+The transition is sharp, not gradual, which is what a bounded-distance decoder
+should do and what a deployer needs to know: the failure mode is refusal at a
+known threshold, not silent degradation. Because the sweep also covers $k$ far
+above $t$, the plot is not a selection of favourable points.
+
+\subsection{Verification latency}
+\label{sec:latency}
+
+Figure~\ref{fig:capacity}(b) measures verification for the bounded
+configuration at $t=289$ with both backends on one CPU. At $k=0$ the two are
+indistinguishable (\SI{0.02}{\second}); the cost appears only when decoding runs.
+With 64 changed tiles the reference takes \SI{1.79}{\second} against
+\SI{0.55}{\second} compiled ($3.2\times$); at the radius boundary $k=289$ it takes
+\SI{4.24}{\second} against \SI{0.79}{\second} ($5.3\times$). Beyond the radius
+($k=350$) both fall to about \SI{1.5}{\second} and \SI{0.58}{\second}, because
+decoding fails early. Signing is also faster compiled: \SI{1.38}{\second} against
+\SI{0.54}{\second} at $t=289$, and \SI{0.33}{\second} against \SI{0.14}{\second} at
+$t=64$.
+
+Across $t\in\{8,64,289\}$, $10$ edit counts, $2$ seeds and $3$ repetitions, the
+benchmark recorded \textbf{0/18} signing mismatches and \textbf{0/180} verdict or
+map mismatches, with locator coefficients identical on every compared syndrome. The
+timings therefore describe two implementations of one contract. We state them as a
+local microbenchmark on one CPU: not a cross-machine claim, not a deployment
+throughput claim, and not an ISIC latency result.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/capacity_latency.pdf}
+  \caption{Capacity phase transition (A) and measured verification latency at
+  $t=289$ (B), both on seeded synthetic $512\times512$ RGB. Availability is
+  $100\,\%$ exactly while the changed-tile count does not exceed the correction
+  budget and $0\,\%$ after it; the compiled locator preserves byte-identical
+  packets and bit-identical verdicts. Microbenchmark on one CPU, not a
+  cross-machine or medical-pixel latency claim.}
+  \label{fig:capacity}
+\end{figure}
+
+\input{tables/latency}
+
+\subsection{A measured Merkle comparator}
+\label{sec:merkle}
+
+Appendix~\ref{app:merkle} previously costed a signed Merkle manifest without running
+it. We now execute it on the same seeded synthetic pixels as Section~\ref{sec:capacity}: a fixed
+\SI{122}{\byte} sidecar plus \SI{482}{\byte} per changed tile
+(Table~\ref{tab:merkle}), against \cfg{bounded289}'s flat \SI{18620}{\byte}. Neither
+dominates. Below $k=39$ the Merkle answer is smaller; by $k=289$ it is
+\SI{139420}{\byte}, $7.5\times$ larger, and it does not exceed \cfg{full4} until
+$k=1{,}088$. The bounded construction buys generality up to a hard radius; Merkle buys
+exactness for arbitrary $k$ at a cost that grows with the damage.
+
+The security properties differ more than the byte counts. A Merkle path proves one tile
+was genuine at signing and has since changed, because the path must reproduce the signed
+root, and a fabricated original leaf is rejected. It does not prove the receiver was told
+about \emph{every} changed tile, since a sender can withhold proofs; establishing the
+absence of other changes costs a full walk of $16{,}384\times482$ bytes, which we do not
+claim as a practical cost. The bounded decoder either answers completely or abstains.
+That is a different contract, not a better one, which is why the two are reported side
+by side rather than ranked.
+
+\input{tables/merkle}
+
+\subsection{Why byte-level integrity is the right contract here}
+\label{sec:classifier}
+
+The operators we certify are not cosmetic. On the same 500 images,
+Table~\ref{tab:classifier} reports the adapted DenseNet121 without augmentation.
+JPEG $q{=}70$ raises accuracy from $86.4$ to $89.2\,\%$ while melanoma sensitivity falls
+from $58.9$ to $39.3\,\%$: the model improves on the majority class by failing where it
+matters, which accuracy alone reports as harmless.
+
+The margin column is the mechanism. With $p_{\mathrm{MEL}}$ the melanoma probability,
+the mean of $\ln(p_{\mathrm{nonMEL}}/p_{\mathrm{MEL}})$ over the MEL images is exactly the
+two-logit difference for a two-class softmax, so the sign of a change is not a modelling
+choice. Unmodified it is $-0.110$: the melanoma logit leads on average, the check that
+the reconstruction is not inverted. JPEG $q{=}70$ moves it by $+0.55$ and flips the sign, so the average melanoma
+image now falls on the non-melanoma side of the boundary. A large change alone does not
+predict a ranking loss: Gaussian $\sigma{=}0.5$ moves the margin as far as JPEG
+$q{=}85$ and keeps its ranking. For the base model JPEG $q{=}70$ costs both; the two
+augmented models show the other failure mode, where the ranking survives and only the
+operating point moves; a deployer repairs those differently, by recalibration or
+retraining, and accuracy cannot separate them.
+
+This is a measurement on returned records from a validation split that also took part
+in checkpoint selection; its 56 MEL images mean one image moves sensitivity by $1.8$
+points, so the reading is a descriptive rule on $\Delta\mathrm{AUC}$, not a test.
+Not a clinical result, a diagnosis, or evidence about patient care. The archive holds probabilities and per-image hashes, not logits
+and not checkpoints: the margin is exact, absolute logits are not recoverable and are not
+reported. The two marked rows are localised edits inside this study, not the
+detector study's same-named conditions, which come from a different run with different
+seeds; the two are never joined.
+
+\input{tables/classifier}
+
+\subsection{Edit size and shape, on real medical pixels}
+\label{sec:multiscale}
+
+The coverage results above use two fixed $32\times32$ squares. A tile-granular map
+should not be assumed to behave the same way when the edit is smaller, larger, or
+irregular, and this section measures that rather than assuming it. Six conditions
+span four square sizes and two irregular shapes, each at all five configurations:
+$500\times6\times5=15{,}000$ records, with four independently checked invariants and
+zero violations.
+
+\input{tables/multiscale}
+
+Two effects are visible. IoU falls monotonically as the grid coarsens, within every
+condition and by a similar ratio, so the ranking of configurations does not depend on
+edit size. Absolute IoU rises with edit size, from $0.725$ on \texttt{copy16} to
+$0.928$ on \texttt{copy80}, because a larger edit supports more tiles and a coarse
+map's fixed quantisation error costs proportionally less.
+
+The abstention rule holds without exception: in $2{,}500$ audited records it refuses
+exactly when the edit exceeds $t=289$ and answers exactly when it does not. The
+elliptical condition is excluded from that audit by design, because it straddles the
+budget; it split $306$ answered to $194$ abstained. That split is the behaviour a
+bounded construction should have -- a single global threshold applied to edits whose
+support varies case by case -- and a uniform outcome would have told us the condition
+was not doing its job.
+
+One negative result belongs here. An earlier run reported six conditions while
+applying one operator to all of them: six groups of rows, six labels, identical
+numbers, nothing flagged. The invariants above exist because that failure was
+invisible, and the gate recomputes them from the returned rows rather than trusting a
+summary.
+
+\subsection{A neural baseline is not interchangeable with a proof}
+\label{sec:wam}
+
+The detached constructions emit a compact proof that a tile was genuine when signed and
+has since changed; a neural watermark embeds the mark in the pixels and detects it
+statistically. These are different contracts: the comparison says what the difference
+costs, never that one is better.
+
+\input{tables/wam}
+
+Table~\ref{tab:wam} reports the MIT-licensed watermark-anything checkpoint on the same
+500 images, all fifteen cases across the four families -- including the classic
+$32\times32$ tamper square that the first return silently dropped to a case-key
+collision with the multi-scale battery. Its fidelity is measured here rather than quoted: PSNR
+\SI{43.34}{\decibel} mean, SSIM $0.9783$, and the embedded 32-bit message recovered
+exactly on every intact image. Its localisation behaviour must not be read as a weak
+result. The upstream mask localises where the watermark \emph{survives}, so on an edit
+that erased it the response is anti-correlated with the truth mask by construction, and
+mean AUC falls to $0.002$ on the elliptical condition. The pixel $F_1$ at a $1\,\%$
+false-positive budget is therefore near zero for reasons unconnected to detector quality:
+the threshold is a watermark-presence threshold applied to a tamper question. The
+pooled pixel AUC recorded with it is $0.543$ on a stride-$8$ subsample
+($15.36\times 10^{6}$ pixels), essentially at chance, and we report the operating
+point rather than quoting the $F_{1}$ as either a failure or a localisation result.
+
+The caution applies in the other direction too. The benign operations show average
+precision of $0.60$ to $0.999$, which is not evidence of good localisation: those edits
+change $150$k to $260$k of the $262{,}144$ pixels, so a mask that fires everywhere
+scores highly. Average precision must be read beside the changed-pixel column. Two
+further limits attach to every number here: absolute logits are not recoverable from the
+checkpoint's outputs, so no calibration claim follows, and statistical detection is not
+attestation. Nothing licenses pooling a zero-byte sidecar with a nonzero pixel
+distortion into one ordering of "better".
+
+\subsection{Summary of what is and is not measured}
+
+Table~\ref{tab:bytes} lists eight sizes. Five configurations were executed on all
+500 validation images and carry outcomes: \cfg{full4}, \cfg{full8}, \cfg{full16},
+\cfg{full32} and \cfg{bounded289}. Three -- \cfg{bounded64}, \cfg{bounded128} and
+\cfg{bounded320} -- appear as sizes because the wire format fixes them and no runner
+executes them, so they carry no outcome and no claim. The capacity and
+latency results are measured on synthetic pixels. The coverage and abstention
+results on medical pixels are measurements on the 500-image validation split. No
+cell in this paper mixes the two sources, and no interval is patient-level: the
+validation cohort is image-level and descriptive.

@@ -1,0 +1,81 @@
+\section{Introduction}
+
+Integrity verification and localisation are often discussed as one problem. They
+are two. A signed digest answers whether a received image matches a signed
+reference under a trusted key; it says nothing by itself about \emph{where} the
+pixels changed. A mismatch map helps a human inspect an alteration, but its storage
+cost, its granularity and its behaviour when decoding fails decide whether the map
+can be trusted at all.
+
+This paper asks one narrow systems question: \emph{under a fixed
+$512\times512$ RGB representation, how do serialized evidence size, verification
+time and fine-map coverage trade off between complete signed tile digests and a
+bounded signed syndrome representation?} We deliberately do not ask whether a
+lesion was removed or whether one family of methods beats another. We do report one
+classifier measurement (Section~\ref{sec:classifier}), but as motivation for certifying
+pixels rather than as a clinical claim: it shows that two operations which leave the
+images visually plausible move a frozen classifier's melanoma margin across its own
+decision boundary, which is an argument that the pixel-level contract is worth
+specifying precisely. It is a measurement on returned records from a validation split
+that also participated in checkpoint selection, not a diagnosis, not a harm result, and
+not evidence about patient care. Ground truth throughout is the exact decoded-RGB difference, not
+semantic tissue change. A localised Gaussian-blur patch is a surrogate operation;
+it is not validated lesion removal.
+
+Our contributions are bounded and each is tied to an artifact:
+
+\begin{enumerate}
+  \item An exact serialized-byte accounting for eight detached-evidence
+        configurations at $512\times512$ (four tile grids, four bounded budgets),
+        with packet overhead made explicit and with every configuration's size
+        reproducible from a closed-form expression that a unit test checks against
+        the implementation (Section~\ref{sec:wire}).
+  \item A measured coverage and resolution result for the five configurations that
+        have validation outcomes: fine maps are available for all 500 images on the
+        localised conditions, but resolution collapses with the grid, so
+        \cfg{bounded289} returns the \cfg{full4} map at \SI{18620}{\byte} while
+        \cfg{full16} and \cfg{full32} lose most of their localisation for a similar
+        saving; the bounded decoder also abstains on all 3{,}500
+        global-operation records while complete digests still return maps
+        (Section~\ref{sec:coverage}). We report
+        abstention separately from zero-overlap error, because the two mean
+        different things to a deployer.
+  \item A motivation measurement on the same 500 images and the same ten operators: we
+        recover the classifier's two-class logit margin exactly from returned
+        probabilities and show that JPEG $q{=}70$ raises accuracy while flipping the
+        melanoma images' margin across the decision boundary, an effect no accuracy
+        column reports (Section~\ref{sec:classifier}). This is offered as motivation
+        for a pixel-level contract, not as a diagnostic result.
+  \item A measured capacity/latency characterisation: the bounded decoder returns a
+        map exactly while the changed-tile count $k$ does not exceed the
+        correction budget $t$, and a compiled locator removes most of the
+        \cfg{bounded289} verification cost while preserving bit-identical
+        packets and verdicts (Section~\ref{sec:capacity}).
+\end{enumerate}
+
+We use established cryptographic and coding ingredients: SHA-256 tile digests,
+Ed25519 signatures, and Berlekamp--Massey decoding over
+$\mathrm{GF}(2^{16})$. Nothing here is offered as a new hash, a new signature
+scheme, a new error-correcting code, or a state-of-the-art result. The
+contribution is the accounting and the measurement, reported together for the first
+time on a matched comparison grid.
+
+\paragraph{Provenance and reproducibility.}
+The validation stage exists in two versions. Version~1 was executed elsewhere; its
+returned records were checked for cardinality, packet structure, signature
+consistency against the returned public key, and recomputed map metrics, but the
+operators were not replayed from source pixels in our environment, so we label
+those numbers \emph{returned validation records}. Version~2 adds \cfg{full16},
+\cfg{full32} and an accelerated \cfg{bounded289}, is fully specified in this
+repository, and is launched by a single command that refuses a mismatched cohort
+digest, an existing output directory, or a missing authorization attestation; the
+synthetic fixture path and every safeguard are covered by the test suite. Version~2
+was executed on the fixed 500-image validation split with a cohort manifest whose
+SHA-256 is pinned in the runner, so the evidence directories required to reproduce
+it are distributed with the results rather than alongside them. The five executed
+configurations -- \cfg{full4}, \cfg{full8}, \cfg{full16}, \cfg{full32} and
+\cfg{bounded289} -- therefore carry validation outcomes on all 500 images; the three
+remaining bounded budgets, \cfg{bounded64}, \cfg{bounded128} and \cfg{bounded320},
+appear as sizes only, because no runner executes them. The capacity/latency results
+of Section~\ref{sec:capacity} are a separate measurement on seeded synthetic RGB and
+are never pooled with the medical results.

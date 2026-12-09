@@ -1,3 +1,14 @@
+> **SUPERSEDED (2026-12-05).** The live manuscript is the venue-agnostic LaTeX set in
+> [`paper/`](../paper/README.md); compile from `paper/main.tex`. This Markdown draft is
+> retained only as the narrative history of the v1 returned-record analysis. It is
+> **not** submission-ready and **not** the file to edit: it targets a venue whose
+> deadline has passed, it keeps the retired "receipt-audited" framing in its title,
+> and its numbers are a subset of the tables now generated automatically into
+> `paper/tables/`. Everything quoted here that still holds is sourced from
+> `deliverables/track_a_serialized_costs.csv` and
+> `deliverables/track_a_returned_validation_summary.csv`; the capacity and latency
+> results in the LaTeX manuscript are newer and are not in this file.
+
 # Detached integrity evidence under a localization budget
 ## A receipt-audited validation-stage comparison on 512 × 512 dermoscopic RGB images
 

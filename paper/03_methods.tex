@@ -1,0 +1,124 @@
+\section{Methods}
+
+\subsection{Evidence configurations and wire format}
+\label{sec:wire}
+
+All configurations, including the Merkle baseline measured in Section~\ref{sec:merkle} and specified in Appendix~\ref{app:merkle}, leave the image pixels untouched; the evidence is a
+detached, signed byte string. For a $512\times512$ RGB image and a $b\times b$
+tile grid, a complete-digest packet is a 26-byte header, one 32-byte SHA-256 digest
+per tile, and a 64-byte Ed25519 signature:
+\begin{equation}
+  S_{\mathrm{full}}(b) = 26 + 32\left(\frac{512}{b}\right)^{2} + 64,
+  \qquad b\in\{4,8,16,32\}.
+  \label{eq:full}
+\end{equation}
+The bounded configuration stores a signed ordered root plus $2t$ power-sum
+moments over sixteen 16-bit digest lanes, each moment 32 bytes, with 64 bytes per
+correction unit:
+\begin{equation}
+  S_{\mathrm{bnd}}(t) = 28 + 32 + 64t + 64,
+  \qquad 1\le t\le 320.
+  \label{eq:bounded}
+\end{equation}
+Equations~\eqref{eq:full} and~\eqref{eq:bounded} are checked against the
+implementation by a unit test, so the sizes in Table~\ref{tab:bytes} cannot drift
+from the code that produces the packets.
+
+The budget $t=289=17^{2}$ is not arbitrary. At the 4-pixel grid a $64\times64$
+localised edit covers 256 tiles when it aligns with the grid and up to 289 when it
+straddles tile boundaries, so 289 is the smallest square-tile budget that keeps the
+decoder exact across a $64\times64$ edit plus grid-edge spill; the earlier prototype
+radius of 64 was too small for the edits this paper actually measures.
+
+For original digests $h_i$ and received digests $h'_i$, each 256-bit digest is read
+as sixteen elements of $\mathrm{GF}(2^{16})$ with the field polynomial
+$x^{16}+x^{12}+x^{3}+x+1$ (hex \texttt{0x1100b}). The verifier forms lane
+differences $\Delta_{i,\ell}$ and recomputes the signed moments
+$S_{j,\ell}=\sum_i i^{\,j} h_{i,\ell}$ for $j=0,\dots,2t-1$, tile positions
+$i=1,\dots,n$. It locates candidate changed positions with a Berlekamp--Massey
+locator, solves the lane differences, reconstructs candidate original digests, and
+\emph{only then} checks the signed ordered root before exposing any fine map. A
+failed decode, an over-budget support, or a root mismatch yields no map; the
+verdict remains \texttt{FAILED\_INTEGRITY} with a reason code, which is not the same
+as a map of zeros.
+
+\subsection{Threat model}
+\label{sec:threat}
+
+The adversary may arbitrarily modify the received pixels after signing, but cannot
+forge the Ed25519 signature and cannot alter the detached sidecar without detection,
+so the verifier's decision reduces to whether the pixels still agree with the signed
+digests, not to whether the sidecar is trustworthy. The receiver verifies the
+signature over the ordered digest root before exposing any localisation map, which
+means a tampered sidecar yields a verdict rather than a plausible-looking map. The
+bounded syndrome is deliberately \emph{not} claimed to be a secure sketch, and it is
+not adversarially unforgeable: an attacker who knows $t$ can intentionally change
+more than $t$ tiles to force an abstention, converting a localisation into a refusal.
+That is a denial of localisation, not a forgery, and we count it as such; the
+construction is a capacity-bounded localisation aid on top of a sound integrity
+check, and the integrity check is what the security argument rests on.
+
+\subsection{Operators, ground truth and metrics}
+
+Ten deterministic operators are applied per image with seed $2301+i$ for validation
+index $i$: intact; a $32\times32$ patch copy; a $32\times32$ local Gaussian-blur
+surrogate; JPEG at qualities 70, 85 and 95 with 4:4:4 sampling; a 90\,\% resize with
+bicubic restoration; contrast factors $0.9$ and $1.1$; and Gaussian filtering with
+$\sigma=0.5$. Pixel truth is exact per-pixel inequality against the prepared RGB
+source. A method's map marks changed tiles at its configured grid; pixel IoU is
+computed after expanding the tile map to pixels and is reported \emph{only} when a
+map exists. An abstention is not an IoU of zero.
+
+Reported outcomes are serialized bytes per image, the integrity verdict, fine-map
+availability, available-only mean pixel IoU, aggregate missed and extra pixels for
+available maps, and verification time. Paired latency differences resample source
+images, not records.
+
+\subsection{Compiled locator and parity contract}
+
+The pure-Python locator is $O(t^2)$ per non-zero lane. We added a compiled
+translation of the same Berlekamp--Massey loop (Numba JIT, with a clean
+pure-Python fallback selected by an environment variable). This is an engineering
+optimisation of a textbook algorithm, not a new code. The parity contract is
+strict: for every configuration in the benchmark grid the two backends must emit
+byte-identical packets and bit-identical verdicts and maps, otherwise the
+benchmark aborts rather than reporting a timing. Locator coefficients are compared
+directly. Parity is a property we assert, not something we infer from equal
+accuracy.
+
+\subsection{Hardware and protocol recording}
+
+The benchmark records platform, machine, Python, NumPy and Numba versions alongside
+every timing, and the validation launcher writes an \texttt{environment.json} that
+names the locator backend that actually served the run. Wall-clock seconds are a
+record of system run time; they are not a cryptographic attestation of when a run
+happened or by whom. The returned public key is packaged with its SHA-256
+fingerprint for out-of-band recording; that fingerprint binds a return internally
+and does not authenticate the issuer's identity.
+
+\subsection{Authorization, cohort, and split discipline}
+
+The cohort is frozen by SHA-256 and its membership and per-split counts are
+verified before any pixel is hashed. The runner opens validation images only, is
+hard-coded to \texttt{test\_accessed = False}, requires two explicit attestations,
+and refuses to overwrite an existing output directory. The 500-image internal
+holdout and PH2 are excluded from every claim in this paper; no number here is
+derived from either.
+
+\subsection{Data availability and licensing}
+\label{sec:data}
+
+All medical-image results in this paper are computed on the 500-image validation
+split of the ISIC 2019 Challenge dataset, which the challenge organisers released
+under a Creative Commons Attribution--NonCommercial 4.0 International (CC BY-NC 4.0)
+licence. The dataset was assembled by the International Skin Imaging Collaboration
+from contributors including the Hospital Cl\'inic de Barcelona, the Medical
+University of Vienna, Memorial Sloan Kettering Cancer Center, the Melanoma Institute
+Australia, the University of Queensland and the University of Athens. We use it
+here for non-commercial research only, we redistribute no image, and a reader who
+wants the pixels must obtain them from the challenge organisers under the same
+licence. What this repository does redistribute is derived, aggregate, non-pixel
+evidence: serialized byte counts, coverage counts, per-condition IoU summaries and
+packet digests. No raw medical image, no model weight and no private key is
+committed. The 500-image internal holdout and the PH2 collection are not used
+anywhere in this work.

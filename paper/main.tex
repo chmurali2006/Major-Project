@@ -1,0 +1,70 @@
+% Venue-agnostic manuscript. Switch the class block below, nothing else.
+%
+% IEEE (6 pp):        \documentclass[conference]{IEEEtran}
+%                     \usepackage{cite}  \bibliographystyle{IEEEtran}
+% ACM (6-10 pp):      \documentclass[sigconf]{acmart}
+%                     \bibliographystyle{ACM-Reference-Format}
+% Springer LNCS (8-10 pp):
+%                     \documentclass{llncs}
+%                     \bibliographystyle{splncs04}
+%
+% ANONYMIZE: for double-blind review, use the venue's anonymous option and fill the
+% placeholder author block. No institution, repository URL or account appears anywhere
+% in the numbered modules; only this file carries author metadata.
+
+\documentclass[10pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{siunitx}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage{authblk}
+
+\newcommand{\cfg}[1]{\textsf{#1}}
+
+% siunitx knows \second but not \byte; without this declaration every
+% \SI{..}{\byte} is an undefined control sequence and no engine can build the
+% PDF. It went unnoticed because this repository had no engine to try it with.
+\DeclareSIUnit\byte{B}
+% Likewise \decibel. The same class of mistake: an undocumented siunitx unit that
+% only fails at compile time, and only in the venue that uses it.
+\DeclareSIUnit\decibel{dB}
+
+% Tables that need the full text width are wrapped in \iftwocol, which the venue
+% preamble in scripts/compile_paper.py switches on for two-column classes. The
+% article layout here is single column, so the ordinary float is correct.
+% \newif creates \twocoltrue and \twocolfalse; note that the "if" form with "false"
+% appended is a single control word, because a control word runs to the last letter.
+\newif\iftwocol\relax
+\twocolfalse
+
+\title{Detached integrity evidence under a localisation budget:\\
+storage, verification latency, and map coverage for 512\,$\times$\,512 RGB images}
+
+\author[1]{Author One}
+\author[1]{Author Two}
+\affil[1]{Affiliation withheld for double-blind review}
+
+\date{}
+
+\begin{document}
+\maketitle
+
+\input{00_abstract}
+\input{01_introduction}
+\input{02_related_work}
+\input{03_methods}
+\input{04_results}
+\input{05_limitations}
+\input{06_conclusion}
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\appendix
+\input{supplement}
+
+\end{document}

@@ -23,5 +23,20 @@ data/**/*.nii*
 .kaggle/
 kaggle.json
 
-# Returned experiment archives stay local; retain compact derived evidence instead
-/google_drive/*.zip
+# Connector download staging. Returned result archives, notebooks and any pixels
+# stay local; only compact derived evidence is retained in the repository.
+/google_drive/
+
+# Archives are distributed via GitHub Releases, never tracked.
+*.zip
+*.7z
+*.tar
+*.tar.gz
+*.tgz
+
+# Synthetic-only figures are regenerated locally; photo-bearing figures are never tracked.
+docs/figures/*.png
+docs/figures/*.jpg
+docs/figures/*.svg
+deliverables/review/
+deliverables/compiled/

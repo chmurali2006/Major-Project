@@ -289,7 +289,7 @@ Do **not** claim:
 | File/location | Role |
 |---|---|
 | `PROJECT_CONTEXT_MASTER.md` | Authoritative crosswalk/status snapshot; start here. |
-| `deliverables/PROJECT_CONTEXT_BUNDLE_2026-10-19.zip` and `deliverables/PACKAGE_MANIFEST.csv` | Curated source/context/evidence package with per-file SHA-256 inventory; raw pixels, weights and unscreened archives excluded. |
+| `deliverables/PROJECT_CONTEXT_BUNDLE_2026-10-19.zip` (Release-only; rebuild with `python scripts/build_context_package.py`) and `deliverables/PACKAGE_MANIFEST.csv` | Curated source/context/evidence package with per-file SHA-256 inventory; raw pixels, weights and unscreened archives excluded. |
 | `README.md`, `RUNNING.md`, `PROTOCOL_V2.md` | Root project entry point, safe current run guidance, and the separate RGB-HMAC v2 protocol. Legacy `heldout` workflow is revoked. |
 | `src/`, `scripts/`, `tests/` | Implementation, runners, audits and software verification. Tests are engineering evidence, not research outcomes. |
 | `deliverables/TEST_SPLIT_RECOVERY_DECISION.md` | Controlling recovery-closed decision and condition for reopening. |

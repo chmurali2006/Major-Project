@@ -46,5 +46,54 @@ class TrackACostTests(unittest.TestCase):
             self.assertIn("wire-format calculation only", output.read_text(encoding="utf-8"))
 
 
+class TrackAV2AggregationTests(unittest.TestCase):
+    def test_v2_run_promotes_full16_and_full32_to_measured(self):
+        import json
+        with tempfile.TemporaryDirectory() as directory:
+            run = Path(directory) / "run"
+            run.mkdir()
+            rows = []
+            for method, size in (("full4", 524378), ("full8", 131162), ("full16", 32858),
+                                 ("full32", 8282), ("bounded289", 18620)):
+                for case, available in (("copy32", True), ("jpeg70", method != "bounded289")):
+                    for index in range(2):
+                        rows.append({
+                            "image_id": f"v{index}", "case": case, "method": method,
+                            "seconds": 0.5, "evidence_bytes": size,
+                            "fine_map_available": available,
+                            "pixel_iou": 0.8 if available else None,
+                            "missed_pixels": 0 if available else None,
+                            "extra_pixels": 10 if available else None,
+                        })
+            (run / "rows.jsonl").write_text("\n".join(json.dumps(r) for r in rows) + "\n")
+            (run / "summary.json").write_text(json.dumps({
+                "schema": "adapted-validation-v2-summary", "completed": True,
+                "images": 2, "rows": len(rows), "invariant_violations": 0}))
+            data = MODULE.read_v2_run(run)
+            self.assertEqual({row["method"] for row in data["groups"]},
+                             {"full4", "full8", "full16", "full32", "bounded289"})
+            output = Path(directory) / "costs.csv"
+            MODULE.write_costs(output, {"full4", "full8", "full16", "full32", "bounded289"})
+            text = output.read_text(encoding="utf-8")
+            self.assertEqual(text.count("measured configuration"), 5)
+            # The four configurations that were not run stay explicitly unmeasured.
+            self.assertEqual(text.count("wire-format calculation only"), 3)
+            for measured in ("full16", "full32"):
+                line = next(l for l in text.splitlines() if l.startswith(measured + ","))
+                self.assertIn("true,measured configuration", line)
+
+    def test_incomplete_v2_run_is_rejected(self):
+        import json
+        with tempfile.TemporaryDirectory() as directory:
+            run = Path(directory) / "run"
+            run.mkdir()
+            (run / "rows.jsonl").write_text("")
+            (run / "summary.json").write_text(json.dumps({
+                "schema": "adapted-validation-v2-summary", "completed": False,
+                "images": 500, "rows": 0, "invariant_violations": 0}))
+            with self.assertRaises(ValueError):
+                MODULE.read_v2_run(run)
+
+
 if __name__ == "__main__":
     unittest.main()

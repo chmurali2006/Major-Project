@@ -1,0 +1,35 @@
+{
+  "schema": "siim-patient-bootstrap-v1",
+  "files": {
+    "records.json": "c43c64c001f4969c00386b1800f3f15f4865e277ea785f9dcb2d5b9969ef97f6",
+    "intervals.json": "c18451ab0ab45b8543f93f8e9012d73b3d698a5a39f8b757ee5e6ff175c80d9c"
+  },
+  "bootstrap_replicates": 2000,
+  "bootstrap_seed": 20201127,
+  "edit_tiles": 1024,
+  "configurations": [
+    "full4",
+    "full8",
+    "full16",
+    "full32",
+    "bounded289"
+  ],
+  "fpr_targets": [
+    0.01,
+    0.05
+  ],
+  "patients": 1574,
+  "images": 5000,
+  "subset_images": 5000,
+  "subset_rule": "seeded SHA-256 rank of image_name, label-blind; applied only if the corpus is larger than subset_images",
+  "limits": [
+    "SIIM-ISIC 2020 only. Never pooled with ISIC 2019: different annotation protocol and negative prevalence.",
+    "A measure of detector behaviour under a synthetic self-copy edit, not of lesion change.",
+    "No clinical claim, and no patient-level risk estimate.",
+    "Every image here was edited, so no row can yield a false-positive rate.",
+    "tile_precision is measured against the detector own per-pixel difference,",
+    "not the self-copy region, which would make it 1.0 by construction.",
+    "Coverage is a printed self-check, not a result: it is 1.0 by construction.",
+    "Bootstrap parameters were fixed before the run and are recorded here."
+  ]
+}

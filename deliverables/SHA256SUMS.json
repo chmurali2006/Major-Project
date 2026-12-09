@@ -1,5 +1,5 @@
 {
-  "keyswm-ready.zip": "167fc63025751d395a55b31b8e273af8eaa9415cdc66dd72358b84874e97c51b",
-  "keyswm-project.zip": "83491593961a1780dc4c131618a087a742afdb0f4e738a493ff99fc26f40c7e4",
-  "keyswm_isic2019.ipynb": "65782d394d97ae0fc92d181cbf76050f3cbf587034e9577320af29de29634039"
+  "note": "Retired. This file recorded digests of keyswm-project.zip and keyswm-ready.zip, which are no longer tracked in Git. Archives are distributed through GitHub Releases with a generated SHA256SUMS asset.",
+  "rebuild": "python scripts/build_release.py",
+  "policy": "deliverables/RELEASE_HYGIENE_RECORD.md"
 }

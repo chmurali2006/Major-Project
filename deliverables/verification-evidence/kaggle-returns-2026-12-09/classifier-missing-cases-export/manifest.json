@@ -1,0 +1,15 @@
+{
+  "schema": "classifier-missing-cases-export-v1",
+  "files": {
+    "probabilities.json": "f1cd6475d59bf5aac678e8146e498c3512f2350b3899156ab1e7eda15d5a1737"
+  },
+  "cohort_sha256": "c524a43fce2951dbd68514a94d60610a8daa4f88fd40b8b93c53ee1f03f5aa42",
+  "cases": [
+    "copy64",
+    "ellipse_inpaint"
+  ],
+  "cases_unavailable": [
+    "wam_mit_intact",
+    "wam_mit_jpeg70"
+  ]
+}

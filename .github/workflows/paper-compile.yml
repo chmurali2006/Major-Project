@@ -1,0 +1,101 @@
+name: paper-compile
+
+# A real TeX compile, which no sandbox without a TeX distribution can do. This is the
+# only job that turns the page estimate in check_page_budget.py into a measured page
+# count, so it is deliberately separate from conference-gates.yml: if it fails, the
+# reason should be visible as "the manuscript does not compile", not buried in a
+# release-hygiene result.
+on:
+  push:
+    branches: [main]
+    paths: ["paper/**", "scripts/compile_paper.py", ".github/workflows/paper-compile.yml"]
+  pull_request:
+    paths: ["paper/**", "scripts/compile_paper.py", ".github/workflows/paper-compile.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        venue: [ieee, acm, lncs]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      # IEEEtran, acmart and llncs are all in texlive-publishers. texlive-fonts-extra
+      # is not optional: acmart's default Liberty fonts live there, and without them
+      # pdfTeX falls back to bitmap Computer Modern and microtype dies with "auto
+      # expansion is only possible with scalable fonts" (cm-super and lmodern are the
+      # fallback Type1 sets). texlive-plain-generic supplies binhex.tex, which acmart
+      # pulls in through xcolor/colortbl in some code paths (`File binhex.tex not
+      # found` is otherwise fatal). No `-recommends` keeps everything else small.
+      - name: Install TeX Live
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends \
+            texlive-latex-base texlive-latex-recommended texlive-latex-extra \
+            texlive-publishers texlive-science texlive-fonts-recommended \
+            texlive-fonts-extra cm-super lmodern \
+            texlive-bibtex-extra texlive-plain-generic \
+            latexmk
+          python -m pip install --upgrade pip
+          python -m pip install pypdf
+
+      - name: Compile ${{ matrix.venue }}
+        run: python scripts/compile_paper.py --class ${{ matrix.venue }} --keep
+
+      # Surface the result where it survives a failed build and a blocked artifact
+      # download: the job summary, a workflow annotation, and (on success) the step's
+      # own output. A page count that only exists inside a failed job's artifact is
+      # not a reported measurement.
+      - name: Record the page count
+        if: always()
+        run: |
+          python - <<'PY'
+          import json, pathlib
+          path = pathlib.Path("deliverables/compiled/paper-compile.json")
+          if not path.is_file():
+              print("::error title=No compile report::the build produced no report")
+              raise SystemExit(0)
+          data = json.loads(path.read_text())
+          lines = ["| venue | status | body pp | total pp | ceiling | within | overfull |",
+                   "|---|---|---|---|---|---|---|"]
+          for r in data.get("results", []):
+              lines.append("| {class} | {status} | {body_pages} | {pages} | {ceiling} | {within_ceiling} | {overfull_hboxes} |".format(**r))
+              if r.get("status") == "pass":
+                  print(f"::notice title={r['class']} pages::body {r['body_pages']} pp, "
+                        f"total {r['pages']} pp, ceiling {r['ceiling']}, "
+                        f"within={r['within_ceiling']}, {r['overfull_hboxes']} overfull boxes")
+                  for detail in r.get("overfull_detail", [])[:8]:
+                      print(f"::warning title={r['class']} overfull::{detail}")
+              else:
+                  tail = " ".join((r.get("tail") or "").split())[-700:]
+                  print(f"::error title={r['class']} failed to compile::{tail}")
+          summary = "\n".join(lines)
+          print(summary)
+          step = pathlib.Path("$GITHUB_STEP_SUMMARY")
+          with step.open("a", encoding="utf-8") as handle:
+              handle.write("### Paper compile\n\n" + summary + "\n")
+          PY
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: compiled-${{ matrix.venue }}
+          path: |
+            deliverables/compiled/*.pdf
+            deliverables/compiled/*.json
+          if-no-files-found: warn
+
+# Reporting the page count back to the paper's own budget check is a deliberate
+# manual step: a compiled count and the estimator's count are different measurements,
+# and silently overwriting one with the other would hide exactly the drift the
+# estimator's half-page allowance is meant to absorb.

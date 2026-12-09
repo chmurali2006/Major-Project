@@ -1,0 +1,109 @@
+{
+  "schema": "adapted-validation-v2",
+  "cohort_sha256": "c524a43fce2951dbd68514a94d60610a8daa4f88fd40b8b93c53ee1f03f5aa42",
+  "preparation_sha256": "8aa98cd70530a8db716965c4c5c3d140c6d21bb02f4a2e47bd32947e5f30f4c8",
+  "split": "validation",
+  "cohort_split_counts": {
+    "train": 1500,
+    "validation": 500,
+    "test": 500
+  },
+  "images": 500,
+  "seed_rule": "2301 + fixed validation index",
+  "operators": {
+    "copy_patch": 32,
+    "jpeg_quality": [
+      70,
+      85,
+      95
+    ],
+    "jpeg_subsampling": 0,
+    "resize_scale": 0.9,
+    "resize_rounding": "round",
+    "resize_interpolation": "Pillow bicubic down and restore",
+    "contrast_factors": [
+      0.9,
+      1.1
+    ],
+    "contrast_operator": "Pillow ImageEnhance.Contrast (mean-grey pivot)",
+    "global_blur_sigma": 0.5,
+    "local_blur_sigma": 2.0,
+    "gaussian_truncate": 4.0,
+    "gaussian_boundary": "reflect",
+    "local_blur_note": "32square Gaussian-blurred surrogate; NOT verified semantic lesion removal"
+  },
+  "configs": [
+    {
+      "name": "full4",
+      "parameter": 4,
+      "block": 4,
+      "backend": "reference"
+    },
+    {
+      "name": "full8",
+      "parameter": 8,
+      "block": 8,
+      "backend": "reference"
+    },
+    {
+      "name": "full16",
+      "parameter": 16,
+      "block": 16,
+      "backend": "reference"
+    },
+    {
+      "name": "full32",
+      "parameter": 32,
+      "block": 32,
+      "backend": "reference"
+    },
+    {
+      "name": "bounded289",
+      "parameter": 289,
+      "block": 4,
+      "backend": "accelerated"
+    }
+  ],
+  "environment": {
+    "python": "3.13.18 (main, Oct 26 2026, 15:28:15) [GCC 13.3.0]",
+    "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "processor": "x86_64",
+    "numpy": "2.1.3",
+    "pillow": "13.0.0",
+    "cryptography": "50.0.2"
+  },
+  "source_sha256": {
+    "runner": "ddf4127b263a2a8be304b187c71622b0540139ba61b2e5c9dcac98f9dbb6ef9d",
+    "preparation": "237cc35def4accb8e3e9b7adcb378eeec510402b8bcfc3d9b01029f25c884e4b",
+    "reviewer": "8dc4472f8424d59a07aad342809f15e7a0b9a002fc0604a62ab39443f8770d49",
+    "packager": "e098874697f4b845e90b4330cebddfc764045cc765dff5bb41fec31aa2797d29",
+    "binary_signed_grid": "544e00577f870362d123c40da1e7b4af908d4f4ff7fb4c2f4f9a3b3db096573e",
+    "bounded_syndrome": "21dc6416cf2af0ed0e6cb95966127208e4547b2fa6511e5950348efe7357a79a",
+    "bounded_acceleration": "aa79be3d2694257d45b06284df0f8bc7da6687aed37bfaa665b235ac45daee82",
+    "index_syndrome": "74892d4fb9a2573261565aa4e8da15879c612a81da39ab3f117c75e524d49392",
+    "sparse_refinement": "ebe519063f86f0eef401878e48a96bca09960a77154c0d4013b6628a8107dc65",
+    "signed_manifest": "e00ade283bfe323d3f595e9ede5b70a5f2f63de9dd47b80c1ac7327dd0dd9982",
+    "paper_aligned_operators": "12e665ccae859a21ba3bcb7c45adcaa67746fff1548dfb33bba0c1dd35819f08",
+    "src_package_init": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "paired_coding_analysis": "2f60c953fcec63cd4c3576ee537beb0075635dd00ba44d0e9cb99723adf082ee"
+  },
+  "public_key_sha256": "094110433e82206bb32f98b159bf0a88dfb22d066cfc1f9ebf4ea30d566678fd",
+  "public_key_note": "Fingerprint binds this return internally only; it does not authenticate issuer identity.",
+  "test_accessed": false,
+  "authorization_attestations": {
+    "source_image_license_reviewed": true,
+    "validation_preparation_authorized": true,
+    "validation_run_authorized": true
+  },
+  "authorization_note": "Manual CLI attestations are recorded, not independently authenticated by this software.",
+  "truth_encoding": "np.packbits row-major 512x512 boolean, bitorder big",
+  "limits": [
+    "New five-configuration validation protocol; not a replay of adapted-validation-v1.",
+    "Full16 and Full32 are grid-resolution controls, not byte-matched controls.",
+    "All exact decoded-RGB changes fail integrity, including colloquially benign operations.",
+    "No patient independence, semantic lesion-removal, clinical utility, or SOTA claim.",
+    "Returned public key is not independent issuer authentication.",
+    "Validation is development evidence; this runner opens validation pixels only."
+  ]
+}

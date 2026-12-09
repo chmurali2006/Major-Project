@@ -1,0 +1,34 @@
+\begin{abstract}
+Detached evidence can certify an image without altering a single pixel, but the
+representation of that evidence governs three costs that are usually reported one
+at a time: how many bytes must travel with the image, how long verification takes,
+and how much spatial detail survives a detected change. On a fixed 500-image
+validation split of $512\times512$ RGB dermoscopic images under ten deterministic
+operators, we compare complete signed tile digests at four grid resolutions with a
+bounded signed-syndrome configuration. Complete digests span \SI{524378}{\byte}
+(\cfg{full4}) to \SI{8282}{\byte} (\cfg{full32}); the 16- and 32-pixel grids are
+measurable, not merely calculated, and each of the five configurations is executed
+on all 500 images. The bounded
+configuration \cfg{bounded289} occupies \SI{18620}{\byte}, a 96.45\,\% reduction
+against \cfg{full4}. On the two localised-edit conditions \cfg{bounded289} returns a
+map for all 500 images and matches \cfg{full4} pixel for pixel at its 4-pixel grid,
+while the coarser grids buy bytes only by surrendering localisation: at comparable
+savings \cfg{full16} retains $0.47$ IoU and \cfg{full32} $0.26$, so the coarse-grid
+route is dominated by the bounded construction rather than a cheap substitute for
+it. On the seven
+global-operation conditions \cfg{bounded289} abstains on all 3{,}500 records instead
+of emitting a zero-overlap map. A compiled implementation of the decoder's
+Berlekamp--Massey locator lowers \cfg{bounded289} verification from
+\SI{4.24}{\second} to \SI{0.79}{\second} at the correction-radius boundary
+($5.3\times$), with byte-identical packets and bit-identical verdicts. On the same
+split, a frozen DenseNet121's melanoma sensitivity falls from $58.9$ to $39.3\,\\%$
+under JPEG $q{=}70$ while its accuracy \emph{rises} from $86.4$ to $89.2\,\\%$, and the
+recovered logit margin shows the melanoma images crossing the decision boundary. We
+offer this as motivation for certifying pixels, not as a diagnostic result, and the
+trade-off as measured on validation data, not as a superior method. Five of eight configurations are executed on the 500-image
+validation split and carry behavioural outcomes; the remaining three are reported as
+wire-format sizes with no behavioural claim.
+\end{abstract}
+
+\noindent\textbf{Keywords:} image integrity; tamper localisation; detached evidence;
+signed hashes; bounded decoding; systems evaluation

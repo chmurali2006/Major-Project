@@ -1,0 +1,314 @@
+{
+    "schema": "paper-compile-measured-v1",
+    "note": "Measured page counts from a real TeX Live compile, not the estimator. Recorded here because the CI artifact and job log are not reachable from the development sandbox, and a page count that exists only inside an artifact is not a reported measurement.",
+    "source_run": {
+        "run_id": 48289407322,
+        "head_sha": "b5a9ecd9fce52ffa681f568881a5230d191c32a4",
+        "workflow": "paper-compile.yml",
+        "conclusion": "success",
+        "note": "Confirmed again on the final submitted head b5a9ecd (this file and the gate snapshot changed after ee7960c, but no paper source did; the re-run measures the same manuscript). All three venues compile with zero overfull boxes: IEEE 4pp/11pp, ACM 4pp/10pp, LNCS 10pp/20pp, ceilings 6/10/10. Read from the job annotations via gh api check-runs/<job>/annotations."
+    },
+    "engine": "pdflatex via latexmk, TeX Live on ubuntu-latest",
+    "measured": {
+        "ieee": {
+            "body_pages": 4,
+            "total_pages": 11,
+            "ceiling": 6,
+            "within_ceiling": true,
+            "overfull_hboxes": 0
+        },
+        "lncs": {
+            "body_pages": 10,
+            "total_pages": 20,
+            "ceiling": 10,
+            "within_ceiling": true,
+            "overfull_hboxes": 0
+        },
+        "acm": {
+            "body_pages": 4,
+            "total_pages": 10,
+            "ceiling": 10,
+            "within_ceiling": true,
+            "overfull_hboxes": 0
+        }
+    },
+    "definitions": {
+        "body_pages": "pages before the appendix. This is what a venue page limit applies to; the supplement module is inside the same build and is excluded, as the estimator also excludes it.",
+        "total_pages": "full PDF length including appendix and supplement.",
+        "overfull_hboxes": "lines or boxes wider than the text block. Zero means nothing runs into the margin."
+    },
+    "history": [
+        {
+            "run_id": 47620708371,
+            "ieee": {
+                "body_pages": 4,
+                "total_pages": 7,
+                "overfull_hboxes": 9
+            },
+            "acm": {
+                "body_pages": 4,
+                "total_pages": 7,
+                "overfull_hboxes": 10
+            },
+            "lncs": {
+                "body_pages": 9,
+                "total_pages": 16,
+                "overfull_hboxes": 6
+            },
+            "note": "first fully successful compile of all three venues"
+        },
+        {
+            "run_id": 47623561011,
+            "ieee": {
+                "body_pages": 4,
+                "total_pages": 8,
+                "overfull_hboxes": 0
+            },
+            "acm": {
+                "body_pages": 3,
+                "total_pages": 8,
+                "overfull_hboxes": 3
+            },
+            "lncs": {
+                "body_pages": 6,
+                "total_pages": 11,
+                "overfull_hboxes": 0
+            },
+            "note": "after the overfull-box fixes: \\path for file paths, tight table padding, minipage table notes, emergencystretch, and \\iftwocol table* floats. The IEEE total grew by one page because the four tables now span both columns rather than being squeezed into one."
+        },
+        {
+            "run_id": 47623844471,
+            "ieee": {
+                "body_pages": 4,
+                "total_pages": 8,
+                "overfull_hboxes": 0
+            },
+            "acm": {
+                "body_pages": 3,
+                "total_pages": 8,
+                "overfull_hboxes": 3
+            },
+            "lncs": {
+                "body_pages": 9,
+                "total_pages": 16,
+                "overfull_hboxes": 2
+            },
+            "note": "llncs margins reverted to the class default. The LNCS length under Springer's own template is 9 body pages, not 6: the earlier 6 came from widened margins that the venue will not use. 9 still fits the 10-page ceiling with one page of headroom."
+        },
+        {
+            "run_id": 47628008191,
+            "ieee": {
+                "body_pages": 4,
+                "total_pages": 8,
+                "overfull_hboxes": 0
+            },
+            "acm": {
+                "body_pages": 3,
+                "total_pages": 8,
+                "overfull_hboxes": 2
+            },
+            "lncs": {
+                "body_pages": 9,
+                "total_pages": 16,
+                "overfull_hboxes": 0
+            },
+            "note": "figure reference rewrapped, appendix paths moved from verbatim into itemized \\path. IEEE and LNCS now build with zero overfull boxes."
+        },
+        {
+            "run_id": 47628309552,
+            "ieee": {
+                "body_pages": 4,
+                "total_pages": 8,
+                "overfull_hboxes": 0
+            },
+            "acm": {
+                "body_pages": 3,
+                "total_pages": 8,
+                "overfull_hboxes": 0
+            },
+            "lncs": {
+                "body_pages": 9,
+                "total_pages": 16,
+                "overfull_hboxes": 0
+            },
+            "note": "all three venues build with zero overfull boxes. The last two were the appendix path list, cured by \\raggedright."
+        },
+        {
+            "run_id": 47632465575,
+            "head_sha": "50b8e28",
+            "ieee": {
+                "body_pages": 4,
+                "total_pages": 9,
+                "overfull_hboxes": 1
+            },
+            "acm": {
+                "body_pages": 4,
+                "total_pages": 9,
+                "overfull_hboxes": 0
+            },
+            "lncs": {
+                "body_pages": 10,
+                "total_pages": 18,
+                "overfull_hboxes": 0
+            },
+            "note": "the M3 classifier section and its seven-column table land here. The table was a single-column float in a two-column venue and produced exactly one overfull box in IEEE; the page count did not move, so the cost was a margin violation, not length."
+        },
+        {
+            "run_id": 47632977859,
+            "head_sha": "1df1e73",
+            "ieee": {
+                "body_pages": 4,
+                "total_pages": 9,
+                "overfull_hboxes": 0
+            },
+            "acm": {
+                "body_pages": 4,
+                "total_pages": 9,
+                "overfull_hboxes": 0
+            },
+            "lncs": {
+                "body_pages": 10,
+                "total_pages": 18,
+                "overfull_hboxes": 0
+            },
+            "note": "the classifier table starred with \\\\iftwocol. All three venues build with zero overfull boxes and inside their ceilings. LNCS is now at its 10-page ceiling with 0 pages of headroom: the M3 section cost LNCS one body page (9 -> 10), and the next addition to the manuscript will not fit LNCS without a cut."
+        },
+        {
+            "run_id": "420e42e",
+            "head_sha": "420e42e",
+            "ieee": {
+                "body_pages": 4,
+                "total_pages": 9,
+                "overfull_hboxes": 0
+            },
+            "acm": {
+                "body_pages": 4,
+                "total_pages": 9,
+                "overfull_hboxes": 0
+            },
+            "lncs": {
+                "body_pages": 10,
+                "total_pages": 18,
+                "overfull_hboxes": 0
+            },
+            "note": "M3 prose trimmed by about 150 words so the ACM estimator returns to exactly 1.0 pages of drift. Measured counts are unchanged from 1df1e73: all three venues inside ceiling, zero overfull boxes."
+        },
+        {
+            "run_id": 47771721228,
+            "head_sha": "7e0bb45",
+            "ieee": {
+                "body_pages": 4,
+                "total_pages": 11,
+                "overfull_hboxes": 0
+            },
+            "acm": {
+                "body_pages": 4,
+                "total_pages": 10,
+                "overfull_hboxes": 0
+            },
+            "lncs": {
+                "body_pages": 10,
+                "total_pages": 20,
+                "overfull_hboxes": 1
+            },
+            "note": "the M1 multi-scale table and the M2 WAM table land here, with their two results subsections. Body length did not move at all in any venue (IEEE 4, ACM 4, LNCS 10): the added material displaced prose within the same pages. Totals grew because both new tables are table* floats placed after the body. One overfull box appeared in LNCS only; IEEE and ACM are clean."
+        },
+        {
+            "head_sha": "d00d7b9ac8b729ca9333ee14f29e59e2f0949a5b",
+            "run_id": 47781016720,
+            "change": "multiscale heading split over two rows; tabcolsep 4pt -> 2.5pt in that table; compile report now names the source line of each overfull box",
+            "ieee": {
+                "body_pages": 4,
+                "total_pages": 11,
+                "overfull_hboxes": 0
+            },
+            "acm": {
+                "body_pages": 4,
+                "total_pages": 10,
+                "overfull_hboxes": 0
+            },
+            "lncs": {
+                "body_pages": 10,
+                "total_pages": 20,
+                "overfull_hboxes": 0
+            }
+        },
+        {
+            "run_id": 48286226403,
+            "head_sha": "9e4577953e37b3e22ce3d7055794bcd00dc0437a",
+            "ieee": {
+                "body_pages": 4,
+                "total_pages": 11,
+                "overfull_hboxes": 0
+            },
+            "acm": {
+                "body_pages": 4,
+                "total_pages": 10,
+                "overfull_hboxes": 0
+            },
+            "lncs": {
+                "body_pages": 10,
+                "total_pages": 20,
+                "overfull_hboxes": 1
+            },
+            "note": "the regenerated wam.tex first pushed the LNCS build 0.6pt past its text block ('paragraph at lines 7--28'); IEEE and ACM clean. Fixed in ee7960c."
+        },
+        {
+            "run_id": 48287629426,
+            "head_sha": "ee7960ce7089c89893ac8b6b521e900aa0cde5c6",
+            "ieee": {
+                "body_pages": 4,
+                "total_pages": 11,
+                "overfull_hboxes": 0
+            },
+            "acm": {
+                "body_pages": 4,
+                "total_pages": 10,
+                "overfull_hboxes": 0
+            },
+            "lncs": {
+                "body_pages": 10,
+                "total_pages": 20,
+                "overfull_hboxes": 0
+            },
+            "note": "current source; zero overfull boxes on all three venues. This is the run gate 4 reports."
+        },
+        {
+            "run_id": 48289407322,
+            "head_sha": "b5a9ecd9fce52ffa681f568881a5230d191c32a4",
+            "ieee": {
+                "body_pages": 4,
+                "total_pages": 11,
+                "overfull_hboxes": 0
+            },
+            "acm": {
+                "body_pages": 4,
+                "total_pages": 10,
+                "overfull_hboxes": 0
+            },
+            "lncs": {
+                "body_pages": 10,
+                "total_pages": 20,
+                "overfull_hboxes": 0
+            },
+            "note": "final submitted head; zero overfull boxes on all three venues. This is the run gate 4 reports."
+        }
+    ],
+    "estimator_comparison": {
+        "estimator_ieee": 5.71,
+        "estimator_acm": 5.71,
+        "estimator_lncs": null,
+        "measured_ieee_body": 4,
+        "measured_acm_body": 4,
+        "measured_lncs_body": 10,
+        "note": "The estimator now reads 5.71 pp for IEEE against a measured 4, a drift of 1.71. The drift is real and is the estimator reacting to two new wide tables; it over-predicts because it cannot see how efficiently a table* float fills a column. The measurement is the authority.",
+        "consequence": "IEEE headroom 2 pp, ACM 6 pp, LNCS 0 pp. LNCS remains exactly at its ceiling with one overfull box outstanding: the next addition to the manuscript needs a cut, not a trim."
+    },
+    "open_quality_item": {
+        "item": "overfull hboxes",
+        "count": 0,
+        "status": "closed",
+        "closed_by": "d00d7b9ac8b729ca9333ee14f29e59e2f0949a5b",
+        "detail": "The single 23.1pt box was in tables/multiscale.tex, located from the CI annotation 'in paragraph at lines 7--21' on run 47780310703 rather than by inspection. Cause: the straddling heading 'Mean IoU when a map is returned' is 134pt wide over a five-column span of 22pt columns; the headline row measured 347.7pt against llncs's 347.1pt textwidth. Fixed by splitting the heading across two header rows and setting tabcolsep to 2.5pt in that table only. Measured worst row after the fix: 280pt, 67pt of slack. Confirmed by run 47781016720: 0 overfull boxes in all three venues."
+    }
+}
