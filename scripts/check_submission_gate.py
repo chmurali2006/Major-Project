@@ -169,7 +169,7 @@ def check_5_merkle_measured() -> dict:
 
 
 # --- 6 / 7 shared --------------------------------------------------------------------
-RETURNS = EVIDENCE / "kaggle-returns-2026-12-07"
+RETURNS = EVIDENCE / "kaggle-returns-2026-12-09"
 
 
 def _verified_return(prefix: str) -> tuple[dict, list] | None:
@@ -208,11 +208,11 @@ def check_6_multiscale_measured() -> dict:
     if loaded is None:
         return item(6, "Multi-scale real-image edits measured on ISIC 2019", "blocked",
                     "no digest-verified returned export is committed under "
-                    "deliverables/verification-evidence/kaggle-returns-2026-12-07; run "
+                    "deliverables/verification-evidence/kaggle-returns-2026-12-09; run "
                     "deliverables/kaggle_multiscale_edits_v3.ipynb and commit the return",
                     "scripts/experiment_multiscale_edits_v3.py")
     summary, rows = loaded
-    authority = "deliverables/verification-evidence/kaggle-returns-2026-12-07"
+    authority = "deliverables/verification-evidence/kaggle-returns-2026-12-09"
     problems = []
     if summary.get("invariant_violations"):
         problems.append(f"{summary['invariant_violations']} invariant violations recorded")
@@ -258,11 +258,11 @@ def check_7_wam_measured() -> dict:
     if loaded is None:
         return item(7, "MIT WAM evaluated as a separate embedded contract", "blocked",
                     "no digest-verified returned export is committed under "
-                    "deliverables/verification-evidence/kaggle-returns-2026-12-07; run "
+                    "deliverables/verification-evidence/kaggle-returns-2026-12-09; run "
                     "deliverables/kaggle_wam_mit_validation.ipynb with Accelerator = GPU",
                     "scripts/experiment_wam_mit_validation.py")
     summary, rows = loaded
-    authority = "deliverables/verification-evidence/kaggle-returns-2026-12-07"
+    authority = "deliverables/verification-evidence/kaggle-returns-2026-12-09"
     problems = []
     # Only the structural count can fail this item. `measured_flags` records that the
     # detector response is anti-correlated with the truth mask -- a property of the
