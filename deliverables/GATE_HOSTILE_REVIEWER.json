@@ -26,7 +26,7 @@
       "id": 4,
       "item": "Real TeX compilation, three venues",
       "state": "pass",
-      "detail": "all three venues compile within their ceilings with zero overfull boxes (run 48287629426)",
+      "detail": "all three venues compile within their ceilings with zero overfull boxes (run 48289407322)",
       "evidence": "deliverables/verification-evidence/paper-compile-measured.json"
     },
     {
