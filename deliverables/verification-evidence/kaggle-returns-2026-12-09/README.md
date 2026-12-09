@@ -37,14 +37,17 @@ Against the 2026-12-07 run: case keys differ only by the added
 measurement on the same checkpoint, cohort and protocol, not a re-scoring of the old
 rows.
 
-**Decision recorded:** `scripts/check_submission_gate.py` now reads this folder, so gate
-item 7 reflects the fixed battery (15 cases, four families). The 2026-12-07 evidence and
-`paper/tables/wam.tex` (generated from the 2026-12-07 digest) are left untouched pending
-the owner's decision on whether the paper should be regenerated from the re-run — see
-the session notes / README of the parent folder. `paper/tables/wam.tex` therefore
-describes the pre-fix export and still says "this run predates the field that records
-it"; that sentence is false for this export and would need to change if the table is
-regenerated.
+**Decision recorded (owner-directed, 2026-12-09 session):** the re-run is folded into
+the paper. `scripts/check_submission_gate.py` reads this folder, so gate item 7 reflects
+the fixed battery (15 cases, four families). `paper/tables/wam.tex` was regenerated from
+this folder's digest (`scripts/build_multiscale_wam_tables.py --returns
+.../kaggle-returns-2026-12-09`): the single `copy32` row splits into `classic_tamper`
+(AUC 0.112) and `copy32 (multiscale localised)` (AUC 0.137), and the footnote now
+records the pooled pixel AUC (0.5431, stride 8) instead of the "predates the field"
+sentence. `paper/04_results.tex` was updated to match (fifteen cases across four
+families; benign mean AP range 0.60–0.999; pooled AUC ~0.543, essentially at chance).
+`paper/tables/multiscale.tex` is unchanged (identical M1 digest). The 2026-12-07 folder
+is retained as the historical pre-fix return; do not regenerate tables from it.
 
 ## classifier-missing-cases-export — two of the four protocol cases
 
