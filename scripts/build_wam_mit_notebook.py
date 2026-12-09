@@ -466,7 +466,7 @@ print()
 # between "an export was produced" and "the gate can see it", and the previous version of
 # this notebook left the owner to work that out.
 print('TO CLOSE GATE ITEM 7, unzip wam-mit-export.zip into')
-print('  deliverables/verification-evidence/kaggle-returns-2026-12-07/')
+print('  deliverables/verification-evidence/kaggle-returns-2026-12-09/')
 print('renaming the three files to the wam- prefix, so they land as:')
 for name in ('rows.json', 'summary.json', 'manifest.json'):
     print(f'  wam-{name}')

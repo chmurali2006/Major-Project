@@ -229,18 +229,22 @@ costs, never that one is better.
 \input{tables/wam}
 
 Table~\ref{tab:wam} reports the MIT-licensed watermark-anything checkpoint on the same
-500 images. Its fidelity is measured here rather than quoted: PSNR
+500 images, all fifteen cases across the four families -- including the classic
+$32\times32$ tamper square that the first return silently dropped to a case-key
+collision with the multi-scale battery. Its fidelity is measured here rather than quoted: PSNR
 \SI{43.34}{\decibel} mean, SSIM $0.9783$, and the embedded 32-bit message recovered
 exactly on every intact image. Its localisation behaviour must not be read as a weak
 result. The upstream mask localises where the watermark \emph{survives}, so on an edit
 that erased it the response is anti-correlated with the truth mask by construction, and
 mean AUC falls to $0.002$ on the elliptical condition. The pixel $F_1$ at a $1\,\%$
 false-positive budget is therefore near zero for reasons unconnected to detector quality:
-the threshold is a watermark-presence threshold applied to a tamper question. We report
-that operating point and mark it uninterpretable rather than quoting it as a failure.
+the threshold is a watermark-presence threshold applied to a tamper question. The
+pooled pixel AUC recorded with it is $0.543$ on a stride-$8$ subsample
+($15.36\times 10^{6}$ pixels), essentially at chance, and we report the operating
+point rather than quoting the $F_{1}$ as either a failure or a localisation result.
 
 The caution applies in the other direction too. The benign operations show average
-precision of $0.96$ to $0.999$, which is not evidence of good localisation: those edits
+precision of $0.60$ to $0.999$, which is not evidence of good localisation: those edits
 change $150$k to $260$k of the $262{,}144$ pixels, so a mask that fires everywhere
 scores highly. Average precision must be read beside the changed-pixel column. Two
 further limits attach to every number here: absolute logits are not recoverable from the
