@@ -25,12 +25,12 @@ ARCHIVES = {
 }
 
 
-def _load(prefix: str) -> tuple[dict, list]:
-    manifest = json.loads((RETURNS / f"{prefix}-manifest.json").read_text())
-    summary = json.loads((RETURNS / f"{prefix}-summary.json").read_text())
-    rows = json.loads((RETURNS / f"{prefix}-rows.json").read_text())
+def _load(prefix: str, returns: Path = RETURNS) -> tuple[dict, list]:
+    manifest = json.loads((returns / f"{prefix}-manifest.json").read_text())
+    summary = json.loads((returns / f"{prefix}-summary.json").read_text())
+    rows = json.loads((returns / f"{prefix}-rows.json").read_text())
     for name in ("rows.json", "summary.json"):
-        body = (RETURNS / f"{prefix}-{name}").read_bytes()
+        body = (returns / f"{prefix}-{name}").read_bytes()
         recorded = manifest["files"][name]
         actual = hashlib.sha256(body).hexdigest()
         if actual != recorded:
@@ -125,12 +125,13 @@ def wam_digest(summary: dict, rows: list) -> dict:
     }
 
 
-def build() -> dict:
-    m1_summary, m1_rows = _load("m1")
-    wam_summary, wam_rows = _load("wam")
+def build(returns: Path = RETURNS, archives: dict | None = None) -> dict:
+    archives = ARCHIVES if archives is None else archives
+    m1_summary, m1_rows = _load("m1", returns)
+    wam_summary, wam_rows = _load("wam", returns)
     return {
         "schema": "returned-exports-digest-v1",
-        "source_archives": ARCHIVES,
+        "source_archives": archives,
         "multiscale_edits_v3": multiscale_digest(m1_summary, m1_rows),
         "wam_mit_validation": wam_digest(wam_summary, wam_rows),
         "limits": [
@@ -143,11 +144,17 @@ def build() -> dict:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--out", type=Path, default=RETURNS / "digest.json")
+    parser.add_argument("--out", type=Path, default=None)
+    parser.add_argument("--returns", type=Path, default=RETURNS,
+                        help="returns folder to digest (default: the 2026-12-07 evidence)")
+    parser.add_argument("--archives", type=json.loads, default=None,
+                        help='JSON object pinning the source archive digests, '
+                             'e.g. \'{"m1": "...", "wam": "..."}\'')
     args = parser.parse_args()
-    digest = build()
-    args.out.write_text(json.dumps(digest, indent=1) + "\n")
-    print(f"wrote {args.out}")
+    out = args.out or (args.returns / "digest.json")
+    digest = build(args.returns, args.archives)
+    out.write_text(json.dumps(digest, indent=1) + "\n")
+    print(f"wrote {out}")
     m1 = digest["multiscale_edits_v3"]
     print(f"  M1 : {m1['rows']} rows, {m1['invariant_violations']} violations, "
           f"ellipse {m1['ellipse_straddle']['answered']}/{m1['ellipse_straddle']['images']} "

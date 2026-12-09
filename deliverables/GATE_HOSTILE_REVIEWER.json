@@ -41,28 +41,28 @@
       "item": "Multi-scale real-image edits measured on ISIC 2019",
       "state": "pass",
       "detail": "15,000 rows over 500 images, 6 distinct conditions, 0 abstention breaks in 2,500 audited rows; ellipse straddle 306/500 answered",
-      "evidence": "deliverables/verification-evidence/kaggle-returns-2026-12-07"
+      "evidence": "deliverables/verification-evidence/kaggle-returns-2026-12-09"
     },
     {
       "id": 7,
       "item": "MIT WAM evaluated as a separate embedded contract",
-      "state": "fail",
-      "detail": "case battery has [14] entries per image, expected [15] (copy32 collides across two batteries); case families lost: ['classic_tamper']",
-      "evidence": "deliverables/verification-evidence/kaggle-returns-2026-12-07"
+      "state": "pass",
+      "detail": "500 images, 15 cases each, all four families present; PSNR 43.34 dB measured",
+      "evidence": "deliverables/verification-evidence/kaggle-returns-2026-12-09"
     },
     {
       "id": 8,
       "item": "Dermoscopy justification via T1 AUC/ECE/Brier/logit",
       "state": "blocked",
-      "detail": "ECE/Brier/AUC/margin decomposition is present for all 3 models and 10 returned operators (classifier-mechanism-v1.json), but 4 protocol cases remain unsupplied: copy64, ellipse_inpaint, wam_mit_intact, wam_mit_jpeg70. Absolute logits are also unrecoverable from returned probabilities; only the two-class margin is exact.. Hand-off ready: deliverables/kaggle_classifier_missing_cases.ipynb produces the four missing cases and exports probabilities.json; rerun it, return the export, and this item can be recomputed",
+      "detail": "ECE/Brier/AUC/margin decomposition is present for all 3 models and 12 returned operators (classifier-mechanism-v1.json), but 2 protocol cases remain unsupplied: wam_mit_intact, wam_mit_jpeg70. Absolute logits are also unrecoverable from returned probabilities; only the two-class margin is exact.. Hand-off ready: deliverables/kaggle_classifier_missing_cases.ipynb produces the four missing cases and exports probabilities.json; rerun it, return the export, and this item can be recomputed",
       "evidence": "deliverables/verification-evidence/classifier-mechanism-v1.json"
     },
     {
       "id": 9,
       "item": "SIIM-ISIC 2020 with patient-clustered CIs",
-      "state": "blocked",
-      "detail": "authorization is confirmed, but the corpus is not in this environment and the patient-clustered bootstrap has not run. Hand-off ready: deliverables/kaggle_siim_patient_bootstrap.ipynb computes clustered and image-level intervals side by side; attach SIIM-ISIC 2020 and return siim-patient-bootstrap-export.zip. Unpack it under deliverables/ keeping the folder name, so deliverables/siim-patient-bootstrap-export/intervals.json is the path this check reads",
-      "evidence": "docs/PHASE_C_AUTHORIZATION_GATE.md"
+      "state": "pass",
+      "detail": "patient-clustered intervals present for 5 configuration(s) in intervals.json",
+      "evidence": "/home/user/Major-Project/deliverables/siim-patient-bootstrap-export/intervals.json"
     },
     {
       "id": 10,
@@ -87,10 +87,10 @@
     }
   ],
   "counts": {
-    "pass": 9,
-    "fail": 1,
-    "blocked": 2
+    "pass": 11,
+    "fail": 0,
+    "blocked": 1
   },
-  "verdict": "fail",
+  "verdict": "incomplete",
   "note": "A blocked item depends on an owner-side run and is not a pass. The gate passes only at 12/12."
 }

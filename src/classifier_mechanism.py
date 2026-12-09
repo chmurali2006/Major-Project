@@ -289,7 +289,8 @@ def same_intact(archive_rows: list[dict], supplement_rows: list[dict],
 
 
 def analyse_archive(root: Path, models: tuple[str, ...],
-                    supplement: Path | None = None) -> dict:
+                    supplement: Path | None = None,
+                    intact_tolerance: float = 1e-6) -> dict:
     """Build the full M3 table from an extracted ``t1-results-v1`` tree.
 
     ``supplement`` is the returned ``classifier-missing-cases`` export. When it is given,
@@ -323,7 +324,7 @@ def analyse_archive(root: Path, models: tuple[str, ...],
                     raise SystemExit(
                         f"{model}/{case} is in both the archive and the supplement; refusing "
                         "to merge two runs of the same case")
-                if not same_intact(by_case[case], reshaped):
+                if not same_intact(by_case[case], reshaped, tolerance=intact_tolerance):
                     raise SystemExit(
                         f"{model}/intact differs between the archive and the supplement; "
                         "the supplement was not scored on the same pixels or labels")
@@ -432,9 +433,14 @@ def main() -> int:
                         default=["densenet121_base", "densenet121_aug", "resnet50_aug"])
     parser.add_argument("--supplement", type=Path, default=None,
                         help="classifier-missing-cases probabilities.json, if returned")
+    parser.add_argument("--intact-tolerance", type=float, default=1e-6,
+                        help="atol for the archive/supplement intact cross-check; raise "
+                             "only with evidence (identical checkpoints, pixels and "
+                             "labels, cross-session GPU float drift)")
     args = parser.parse_args()
 
-    report = analyse_archive(args.tree, tuple(args.models), args.supplement)
+    report = analyse_archive(args.tree, tuple(args.models), args.supplement,
+                             args.intact_tolerance)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(format_table(report))

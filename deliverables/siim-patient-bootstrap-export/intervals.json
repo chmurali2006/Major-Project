@@ -1,0 +1,102 @@
+{
+ "full4": {
+  "images": 5000,
+  "patients": 1574,
+  "answered": 5000,
+  "answered_fraction": 1.0,
+  "tile_precision": 0.8345393835392987,
+  "patient_clustered": {
+   "low": 0.833011481978581,
+   "high": 0.8361328111372693,
+   "width": 0.0031213291586883463,
+   "replicates_used": 2000
+  },
+  "image_level": {
+   "low": 0.8329651752276644,
+   "high": 0.8361711152250821,
+   "width": 0.003205939997417695,
+   "replicates_used": 2000
+  },
+  "width_ratio": 0.9736081028348937
+ },
+ "full8": {
+  "images": 5000,
+  "patients": 1574,
+  "answered": 5000,
+  "answered_fraction": 1.0,
+  "tile_precision": 0.6730895834210415,
+  "patient_clustered": {
+   "low": 0.671303900099389,
+   "high": 0.6748945106652063,
+   "width": 0.0035906105658173315,
+   "replicates_used": 2000
+  },
+  "image_level": {
+   "low": 0.6712785828408231,
+   "high": 0.6748186689447833,
+   "width": 0.0035400861039601716,
+   "replicates_used": 2000
+  },
+  "width_ratio": 1.014272099709846
+ },
+ "full16": {
+  "images": 5000,
+  "patients": 1574,
+  "answered": 5000,
+  "answered_fraction": 1.0,
+  "tile_precision": 0.46335283424335166,
+  "patient_clustered": {
+   "low": 0.4618965625823241,
+   "high": 0.4648450816865124,
+   "width": 0.0029485191041883074,
+   "replicates_used": 2000
+  },
+  "image_level": {
+   "low": 0.4618123423498663,
+   "high": 0.46489012615543146,
+   "width": 0.0030777838055651707,
+   "replicates_used": 2000
+  },
+  "width_ratio": 0.9580007207968506
+ },
+ "full32": {
+  "images": 5000,
+  "patients": 1574,
+  "answered": 5000,
+  "answered_fraction": 1.0,
+  "tile_precision": 0.2579225529625471,
+  "patient_clustered": {
+   "low": 0.25704667472752035,
+   "high": 0.25885661873226185,
+   "width": 0.0018099440047414928,
+   "replicates_used": 2000
+  },
+  "image_level": {
+   "low": 0.2570364168673073,
+   "high": 0.25883926233788274,
+   "width": 0.0018028454705754093,
+   "replicates_used": 2000
+  },
+  "width_ratio": 1.0039374057743384
+ },
+ "bounded289": {
+  "images": 5000,
+  "patients": 1574,
+  "answered": 5000,
+  "answered_fraction": 1.0,
+  "tile_precision": 0.8345393835392987,
+  "patient_clustered": {
+   "low": 0.8330596753907514,
+   "high": 0.8360962377835991,
+   "width": 0.0030365623928476637,
+   "replicates_used": 2000
+  },
+  "image_level": {
+   "low": 0.832854010020559,
+   "high": 0.8360532286567179,
+   "width": 0.003199218636158907,
+   "replicates_used": 2000
+  },
+  "width_ratio": 0.9491575094390754
+ }
+}

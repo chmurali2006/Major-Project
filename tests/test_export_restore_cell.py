@@ -236,6 +236,32 @@ class TestReturnedExportsArePinned:
         assert "classic_tamper" not in families
         assert digest["wam_mit_validation"]["case_entries_per_image"] == [14]
 
+    def test_the_2026_12_09_digest_regenerates_with_the_fixed_battery(self):
+        """The re-run after fix dfc6f98 must digest with all four families present.
+
+        If this test starts failing, the committed digest no longer matches the
+        committed rows: regenerate with
+        `python scripts/summarise_returned_exports.py --returns \
+        deliverables/verification-evidence/kaggle-returns-2026-12-09 --archives ...`
+        and do not delete the check.
+        """
+        import importlib.util
+        spec = importlib.util.spec_from_file_location(
+            "summarise_returns", ROOT / "scripts" / "summarise_returned_exports.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        fresh = module.build(ROOT / "deliverables" / "verification-evidence" /
+                             "kaggle-returns-2026-12-09",
+                             {"m1": "615ab666f61a310bee31744a2dbf0732905b3b9d876917f3b9ae4849c12886ff",
+                              "wam": "8ee4cb4c6a9f8d38cb0f4601302b87675db1ccdd5433cde7ef998b5b739e2079"})
+        committed = json.loads(
+            (ROOT / "deliverables" / "verification-evidence" / "kaggle-returns-2026-12-09"
+             / "digest.json").read_text())
+        assert fresh == committed, "regenerate the 2026-12-09 digest"
+        assert fresh["wam_mit_validation"]["case_entries_per_image"] == [15]
+        assert "classic_tamper" in fresh["wam_mit_validation"]["families"]
+        assert fresh["multiscale_edits_v3"]["abstention_rule_breaks"] == 0
+
 
 def test_generated_tables_have_matching_column_counts():
     """A cell/column mismatch is fatal to pdfLaTeX and invisible to every estimator.
