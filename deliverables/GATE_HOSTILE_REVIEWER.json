@@ -26,7 +26,7 @@
       "id": 4,
       "item": "Real TeX compilation, three venues",
       "state": "pass",
-      "detail": "all three venues compile within their ceilings with zero overfull boxes (run 47781016720)",
+      "detail": "all three venues compile within their ceilings with zero overfull boxes (run 48287629426)",
       "evidence": "deliverables/verification-evidence/paper-compile-measured.json"
     },
     {
@@ -82,7 +82,7 @@
       "id": 12,
       "item": "Hygiene scanner and double-blind clean",
       "state": "pass",
-      "detail": "594 tracked files, zero pixels/weights/keys/archives, anonymity clean, AI-use statement ready",
+      "detail": "608 tracked files, zero pixels/weights/keys/archives, anonymity clean, AI-use statement ready",
       "evidence": "scripts/check_release_hygiene.py"
     }
   ],
