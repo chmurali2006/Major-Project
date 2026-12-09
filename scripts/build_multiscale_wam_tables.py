@@ -119,7 +119,10 @@ def wam_table(digest: dict) -> str:
     lines = [
         r"\begin{table*}[t]",
         r"\centering",
-        r"\setlength{\tabcolsep}{4pt}\footnotesize",
+        # 3.5pt, not 4pt: the regenerated table's widest first-column label
+        # (`copy32 (multiscale localised)`) put the LNCS build 0.6pt over its
+        # text block (CI run 48286226403). 5pt of recovered padding, no rewording.
+        r"\setlength{\tabcolsep}{3.5pt}\footnotesize",
         r"\caption{The MIT-licensed watermark-anything checkpoint, measured under the "
         r"embedded contract rather than the detached one. Every row is its own contract: "
         r"zero sidecar bytes against nonzero pixel distortion. The final two columns "
