@@ -2,11 +2,11 @@
     "schema": "paper-compile-measured-v1",
     "note": "Measured page counts from a real TeX Live compile, not the estimator. Recorded here because the CI artifact and job log are not reachable from the development sandbox, and a page count that exists only inside an artifact is not a reported measurement.",
     "source_run": {
-        "run_id": 48287629426,
-        "head_sha": "ee7960ce7089c89893ac8b6b521e900aa0cde5c6",
+        "run_id": 48289407322,
+        "head_sha": "b5a9ecd9fce52ffa681f568881a5230d191c32a4",
         "workflow": "paper-compile.yml",
         "conclusion": "success",
-        "note": "All three venues compiled with zero overfull boxes on the current head (ee7960c), after folding the 2026-12-09 WAM re-run into the paper. The intermediate head 9e45779 compiled with one 0.6pt overfull box on LNCS (CI run 48286226403); fixed in ee7960c by dropping wam.tex tabcolsep 4pt -> 3.5pt. Page counts read from the job annotations via gh api (repos/chmurali2006/Major-Project/check-runs/<job>/annotations)."
+        "note": "Confirmed again on the final submitted head b5a9ecd (this file and the gate snapshot changed after ee7960c, but no paper source did; the re-run measures the same manuscript). All three venues compile with zero overfull boxes: IEEE 4pp/11pp, ACM 4pp/10pp, LNCS 10pp/20pp, ceilings 6/10/10. Read from the job annotations via gh api check-runs/<job>/annotations."
     },
     "engine": "pdflatex via latexmk, TeX Live on ubuntu-latest",
     "measured": {
@@ -272,6 +272,26 @@
                 "overfull_hboxes": 0
             },
             "note": "current source; zero overfull boxes on all three venues. This is the run gate 4 reports."
+        },
+        {
+            "run_id": 48289407322,
+            "head_sha": "b5a9ecd9fce52ffa681f568881a5230d191c32a4",
+            "ieee": {
+                "body_pages": 4,
+                "total_pages": 11,
+                "overfull_hboxes": 0
+            },
+            "acm": {
+                "body_pages": 4,
+                "total_pages": 10,
+                "overfull_hboxes": 0
+            },
+            "lncs": {
+                "body_pages": 10,
+                "total_pages": 20,
+                "overfull_hboxes": 0
+            },
+            "note": "final submitted head; zero overfull boxes on all three venues. This is the run gate 4 reports."
         }
     ],
     "estimator_comparison": {
