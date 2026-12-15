@@ -4,7 +4,7 @@
 
 **Scope note:** this is a synthesis of repository documentation, retained receipts, code/protocol descriptions, and the documented audit decisions. It is not a new experiment, independent reproduction, security certification, clinical assessment, or external literature review. Receipt checks and software tests are not treated as scientific outcome evidence.
 
-**Status date:** 2026-10-19 UTC. **Current branch:** `arena/a9fb47a3-major-project` (active). This report describes the working tree as it stands; it does not imply that every file is tracked, released, or reproducible from a clean clone. Use [`PROJECT_CONTEXT_MASTER.md`](../PROJECT_CONTEXT_MASTER.md) as the current document index and cross-strand status. A few retained historical records contain dates later than this status date; those timestamps are future-dated/unverified and are not accepted as proof of when a run occurred.
+**Status date:** 2026-12-05 UTC. **Current branch:** `arena/d6febef3-major-project` (active). This report describes the working tree as it stands; it does not imply that every file is tracked, released, or reproducible from a clean clone. Use [`PROJECT_CONTEXT_MASTER.md`](../PROJECT_CONTEXT_MASTER.md) as the current document index and cross-strand status. A conference-readiness state (manuscript folded into the verified 2026-12-09 WAM re-run, three-venue clean compiles, gate 11 pass / 0 fail / 1 blocked) is recorded there as of this date; the detailed study lines below are unchanged. A few retained historical records contain dates later than this status date; those timestamps are future-dated/unverified and are not accepted as proof of when a run occurred.
 
 ---
 
