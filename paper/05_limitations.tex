@@ -27,12 +27,14 @@ carries no usable patient grouping here, so nothing is a patient-clustered estim
 The 500-image internal holdout and PH2 are not used, not predicted on and not cited;
 this is a validation-stage systems evaluation, not a confirmation study.
 
-\paragraph{No neural baselines, and a scoped external cohort.}
-The proactive-watermark comparison (EditGuard, OmniGuard) was not run. For the neural
-baselines the obstacle is not only compute: neither upstream repository ships a
-license file, so publishing numbers computed from those checkpoints, and certainly
-redistributing them, is not something we are willing to do on an assumed permission.
-The comparison is therefore absent rather than unfavourable or favourable.
+\paragraph{Unlicensed neural comparators omitted, and scoped external cohort.}
+The proactive-watermark comparison (EditGuard, OmniGuard) was not run. The MIT-licensed
+Watermark Anything Model (WAM) \emph{was} evaluated as an embedded contract
+(Section~\ref{sec:classifier}), but for the proactive-watermark baselines the obstacle is
+not only compute: neither upstream repository ships a license file, so publishing
+numbers computed from those checkpoints, and certainly redistributing them, is not
+something we are willing to do on an assumed permission. The comparison is therefore
+absent rather than unfavourable or favourable.
 
 The SIIM-ISIC 2020 evaluation \emph{was} run, but its scope is narrow and must not be
 read wider than it is. It provides patient-clustered external confidence intervals for
@@ -43,15 +45,15 @@ WAM generalization attaches to it. The intervals quantify sampling uncertainty i
 detached detector's tile-precision estimate on an external cohort; they are not a
 clinical, diagnostic, or confirmatory result.
 
-\paragraph{The edit battery is small.}
-The executed battery is two fixed $32\times32$ squares plus seven global operations.
-A tile-granular map is exactly the instrument whose behaviour depends on edit shape
-and size, so this is the weakest part of the evidence. A six-condition multi-scale
-battery is implemented and unit-tested -- $16^{2}$, $32^{2}$, $64^{2}$ and $80^{2}$
-squares, an elliptical inpaint surrogate and three scattered $24\times24$ patches,
-sized so that $\cfg{copy64}$ lands inside the correction budget and $\cfg{copy80}$
-outside it -- but it needs the prepared validation pixels and has not been executed,
-so no number from it appears above. We report the instrument, not a result.
+\paragraph{The edit battery uses deterministic surrogates.}
+The executed battery is two fixed $32\times32$ squares plus seven global operations, and a
+six-condition multi-scale battery was also executed on 15{,}000 records over 500 images
+(Section~\ref{sec:coverage}): $16^{2}$, $32^{2}$, $64^{2}$ and $80^{2}$ squares, an
+elliptical inpaint surrogate and three scattered $24\times24$ patches, sized so that
+\cfg{copy64} lands inside the correction budget and \cfg{copy80} outside it. The remaining
+limitation is that all of these are deterministic pixel-level edit surrogates rather than
+clinically validated lesion-removal edits. A tile-granular map's behaviour depends on edit
+shape and size, and a clinically grounded edit set would strengthen the evidence.
 
 \paragraph{Surrogate operators.}
 The local Gaussian-blur patch is a surrogate for a localised edit. It is not

@@ -3,7 +3,7 @@
 \subsection{Evidence configurations and wire format}
 \label{sec:wire}
 
-All configurations, including the Merkle baseline measured in Section~\ref{sec:merkle} and specified in Appendix~\ref{app:merkle}, leave the image pixels untouched; the evidence is a
+All configurations, including the Merkle baseline~\cite{merkle1987} measured in Section~\ref{sec:merkle} and specified in Appendix~\ref{app:merkle}, leave the image pixels untouched; the evidence is a
 detached, signed byte string. For a $512\times512$ RGB image and a $b\times b$
 tile grid, a complete-digest packet is a 26-byte header, one 32-byte SHA-256 digest
 per tile, and a 64-byte Ed25519 signature:
@@ -35,7 +35,7 @@ as sixteen elements of $\mathrm{GF}(2^{16})$ with the field polynomial
 $x^{16}+x^{12}+x^{3}+x+1$ (hex \texttt{0x1100b}). The verifier forms lane
 differences $\Delta_{i,\ell}$ and recomputes the signed moments
 $S_{j,\ell}=\sum_i i^{\,j} h_{i,\ell}$ for $j=0,\dots,2t-1$, tile positions
-$i=1,\dots,n$. It locates candidate changed positions with a Berlekamp--Massey
+$i=1,\dots,n$. It locates candidate changed positions with a Berlekamp--Massey~\cite{berlekamp1968,massey1969}
 locator, solves the lane differences, reconstructs candidate original digests, and
 \emph{only then} checks the signed ordered root before exposing any fine map. A
 failed decode, an over-budget support, or a root mismatch yields no map; the

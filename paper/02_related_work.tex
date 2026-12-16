@@ -15,6 +15,8 @@ messages~\cite{sander2025wam} learns region-wise localisation directly. These ar
 the correct comparators for a \emph{watermarking} paper.
 
 \paragraph{Medical-image derivatives.}
+The dermoscopic datasets used in this work are the ISIC 2019 HAM10000 collection~\cite{tschandl2018ham}, the ISIC 2017/2018 skin-lesion challenge images~\cite{codella2018isic}, and the BCN20000 dermatoscopic image dataset~\cite{combalia2019bcn}. The ISIC image datasets have been audited for duplicate leakage and usage recommendations by Cassidy \emph{et al.}~\cite{cassidy2022isic}. For external patient-level validation we use the SIIM-ISIC 2020 patient-centric dataset~\cite{rotemberg2021siim}. The classifier backbones evaluated in this work are DenseNet-121~\cite{huang2017densenet} and ResNet-50~\cite{he2016resnet}.
+
 Proactive Forensic Fragile Watermarking (PFF-WM)~\cite{khaldi2026pffwm} combines a
 fragile wavelet-domain watermark with an attention-guided semi-robust DCT watermark,
 an autoencoder detector and a clinical-impact explainability layer; on ISIC 2019
@@ -44,8 +46,11 @@ paradigms.
 
 \paragraph{Coding ingredients.}
 Berlekamp--Massey decoding of power-sum syndromes over a finite field is textbook
-coding theory; we use it as a bounded-distance decoder for changed-tile positions.
-Ed25519 follows RFC~8032~\cite{rfc8032} and SHA-256 follows FIPS~180-4~\cite{fips180}.
+coding theory~\cite{berlekamp1968,massey1969}; we use it as a bounded-distance
+decoder for changed-tile positions. The Merkle-tree digital signature
+construction~\cite{merkle1987} provides the detached baseline against which the
+bounded syndrome is compared. Ed25519 follows RFC~8032~\cite{rfc8032} and
+SHA-256 follows FIPS~180-4~\cite{fips180}.
 None of these is claimed as a contribution.
 
 \paragraph{Positioning.}

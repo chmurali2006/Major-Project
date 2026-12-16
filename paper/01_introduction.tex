@@ -5,77 +5,87 @@ are two. A signed digest answers whether a received image matches a signed
 reference under a trusted key; it says nothing by itself about \emph{where} the
 pixels changed. A mismatch map helps a human inspect an alteration, but its storage
 cost, its granularity and its behaviour when decoding fails decide whether the map
-can be trusted at all.
+can be trusted at all. Beyond bytes and coverage, the practical question is whether
+the evidence contract actually changes what a downstream classifier decides--a
+diagnosis impact that is usually left unmeasured while the cryptographic
+properties are rigorously reported.
 
 This paper asks one narrow systems question: \emph{under a fixed
 $512\times512$ RGB representation, how do serialized evidence size, verification
-time and fine-map coverage trade off between complete signed tile digests and a
-bounded signed syndrome representation?} We deliberately do not ask whether a
-lesion was removed or whether one family of methods beats another. We do report one
-classifier measurement (Section~\ref{sec:classifier}), but as motivation for certifying
-pixels rather than as a clinical claim: it shows that two operations which leave the
-images visually plausible move a frozen classifier's melanoma margin across its own
-decision boundary, which is an argument that the pixel-level contract is worth
-specifying precisely. It is a measurement on returned records from a validation split
-that also participated in checkpoint selection, not a diagnosis, not a harm result, and
-not evidence about patient care. Ground truth throughout is the exact decoded-RGB difference, not
-semantic tissue change. A localised Gaussian-blur patch is a surrogate operation;
-it is not validated lesion removal.
+time and fine-map coverage trade off between complete signed tile digests, a
+bounded signed syndrome representation, a Merkle-signature comparator, and an
+embedded watermark contract--and what is the resulting impact on a frozen
+classifier's diagnosis?} We deliberately do not ask whether a lesion was removed
+or whether one family of methods beats another. Ground truth throughout is the
+exact decoded-RGB difference, not semantic tissue change. A localised
+Gaussian-blur patch is a surrogate operation; it is not validated lesion
+removal.
+
+We evaluate three pillars of image-integrity contracts and report all measured
+outcomes on a matched comparison grid. \textbf{Pillar~1 (Protection)} compares the
+serialized byte cost and verification latency of detached signed grids, the
+bounded syndrome, and the Merkle comparator. \textbf{Pillar~2 (Detection and
+Localization)} measures multi-scale edit localisation on the ISIC 2019 validation
+split and reports patient-clustered confidence intervals on the SIIM-ISIC 2020
+cohort. \textbf{Pillar~3 (Diagnosis Impact Before and After)} evaluates a frozen
+DenseNet-121 and ResNet-50 backbone under JPEG compression and an embedded
+MIT-licensed watermark, recovering the logit margin to show how perturbations
+cross the decision boundary.
 
 Our contributions are bounded and each is tied to an artifact:
 
 \begin{enumerate}
+  \item A unified three-pillar evaluation of image-integrity contracts covering
+        \emph{Protection}, \emph{Detection/Localization}, and \emph{Diagnosis
+        Impact Before/After}, measured on a matched $512\times512$ RGB grid of 500
+        validation images (Sections~\ref{sec:wire}--\ref{sec:classifier}).
   \item An exact serialized-byte accounting for eight detached-evidence
-        configurations at $512\times512$ (four tile grids, four bounded budgets),
-        with packet overhead made explicit and with every configuration's size
-        reproducible from a closed-form expression that a unit test checks against
-        the implementation (Section~\ref{sec:wire}).
-  \item A measured coverage and resolution result for the five configurations that
-        have validation outcomes: fine maps are available for all 500 images on the
-        localised conditions, but resolution collapses with the grid, so
-        \cfg{bounded289} returns the \cfg{full4} map at \SI{18620}{\byte} while
-        \cfg{full16} and \cfg{full32} lose most of their localisation for a similar
-        saving; the bounded decoder also abstains on all 3{,}500
-        global-operation records while complete digests still return maps
-        (Section~\ref{sec:coverage}). We report
-        abstention separately from zero-overlap error, because the two mean
-        different things to a deployer.
-  \item A motivation measurement on the same 500 images and the same ten operators: we
-        recover the classifier's two-class logit margin exactly from returned
-        probabilities and show that JPEG $q{=}70$ raises accuracy while flipping the
-        melanoma images' margin across the decision boundary, an effect no accuracy
-        column reports (Section~\ref{sec:classifier}). This is offered as motivation
-        for a pixel-level contract, not as a diagnostic result.
-  \item A measured capacity/latency characterisation: the bounded decoder returns a
-        map exactly while the changed-tile count $k$ does not exceed the
-        correction budget $t$, and a compiled locator removes most of the
-        \cfg{bounded289} verification cost while preserving bit-identical
-        packets and verdicts (Section~\ref{sec:capacity}).
+        configurations, with packet overhead made explicit and reproducible from a
+        closed-form expression checked by unit tests (Section~\ref{sec:wire}), plus
+        a Merkle-signature comparator whose crossover with the bounded budget is
+        measured at $k=39$ (Section~\ref{sec:capacity}).
+  \item A measured coverage result for the bounded syndrome: \cfg{bounded289}
+        returns a map at \SI{18620}{\byte} for all 500 images on localised-edit
+        conditions, matches \cfg{full4} pixel for pixel at its 4-pixel grid,
+        abstains on all 3{,}500 global-operation records, and a six-condition
+        multi-scale edit battery executed on 15{,}000 records returns localisation
+        maps with 0 abstention breaks across 2{,}500 audited records
+        (Section~\ref{sec:coverage}). We report abstention separately from
+        zero-overlap error, because the two mean different things to a deployer.
+  \item A diagnosis-impact measurement across both detached and embedded
+        contracts: a frozen DenseNet-121 backbone's melanoma sensitivity falls from
+        $58.9$ to $39.3\,\%$ under JPEG~$q{=}70$ while its accuracy \emph{rises}
+        from $86.4$ to $89.2\,\%$; the recovered logit margin tracks the boundary
+        crossing, and the MIT-licensed WAM embedded contract achieves
+        \SI{43.34}{\decibel} PSNR with a pooled AUC of $0.543$ (Section~\ref{sec:classifier}).
+        This is offered as motivation for a pixel-level contract, not as a
+        clinical result.
+  \item A patient-clustered confidence-interval evaluation on the SIIM-ISIC 2020
+        cohort (5{,}000 images, 1{,}574 patients), reporting tile-precision
+        intervals for five configurations (Section~\ref{sec:siim}).
 \end{enumerate}
 
 We use established cryptographic and coding ingredients: SHA-256 tile digests,
-Ed25519 signatures, and Berlekamp--Massey decoding over
-$\mathrm{GF}(2^{16})$. Nothing here is offered as a new hash, a new signature
-scheme, a new error-correcting code, or a state-of-the-art result. The
-contribution is the accounting and the measurement, reported together for the first
-time on a matched comparison grid.
+Ed25519 signatures, Merkle trees, Berlekamp--Massey decoding over
+$\mathrm{GF}(2^{16})$, and DenseNet-121 and ResNet-50 classifier backbones.
+Nothing here is offered as a new hash, a new signature scheme, a new
+error-correcting code, or a state-of-the-art result. The contribution is the
+unified accounting and measurement, reported together for the first time on a
+matched comparison grid.
 
 \paragraph{Provenance and reproducibility.}
 The validation stage exists in two versions. Version~1 was executed elsewhere; its
 returned records were checked for cardinality, packet structure, signature
 consistency against the returned public key, and recomputed map metrics, but the
 operators were not replayed from source pixels in our environment, so we label
-those numbers \emph{returned validation records}. Version~2 adds \cfg{full16},
-\cfg{full32} and an accelerated \cfg{bounded289}, is fully specified in this
-repository, and is launched by a single command that refuses a mismatched cohort
-digest, an existing output directory, or a missing authorization attestation; the
-synthetic fixture path and every safeguard are covered by the test suite. Version~2
-was executed on the fixed 500-image validation split with a cohort manifest whose
-SHA-256 is pinned in the runner, so the evidence directories required to reproduce
-it are distributed with the results rather than alongside them. The five executed
-configurations -- \cfg{full4}, \cfg{full8}, \cfg{full16}, \cfg{full32} and
-\cfg{bounded289} -- therefore carry validation outcomes on all 500 images; the three
-remaining bounded budgets, \cfg{bounded64}, \cfg{bounded128} and \cfg{bounded320},
-appear as sizes only, because no runner executes them. The capacity/latency results
-of Section~\ref{sec:capacity} are a separate measurement on seeded synthetic RGB and
-are never pooled with the medical results.
+those numbers \emph{returned validation records}. Version~2 adds
+\cfg{full16}, \cfg{full32} and an accelerated \cfg{bounded289}, is fully specified
+in this repository, and is launched by a single command that refuses a mismatched
+cohort digest, an existing output directory, or a missing authorization
+attestation; the synthetic fixture path and every safeguard are covered by the test
+suite. Version~2 was executed on the fixed 500-image validation split with a
+cohort manifest whose SHA-256 is pinned in the runner, so the evidence
+directories required to reproduce it are distributed with the results rather than
+alongside them. The capacity/latency results of Section~\ref{sec:capacity} are a
+separate measurement on seeded synthetic RGB and are never pooled with the
+medical results.

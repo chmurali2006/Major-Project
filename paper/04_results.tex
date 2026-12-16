@@ -50,7 +50,7 @@ costs what it saves, and the cost is the abstention described next.
 
 \input{tables/coverage}
 
-\begin{figure}[t]
+\iftwocol\begin{figure*}[t]\else\begin{figure}[t]\fi
   \centering
   \includegraphics[width=\linewidth]{figures/bytes_vs_iou.pdf}
   \caption{The byte/localisation cliff, drawn from the same executed 500-image
@@ -59,7 +59,7 @@ costs what it saves, and the cost is the abstention described next.
   96.45\,\% saving at the \cfg{full4} map. Points are measured, not calculated; the
   three unexecuted budgets are omitted rather than plotted as if they behaved.}
   \label{fig:pareto}
-\end{figure}
+\iftwocol\end{figure*}\else\end{figure}\fi
 
 \subsection{Abstention on global operations}
 \label{sec:abstain}
@@ -117,7 +117,7 @@ timings therefore describe two implementations of one contract. We state them as
 local microbenchmark on one CPU: not a cross-machine claim, not a deployment
 throughput claim, and not an ISIC latency result.
 
-\begin{figure}[t]
+\iftwocol\begin{figure*}[t]\else\begin{figure}[t]\fi
   \centering
   \includegraphics[width=\linewidth]{figures/capacity_latency.pdf}
   \caption{Capacity phase transition (A) and measured verification latency at
@@ -127,7 +127,7 @@ throughput claim, and not an ISIC latency result.
   packets and bit-identical verdicts. Microbenchmark on one CPU, not a
   cross-machine or medical-pixel latency claim.}
   \label{fig:capacity}
-\end{figure}
+\iftwocol\end{figure*}\else\end{figure}\fi
 
 \input{tables/latency}
 
@@ -158,7 +158,8 @@ by side rather than ranked.
 \label{sec:classifier}
 
 The operators we certify are not cosmetic. On the same 500 images,
-Table~\ref{tab:classifier} reports the adapted DenseNet121 without augmentation.
+Table~\ref{tab:classifier} reports the adapted DenseNet-121~\cite{huang2017densenet}
+without augmentation.
 JPEG $q{=}70$ raises accuracy from $86.4$ to $89.2\,\%$ while melanoma sensitivity falls
 from $58.9$ to $39.3\,\%$: the model improves on the majority class by failing where it
 matters, which accuracy alone reports as harmless.
@@ -272,7 +273,7 @@ image content, without perturbing a single pixel.
 
 The image-level descriptive intervals above treat images as independent, which
 understates variance when lesions recur across images within a patient. To quantify
-that, the same detached detector was run on a 5{,}000-image subset of SIIM-ISIC 2020
+that, the same detached detector was run on a 5{,}000-image subset of SIIM-ISIC 2020~\cite{rotemberg2021siim}
 (1{,}574 patients), with 2{,}000 patient-clustered bootstrap replicates (seed
 20201127) resampled at the patient level. The scope is deliberately narrow: this
 evaluates the \emph{detached tile-grid over-claim only} -- the five executed

@@ -40,6 +40,14 @@ are of the files as committed; regenerate them with
 \item \path{deliverables/verification-evidence/bounded-acceleration-benchmark-v2.json}
 \item \path{deliverables/track_a_capacity_latency_figure.svg}
 \item \path{deliverables/verification-evidence/adapted-isic2019-cohort-v1.json}
+\item \path{deliverables/verification-evidence/merkle-comparator-v1.json}
+\item \path{deliverables/verification-evidence/classifier-mechanism-v1.json}
+\item \path{deliverables/verification-evidence/kaggle-returns-2026-12-16-complete/classifier-missing-cases-export/probabilities.json}
+\item \path{deliverables/verification-evidence/kaggle-returns-2026-12-16-complete/digest.json}
+\item \path{deliverables/verification-evidence/kaggle-returns-2026-12-16-complete/classifier-missing-cases-export/manifest.json}
+\item \path{deliverables/siim-patient-bootstrap-export/intervals.json}
+\item \path{deliverables/siim-patient-bootstrap-export/manifest.json}
+\item \path{deliverables/verification-evidence/paper-compile-measured.json}
 \end{itemize}
 \end{small}
 
@@ -76,6 +84,7 @@ Proving the absence of other changes costs a full walk of $16{,}384\times482$
 bytes, which we report and never claim as a practical localisation cost.
 (3)~Against a forged proof the construction is sound in the sense that the path must
 reproduce the signed root; a fabricated original leaf is rejected by construction.
-Verification cost rises with $k$ (0.026\,s at $k=0$ to 4.94\,s at $k=289$ on one CPU),
-whereas the bounded construction's cost is set by $t$ rather than by how many tiles
+Verification cost rises with $k$ (0.024\,s at $k=0$ to 4.731\,s at $k=289$ on one CPU,
+from \path{deliverables/verification-evidence/merkle-comparator-v1.json}), whereas
+the bounded construction's cost is set by $t$ rather than by how many tiles
 actually changed.
