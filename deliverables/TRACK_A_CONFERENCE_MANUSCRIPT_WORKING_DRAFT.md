@@ -184,6 +184,6 @@ No medical pixels are included in this manuscript draft. No new results were gen
 
 1. Josefsson S, Liusvaara I. *Edwards-Curve Digital Signature Algorithm (EdDSA).* RFC 8032, 2017.
 2. National Institute of Standards and Technology. *Secure Hash Standard (SHS).* FIPS PUB 180-4, 2015.
-3. Khaldi A, Zermi N, Moad MS, Boukhamla A, Kafi MR, Sahu AK. *Explainable and proactive fragile watermarking for medical deepfake detection.* Intelligent Systems with Applications. 2026;31:200684. doi:10.1016/j.iswa.2026.200684. Primary copy reviewed locally at `project-context/papers/PFF-WM_Khaldi_2026.pdf`.
+3. Khaldi A, Zermi N, Moad MS, Boukhamla A, Kafi MR, Sahu AK. *Explainable and proactive fragile watermarking for medical deepfake detection.* Intelligent Systems with Applications. 2026;31:200684. doi:10.1016/j.iswa.2026.200684. Own-words reference notes: `project-context/papers/PFF-WM_REFERENCE_NOTES.md` (copyrighted full-text removed from the repository on 2026-12-16).
 4. *Pathology-Aware Adaptive Watermarking for Text-Driven Medical Image Synthesis (MedSign).* arXiv:2503.08346v1. `https://arxiv.org/abs/2503.08346` (project evidence ledger records abstract/introduction review; full review remains pending).
 5. **To complete:** primary-source references for signed image manifests, sparse/syndrome localization, EditGuard, and ROI/RONI systems. Verify exact bibliographic details and compare methods rather than importing novelty statements from secondary summaries.
