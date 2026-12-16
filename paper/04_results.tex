@@ -257,14 +257,14 @@ assume a pipeline or mask-inversion fault. Three points settle it. First, a sani
 check: on intact and benign-transformed images the watermark is detected with high
 average precision ($0.60$ to $0.999$), which confirms the encoder, decoder and mask
 orientation are functioning as the upstream checkpoint intends. Second, the mechanism
-behind the $0.543$: the localisation head predicts watermark \\emph{presence}, not an
+behind the $0.543$: the localisation head predicts watermark \emph{presence}, not an
 exact pixel-level tamper mask, and on the low-contrast dermoscopic textures used here
-the localised edits (\\texttt{copy16} through \\texttt{copy80}, \\texttt{ellipse\\_inpaint},
-\\texttt{multi\\_patch\\_3x24}) cover heterogeneous regions whose score distributions differ
+the localised edits (\texttt{copy16} through \texttt{copy80}, \texttt{ellipse\_inpaint},
+\texttt{multi\_patch\_3x24}) cover heterogeneous regions whose score distributions differ
 by condition; pooling those scores across conditions at stride $8$ collapses the
 pixel-level ROC-AUC toward chance. The statistic measures the mixing, not a broken
 detector. Third, the implication: this contrast is precisely what motivates the detached
-cryptographic grids ($\\cfg{full4}$ through $\\cfg{full32}$ and $\\cfg{bounded289}$),
+cryptographic grids ($\cfg{full4}$ through $\cfg{full32}$ and $\cfg{bounded289}$),
 which localise tampering deterministically from signed evidence and are independent of
 image content, without perturbing a single pixel.
 
