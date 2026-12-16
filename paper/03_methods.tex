@@ -45,30 +45,12 @@ as a map of zeros.
 \subsection{Resolution and finite-field scaling}
 \label{sec:resolution}
 
-The tile indices $i \in \{1, \dots, n\}$ are elements of $\mathrm{GF}(2^{16})$, so the
-construction enforces $n \le 65{,}535$ in the implementation
-(\path{src/bounded_syndrome.py}). This cap determines which resolutions the bounded
-contract can cover at a given tile block size $b$:
-
-\begin{itemize}
-  \item $512\times512$ at $b=4 \implies n = (512/4)^2 = 16{,}384 \le 65{,}535$
-        (\emph{fits $\mathrm{GF}(2^{16})$}).
-  \item $1024\times1024$ at $b=4 \implies n = (1024/4)^2 = 65{,}536 > 65{,}535$
-        (\emph{overflows $\mathrm{GF}(2^{16})$ by 1 tile}), requiring either $b=8$
-        ($n = 16{,}384$) or $\mathrm{GF}(2^{32})$ (doubling the lane width).
-  \item $2^{11}\times2^{11}$ at $b=4 \implies n = 262{,}144$, far beyond the cap; only
-        $b \ge 32$ ($n = 4096$) or $\mathrm{GF}(2^{32})$ with $b=4$ ($n = 16{,}384$)
-        fits.
-\end{itemize}
-
-For contrast, \cfg{full4} at $1024\times1024$ requires a sidecar of
-$2{,}097{,}242$\,B ($>2$\,MB/image), whereas the bounded sidecar is fixed at
-\SI{18620}{\byte} regardless of resolution. The payload-overhead ratio anchors raw
-sidecar bytes to a $512\times512$ 24-bit uncompressed RGB frame
-(\SI{786432}{\byte}): \cfg{full4} is $66.7\,\%$ of an uncompressed frame (and larger
-than a typical 80--150\,KB JPEG-95 frame), whereas \cfg{bounded289} is
-$2.37\,\%$. The bounded contract's flat cost thus scales favourably with resolution,
-provided the finite-field cap is respected.
+The tile indices are elements of $\mathrm{GF}(2^{16})$, so the construction enforces
+$n \le 65{,}535$ in the implementation (\path{src/bounded_syndrome.py}). At
+$512\times512$ with $b=4$ this gives $n = 16{,}384$, which fits; larger resolutions
+may overflow the cap and require a coarser block $b$ or a wider field. The
+resolution--block compatibility matrix and payload-overhead ratios are given in
+Appendix~\ref{app:resolution}.
 
 \subsection{Threat model}
 \label{sec:threat}

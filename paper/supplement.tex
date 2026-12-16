@@ -96,3 +96,31 @@ Verification cost rises with $k$ (0.024\,s at $k=0$ to 4.731\,s at $k=289$ on on
 from \path{deliverables/verification-evidence/merkle-comparator-v1.json}), whereas
 the bounded construction's cost is set by $t$ rather than by how many tiles
 actually changed.
+
+\subsection{Resolution and finite-field scaling: full matrix}
+\label{app:resolution}
+The tile indices $i \in \{1, \dots, n\}$ are elements of $\mathrm{GF}(2^{16})$ with
+field polynomial $x^{16}+x^{12}+x^{3}+x+1$ (hex \texttt{0x1100b}), so the
+construction enforces $n \le 65{,}535$. The table below shows which
+resolution--block combinations fit the cap and which require a coarser block or a
+wider field.
+
+\begin{itemize}
+  \item $512\times512$ at $b=4 \implies n = 16{,}384 \le 65{,}535$
+        (\emph{fits $\mathrm{GF}(2^{16})$}).
+  \item $1024\times1024$ at $b=4 \implies n = 65{,}536 > 65{,}535$
+        (\emph{overflows by 1 tile}), requiring $b=8$ ($n = 16{,}384$) or
+        $\mathrm{GF}(2^{32})$.
+  \item $2^{11}\times2^{11}$ at $b=4 \implies n = 262{,}144$, far beyond the cap;
+        only $b \ge 32$ ($n = 4096$) or $\mathrm{GF}(2^{32})$ with $b=4$
+        ($n = 16{,}384$) fits.
+\end{itemize}
+
+For contrast, \cfg{full4} at $1024\times1024$ requires a sidecar of
+$2{,}097{,}242$\,B ($>2$\,MB/image), whereas the bounded sidecar is fixed at
+\SI{18620}{\byte} regardless of resolution. The payload-overhead ratio anchors raw
+sidecar bytes to a $512\times512$ 24-bit uncompressed RGB frame
+(\SI{786432}{\byte}): \cfg{full4} is $66.7\,\%$ of an uncompressed frame (and larger
+than a typical 80--150\,KB JPEG-95 frame), whereas \cfg{bounded289} is
+$2.37\,\%$. The bounded contract's flat cost scales favourably with resolution,
+provided the finite-field cap is respected.
