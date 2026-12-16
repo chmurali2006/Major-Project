@@ -1964,7 +1964,7 @@ Reproduction ambiguities, not allegations:
   is unresolved; Table5 units64kbits differ from per-location64channels.
 - Eq10 lower/upper=.15/.35*512 yields76.8..179.2; local8x8DCT u+v<=14, empty
   literal band. Need actual index scaling before implementing a reproduction.
-Arithmetic checked locally; durable numeric evidence pff-wm-literature-arithmetic.json.
+Arithmetic checked locally; durable numeric evidence literature-arithmetic-pffwm.json.
 No claim that ambiguities disprove published experiments. Do not silently fix them
 and label our implementation “official PFF-WM”.
 
@@ -3134,7 +3134,7 @@ The correction successfully preserves carriers and improves its guide objective,
 
 ## Prior art and claim boundary
 
-- PFF-WM: https://www.sciencedirect.com/science/article/pii/S2667305326000591 — local extracted paper `project-context/papers/pff-wm.txt`, saliency embedding around lines 505–526 and classifier-explanation alignment around 820–850. Generic diagnostic-aware watermarking is already covered.
+- PFF-WM: https://www.sciencedirect.com/science/article/pii/S2667305326000591 — own-words reference notes `project-context/papers/PFF-WM_REFERENCE_NOTES.md` (copyrighted full text and extraction removed from the repository on 2026-12-16). Generic diagnostic-aware watermarking is already covered.
 - MedSign: https://arxiv.org/html/2503.08346v1 — primary page reviewed; pathology localization, adaptive watermark strength and diagnostic-region preservation for generated medical images already exist. Its generation setting differs, but that does not establish our novelty.
 
 The narrower fixed-carrier correction formulation is an implemented candidate for further comparison, not established differentiation from all prior work. No SOTA, clinical safety or novelty claim is currently supported.
