@@ -432,7 +432,9 @@
         "jpeg85",
         "jpeg95",
         "local_blur32_surrogate",
-        "resize90_restore"
+        "resize90_restore",
+        "wam_mit_intact",
+        "wam_mit_jpeg70"
       ],
       "metrics": {
         "intact": {
@@ -674,6 +676,46 @@
           "fn": 12,
           "tn": 357,
           "fp": 87
+        },
+        "wam_mit_intact": {
+          "images": 500,
+          "n_mel": 56,
+          "ece_15bin": 0.053556529521942134,
+          "brier": 0.23836465252899677,
+          "roc_auc": 0.8869047619047619,
+          "pr_auc": 0.4856322915406829,
+          "mean_nonmel_minus_mel_logit": 1.9592164325259456,
+          "mean_mel_logit": -0.5213376229942221,
+          "mean_nonmel_logit": 2.272079106195156,
+          "mean_mel_probability": 0.6059178252305303,
+          "accuracy": 0.816,
+          "balanced_accuracy": 0.7715572715572716,
+          "mel_sensitivity": 0.7142857142857143,
+          "mel_specificity": 0.8288288288288288,
+          "tp": 40,
+          "fn": 16,
+          "tn": 368,
+          "fp": 76
+        },
+        "wam_mit_jpeg70": {
+          "images": 500,
+          "n_mel": 56,
+          "ece_15bin": 0.05713808095455168,
+          "brier": 0.2233277627756549,
+          "roc_auc": 0.8694900257400258,
+          "pr_auc": 0.44457336294050037,
+          "mean_nonmel_minus_mel_logit": 1.7556163394798578,
+          "mean_mel_logit": -0.26555541021473184,
+          "mean_nonmel_logit": 2.0105389025044005,
+          "mean_mel_probability": 0.5530564955302647,
+          "accuracy": 0.836,
+          "balanced_accuracy": 0.7438063063063063,
+          "mel_sensitivity": 0.625,
+          "mel_specificity": 0.8626126126126126,
+          "tp": 35,
+          "fn": 21,
+          "tn": 383,
+          "fp": 61
         }
       },
       "contrasts_vs_intact": {
@@ -819,6 +861,32 @@
           "delta_mean_mel_probability": 0.008270090179783973,
           "reading": "ranking preserved, threshold shifted",
           "sign_convention": "delta_nonmel_minus_mel_logit > 0 means the image moved toward nonMEL, away from melanoma; delta_mel_logit < 0 means the MEL images' own margin fell"
+        },
+        "wam_mit_intact": {
+          "delta_roc_auc": -0.0024131274131274916,
+          "delta_pr_auc": -0.008097041484384837,
+          "delta_balanced_accuracy": -0.021155083655083562,
+          "delta_mel_sensitivity": -0.0535714285714286,
+          "delta_ece": -0.005657456994056724,
+          "delta_brier": -0.009842300281493382,
+          "delta_nonmel_minus_mel_logit": 0.04560554025122765,
+          "delta_mel_logit": 0.11642866787834627,
+          "delta_mean_mel_probability": -0.022497917924608535,
+          "reading": "ranking preserved, threshold shifted",
+          "sign_convention": "delta_nonmel_minus_mel_logit > 0 means the image moved toward nonMEL, away from melanoma; delta_mel_logit < 0 means the MEL images' own margin fell"
+        },
+        "wam_mit_jpeg70": {
+          "delta_roc_auc": -0.01982786357786359,
+          "delta_pr_auc": -0.049155970084567346,
+          "delta_balanced_accuracy": -0.04890604890604888,
+          "delta_mel_sensitivity": -0.1428571428571429,
+          "delta_ece": -0.0020759055614471764,
+          "delta_brier": -0.02487919003483527,
+          "delta_nonmel_minus_mel_logit": -0.15799455279486008,
+          "delta_mel_logit": 0.3722108806578366,
+          "delta_mean_mel_probability": -0.07535924762487411,
+          "reading": "ranking preserved, threshold shifted",
+          "sign_convention": "delta_nonmel_minus_mel_logit > 0 means the image moved toward nonMEL, away from melanoma; delta_mel_logit < 0 means the MEL images' own margin fell"
         }
       },
       "detached_construction": {
@@ -918,7 +986,9 @@
         "jpeg85",
         "jpeg95",
         "local_blur32_surrogate",
-        "resize90_restore"
+        "resize90_restore",
+        "wam_mit_intact",
+        "wam_mit_jpeg70"
       ],
       "metrics": {
         "intact": {
@@ -1160,6 +1230,46 @@
           "fn": 20,
           "tn": 394,
           "fp": 50
+        },
+        "wam_mit_intact": {
+          "images": 500,
+          "n_mel": 56,
+          "ece_15bin": 0.03193417465686801,
+          "brier": 0.20653775798893373,
+          "roc_auc": 0.8549308236808236,
+          "pr_auc": 0.5166704772896897,
+          "mean_nonmel_minus_mel_logit": 3.0832638539169213,
+          "mean_mel_logit": -0.6399618690882656,
+          "mean_nonmel_logit": 3.5528598910527105,
+          "mean_mel_probability": 0.5899562957097909,
+          "accuracy": 0.864,
+          "balanced_accuracy": 0.7517696267696268,
+          "mel_sensitivity": 0.6071428571428571,
+          "mel_specificity": 0.8963963963963963,
+          "tp": 34,
+          "fn": 22,
+          "tn": 398,
+          "fp": 46
+        },
+        "wam_mit_jpeg70": {
+          "images": 500,
+          "n_mel": 56,
+          "ece_15bin": 0.059803803086280805,
+          "brier": 0.16668467450860175,
+          "roc_auc": 0.8534427284427284,
+          "pr_auc": 0.4924628089801605,
+          "mean_nonmel_minus_mel_logit": 2.0923689542391983,
+          "mean_mel_logit": 0.32498818584003336,
+          "mean_nonmel_logit": 2.3152818439472016,
+          "mean_mel_probability": 0.4296431967190334,
+          "accuracy": 0.896,
+          "balanced_accuracy": 0.6761583011583011,
+          "mel_sensitivity": 0.39285714285714285,
+          "mel_specificity": 0.9594594594594594,
+          "tp": 22,
+          "fn": 34,
+          "tn": 426,
+          "fp": 18
         }
       },
       "contrasts_vs_intact": {
@@ -1305,6 +1415,32 @@
           "delta_mean_mel_probability": 0.01192465371319229,
           "reading": "ranking preserved, threshold shifted",
           "sign_convention": "delta_nonmel_minus_mel_logit > 0 means the image moved toward nonMEL, away from melanoma; delta_mel_logit < 0 means the MEL images' own margin fell"
+        },
+        "wam_mit_intact": {
+          "delta_roc_auc": 0.005429536679536606,
+          "delta_pr_auc": -0.01024758908686385,
+          "delta_balanced_accuracy": -0.0055501930501931085,
+          "delta_mel_sensitivity": -0.017857142857142905,
+          "delta_ece": 0.004033780097961421,
+          "delta_brier": -0.007180281546797285,
+          "delta_nonmel_minus_mel_logit": 0.12269171583270433,
+          "delta_mel_logit": 0.1292900334651721,
+          "delta_mean_mel_probability": -0.013133061118423939,
+          "reading": "ranking preserved, threshold shifted",
+          "sign_convention": "delta_nonmel_minus_mel_logit > 0 means the image moved toward nonMEL, away from melanoma; delta_mel_logit < 0 means the MEL images' own margin fell"
+        },
+        "wam_mit_jpeg70": {
+          "delta_roc_auc": 0.003941441441441373,
+          "delta_pr_auc": -0.0344552573963931,
+          "delta_balanced_accuracy": -0.08116151866151877,
+          "delta_mel_sensitivity": -0.23214285714285715,
+          "delta_ece": 0.03190340852737422,
+          "delta_brier": -0.047033365027129265,
+          "delta_nonmel_minus_mel_logit": -0.8682031838450186,
+          "delta_mel_logit": 1.094240088393471,
+          "delta_mean_mel_probability": -0.17344616010918146,
+          "reading": "ranking preserved, threshold shifted",
+          "sign_convention": "delta_nonmel_minus_mel_logit > 0 means the image moved toward nonMEL, away from melanoma; delta_mel_logit < 0 means the MEL images' own margin fell"
         }
       },
       "detached_construction": {
@@ -1393,14 +1529,11 @@
     }
   },
   "unavailable": {
-    "cases": [
-      "wam_mit_intact",
-      "wam_mit_jpeg70"
-    ],
-    "supplement": "deliverables/verification-evidence/kaggle-returns-2026-12-16/classifier-missing-cases-export/probabilities.json",
-    "reason": "the returned archive carries probabilities for the ten paper operators plus the copy64 and ellipse_inpaint cases for both T1 augmented models. The WAM cases (wam_mit_intact, wam_mit_jpeg70) are absent because wam_mit.pth was not attached to the Kaggle run; the notebook correctly reports them unavailable rather than faking them. The masked two-class logit is recoverable only from stored probabilities.",
+    "cases": [],
+    "supplement": "deliverables/verification-evidence/kaggle-returns-2026-12-16-complete/classifier-missing-cases-export/probabilities.json",
+    "reason": "All four protocol cases (copy64, ellipse_inpaint, wam_mit_intact, wam_mit_jpeg70) are now measured for both T1 augmented models from the complete Kaggle return. No cases remain unavailable.",
     "missing_artifacts": [
-      "wam_mit.pth (MIT watermark-anything checkpoint)"
+      "classifier checkpoints (weights are never committed)"
     ]
   }
 }
