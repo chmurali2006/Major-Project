@@ -3,7 +3,7 @@
 \iftwocol\begin{table*}[t]\else\begin{table}[t]\fi
 \centering
 \setlength{\tabcolsep}{3.5pt}\footnotesize
-\caption{Measured verification time for \cfg{bounded289} ($t=289$) on seeded synthetic $512\times512$ RGB, median of three repetitions per cell. Both backends produced byte-identical packets and bit-identical verdicts and maps across the full benchmark grid. $k>289$ is beyond the correction radius: both backends abstain, which is why their times fall again.}
+\caption{Measured verification time for \cfg{bounded289} ($t=289$) on seeded synthetic $512\times512$ RGB, median of three repetitions per cell, alongside same-CPU grid-digest latencies from the Merkle comparator. Both backends produced byte-identical packets and bit-identical verdicts and maps across the full benchmark grid. $k>289$ is beyond the correction radius: both backends abstain, which is why their times fall again.}
 \label{tab:latency}
 \begin{tabular}{rrrrl}
 \toprule
@@ -19,7 +19,14 @@ Changed tiles $k$ & Reference (s) & Compiled (s) & Ratio & Fine map \\
 289 & 4.240 & 0.794 & 5.34$\times$ & yes \\
 290 & 1.453 & 0.573 & 2.54$\times$ & no (abstains) \\
 350 & 1.474 & 0.575 & 2.56$\times$ & no (abstains) \\
+\midrule
+\multicolumn{5}{l}{\emph{Grid-digest same-CPU medians (independent of $k$):}} \\
+\midrule
+\cfg{full4} (4 px) & \multicolumn{4}{c}{0.0174 s} \\
+\cfg{full8} (8 px) & \multicolumn{4}{c}{0.0069 s} \\
+\cfg{full16} (16 px) & \multicolumn{4}{c}{0.0041 s} \\
+\cfg{full32} (32 px) & \multicolumn{4}{c}{0.0033 s} \\
 \bottomrule
 \end{tabular}
 \par\smallskip\footnotesize Recorded environment: Linux-6.1.158+-x86\_64-with-glibc2.36, Python 3.11.2, NumPy 1.26.4, locator backend \texttt{numba}. Microbenchmark on one CPU; not a cross-machine or medical-pixel claim.
-\iftwocol\end{table*}\else\end{table}\fi
+\end{table}

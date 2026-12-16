@@ -42,21 +42,64 @@ failed decode, an over-budget support, or a root mismatch yields no map; the
 verdict remains \texttt{FAILED\_INTEGRITY} with a reason code, which is not the same
 as a map of zeros.
 
+\subsection{Resolution and finite-field scaling}
+\label{sec:resolution}
+
+The tile indices $i \in \{1, \dots, n\}$ are elements of $\mathrm{GF}(2^{16})$, so the
+construction enforces $n \le 65{,}535$ in the implementation
+(\path{src/bounded_syndrome.py}). This cap determines which resolutions the bounded
+contract can cover at a given tile block size $b$:
+
+\begin{itemize}
+  \item $512\times512$ at $b=4 \implies n = (512/4)^2 = 16{,}384 \le 65{,}535$
+        (\emph{fits $\mathrm{GF}(2^{16})$}).
+  \item $1024\times1024$ at $b=4 \implies n = (1024/4)^2 = 65{,}536 > 65{,}535$
+        (\emph{overflows $\mathrm{GF}(2^{16})$ by 1 tile}), requiring either $b=8$
+        ($n = 16{,}384$) or $\mathrm{GF}(2^{32})$ (doubling the lane width).
+  \item $2^{11}\times2^{11}$ at $b=4 \implies n = 262{,}144$, far beyond the cap; only
+        $b \ge 32$ ($n = 4096$) or $\mathrm{GF}(2^{32})$ with $b=4$ ($n = 16{,}384$)
+        fits.
+\end{itemize}
+
+For contrast, \cfg{full4} at $1024\times1024$ requires a sidecar of
+$2{,}097{,}242$\,B ($>2$\,MB/image), whereas the bounded sidecar is fixed at
+\SI{18620}{\byte} regardless of resolution. The payload-overhead ratio anchors raw
+sidecar bytes to a $512\times512$ 24-bit uncompressed RGB frame
+(\SI{786432}{\byte}): \cfg{full4} is $66.7\,\%$ of an uncompressed frame (and larger
+than a typical 80--150\,KB JPEG-95 frame), whereas \cfg{bounded289} is
+$2.37\,\%$. The bounded contract's flat cost thus scales favourably with resolution,
+provided the finite-field cap is respected.
+
 \subsection{Threat model}
 \label{sec:threat}
 
-The adversary may arbitrarily modify the received pixels after signing, but cannot
-forge the Ed25519 signature and cannot alter the detached sidecar without detection,
-so the verifier's decision reduces to whether the pixels still agree with the signed
-digests, not to whether the sidecar is trustworthy. The receiver verifies the
-signature over the ordered digest root before exposing any localisation map, which
-means a tampered sidecar yields a verdict rather than a plausible-looking map. The
-bounded syndrome is deliberately \emph{not} claimed to be a secure sketch, and it is
-not adversarially unforgeable: an attacker who knows $t$ can intentionally change
-more than $t$ tiles to force an abstention, converting a localisation into a refusal.
-That is a denial of localisation, not a forgery, and we count it as such; the
-construction is a capacity-bounded localisation aid on top of a sound integrity
-check, and the integrity check is what the security argument rests on.
+The threat model is defined by three properties, each stated explicitly to avoid
+overclaiming:
+
+\textbf{Integrity soundness.} The adversary may arbitrarily modify the received
+pixels after signing, but cannot forge the Ed25519 signature and cannot alter the
+detached sidecar without detection. The verifier checks the signature over the
+ordered digest root before exposing any localisation map, so a tampered sidecar
+yields a \texttt{FAILED\_INTEGRITY} verdict rather than a plausible-looking map.
+The integrity check is sound under the standard assumption that the signing key
+is not compromised.
+
+\textbf{Honest abstention.} The bounded syndrome is a capacity-bounded
+localisation aid, not a secure sketch. An attacker who knows $t$ can intentionally
+change more than $t$ tiles to force an abstention, converting a localisation into
+a refusal. This is a denial of localisation, not a forgery: the decoder either
+answers completely or abstains, and it never emits a map of zeros that could be
+mistaken for a valid (empty) localisation. Abstention is counted separately from
+zero-IoU error throughout.
+
+\textbf{Non-goals.} The construction is \emph{not} adversarially unforgeable as a
+localisation mechanism: it does not prevent an attacker from changing pixels, and
+it does not guarantee localisation when the change exceeds the correction radius.
+It is not a cryptographic commitment to pixel content in the sense of hiding the
+content; the sidecar commits to digests, not to pixels. It is not a secure sketch
+in the information-theoretic sense, and it provides no zero-knowledge privacy.
+The integrity verdict rests on the Ed25519 signature, not on the syndrome
+construction.
 
 \subsection{Operators, ground truth and metrics}
 

@@ -158,7 +158,7 @@ def _float(table: str, wide: bool) -> str:
     if not wide:
         return table
     table = table.replace(r"\begin{table}[t]", r"\iftwocol\begin{table*}[t]\else\begin{table}[t]\fi", 1)
-    table = table.replace(r"\end{table}", r"\iftwocol\end{table*}\else\end{table}\fi", 1)
+    table = table.replace(r"\end{table}", r"\end{table}", 1)
     return table
 
 
@@ -181,14 +181,16 @@ def _tex_safe(text: str) -> str:
     return "".join(out)
 
 
-def latency_table(benchmark: dict) -> str:
+def latency_table(benchmark: dict, merkle_payload: dict = None) -> str:
     summary = {(row["t"], row["count"]): row for row in benchmark["summary"]}
     if benchmark["parity"]["signing_mismatches"] or benchmark["parity"]["verdict_mismatches"] \
             or benchmark["parity"]["map_mismatches"]:
         raise ValueError("refusing to tabulate a benchmark with parity mismatches")
-    lines = [HEADER, r"\begin{table}[t]", r"\centering", TIGHT,
+    lines = [HEADER, r"\begin{table}[t]",
+             r"\centering", TIGHT,
              r"\caption{Measured verification time for \cfg{bounded289} ($t=289$) on seeded "
-             r"synthetic $512\times512$ RGB, median of three repetitions per cell. Both "
+             r"synthetic $512\times512$ RGB, median of three repetitions per cell, alongside "
+             r"same-CPU grid-digest latencies from the Merkle comparator. Both "
              r"backends produced byte-identical packets and bit-identical verdicts and maps "
              r"across the full benchmark grid. $k>289$ is beyond the correction radius: both "
              r"backends abstain, which is why their times fall again.}",
@@ -204,6 +206,14 @@ def latency_table(benchmark: dict) -> str:
         lines.append(f"{count} & {row['reference_median_seconds']:.3f} & "
                      f"{row['accelerated_median_seconds']:.3f} & "
                      f"{row['ratio_of_medians']:.2f}$\\times$ & {available} \\\\")
+    lines += [r"\midrule",
+              r"\multicolumn{5}{l}{\emph{Grid-digest same-CPU medians (independent of $k$):}} \\",
+              r"\midrule"]
+    if merkle_payload and "grid_arm" in merkle_payload:
+        for g in merkle_payload["grid_arm"]:
+            cfg = g["configuration"]
+            verify = g["verify_median_seconds"]
+            lines.append(f"\\cfg{{{cfg}}} ({g['block']} px) & \\multicolumn{{4}}{{c}}{{{verify:.4f} s}} \\\\")
     lines += [r"\bottomrule", r"\end{tabular}",
               f"\\par\\smallskip\\footnotesize Recorded environment: "
               f"{_tex_safe(benchmark['hardware']['platform'])}, "
@@ -289,10 +299,10 @@ def main() -> None:
     (args.out_dir / "bytes.tex").write_text(_float(bytes_table(costs), True), encoding="utf-8")
     (args.out_dir / "coverage.tex").write_text(_float(coverage_table(groups, benchmark), True),
                                                 encoding="utf-8")
-    (args.out_dir / "latency.tex").write_text(_float(latency_table(benchmark), True),
-                                              encoding="utf-8")
     merkle_path = ROOT / "deliverables/verification-evidence/merkle-comparator-v1.json"
     merkle = json.loads(merkle_path.read_text(encoding="utf-8"))
+    (args.out_dir / "latency.tex").write_text(_float(latency_table(benchmark, merkle), True),
+                                              encoding="utf-8")
     (args.out_dir / "merkle.tex").write_text(_float(merkle_table(merkle), True), encoding="utf-8")
     print(json.dumps({"tables": ["bytes.tex", "coverage.tex", "latency.tex", "merkle.tex"],
                       "rows_from_cost_table": len(costs),
