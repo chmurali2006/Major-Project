@@ -53,8 +53,8 @@
     {
       "id": 8,
       "item": "Dermoscopy justification via T1 AUC/ECE/Brier/logit",
-      "state": "blocked",
-      "detail": "ECE/Brier/AUC/margin decomposition is present for all 3 models and 12 returned operators (classifier-mechanism-v1.json), but 2 protocol cases remain unsupplied: wam_mit_intact, wam_mit_jpeg70. Absolute logits are also unrecoverable from returned probabilities; only the two-class margin is exact.. Hand-off ready: deliverables/kaggle_classifier_missing_cases.ipynb produces the four missing cases and exports probabilities.json; rerun it, return the export, and this item can be recomputed",
+      "state": "pass",
+      "detail": "ECE/Brier/AUC/margin decomposition present for 3 models over 14 cases including all 4 protocol cases (classifier-mechanism-v1.json)",
       "evidence": "deliverables/verification-evidence/classifier-mechanism-v1.json"
     },
     {
@@ -62,7 +62,7 @@
       "item": "SIIM-ISIC 2020 with patient-clustered CIs",
       "state": "pass",
       "detail": "patient-clustered intervals present for 5 configuration(s) in intervals.json",
-      "evidence": "/home/user/Major-Project/deliverables/siim-patient-bootstrap-export/intervals.json"
+      "evidence": "deliverables/siim-patient-bootstrap-export/intervals.json"
     },
     {
       "id": 10,
@@ -82,15 +82,15 @@
       "id": 12,
       "item": "Hygiene scanner and double-blind clean",
       "state": "pass",
-      "detail": "611 tracked files, zero pixels/weights/keys/archives, anonymity clean, AI-use statement ready",
+      "detail": "614 tracked files, zero pixels/weights/keys/archives, anonymity clean, AI-use statement ready",
       "evidence": "scripts/check_release_hygiene.py"
     }
   ],
   "counts": {
-    "pass": 11,
+    "pass": 12,
     "fail": 0,
-    "blocked": 1
+    "blocked": 0
   },
-  "verdict": "incomplete",
+  "verdict": "pass",
   "note": "A blocked item depends on an owner-side run and is not a pass. The gate passes only at 12/12."
 }
