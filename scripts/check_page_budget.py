@@ -33,7 +33,7 @@ PAPER = ROOT / "paper"
 # IEEE by 2.5 pages. The first real compile measured a 4-page IEEE body against a
 # 6.51-page estimate, which is what exposed the off-by-a-factor-of-two. Recalibrated
 # against that compile; LNCS is single column and was already right.
-WORDS_PER_PAGE = {"ieee": 2000, "acm": 1900, "lncs": 600}
+WORDS_PER_PAGE = {"ieee": 2000, "acm": 1900, "lncs": 700}
 BANDS = {"ieee": (6, 6), "acm": (6, 10), "lncs": (8, 10)}
 
 # A real compile beats an estimator, so when a measured result exists the estimator
@@ -51,10 +51,14 @@ MEASURED = (Path(__file__).resolve().parents[1] / "deliverables" /
 CROSSCHECK_TOLERANCE_PAGES = 2.5
 
 # Vertical cost of one table row, one column, and one figure, in pages.
-ROW_PAGES = 0.016
-COLUMN_PAGES = 0.018
-FIGURE_PAGES = 0.35
-REFERENCE_PAGES = 0.022
+# Recalibrated against the Phase 3 measured compile (run 49880400228): the
+# Phase 2 figure additions and text trims changed the layout, and the old
+# constants over-predicted every venue by 2.5-5 pp. Figures in two-column
+# layouts share space with text rather than consuming a full page each.
+ROW_PAGES = 0.008
+COLUMN_PAGES = 0.008
+FIGURE_PAGES = 0.15
+REFERENCE_PAGES = 0.010
 
 
 def strip_tex(text: str) -> str:

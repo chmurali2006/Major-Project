@@ -2,11 +2,11 @@
   "schema": "paper-compile-measured-v1",
   "note": "Measured page counts from a real TeX Live compile, not the estimator. Recorded here because the CI artifact and job log are not reachable from the development sandbox, and a page count that exists only inside an artifact is not a reported measurement.",
   "source_run": {
-    "run_id": 49865369720,
-    "head_sha": "6348df1",
+    "run_id": 49880400228,
+    "head_sha": "ffcd3c8",
     "workflow": "paper-compile.yml",
     "conclusion": "success",
-    "note": "Latest confirmed run on head 6348df1 (the _float() fix): all three venues compile with zero overfull boxes. Page counts read from CI job annotations: IEEE body 4pp/14pp, ACM body 6pp/14pp, LNCS body 11pp/26pp. LNCS is now 1pp over its 10pp ceiling after the Phase 2 figure and subsection additions."
+    "note": "Final confirmed run on head ffcd3c8: all three venues compile with zero overfull boxes. Page counts read from CI job annotations: IEEE body 4pp/14pp, ACM body 5pp/14pp, LNCS body 10pp/26pp. All within their ceilings after the Phase 3 trims."
   },
   "engine": "pdflatex via latexmk, TeX Live on ubuntu-latest",
   "measured": {
@@ -18,17 +18,17 @@
       "overfull_hboxes": 0
     },
     "acm": {
-      "body_pages": 6,
+      "body_pages": 5,
       "total_pages": 14,
       "ceiling": 10,
       "within_ceiling": true,
       "overfull_hboxes": 0
     },
     "lncs": {
-      "body_pages": 11,
+      "body_pages": 10,
       "total_pages": 26,
       "ceiling": 10,
-      "within_ceiling": false,
+      "within_ceiling": true,
       "overfull_hboxes": 0
     }
   },
@@ -349,5 +349,5 @@
     "closed_by": "d00d7b9ac8b729ca9333ee14f29e59e2f0949a5b",
     "detail": "The single 23.1pt box was in tables/multiscale.tex, located from the CI annotation 'in paragraph at lines 7--21' on run 47780310703 rather than by inspection. Cause: the straddling heading 'Mean IoU when a map is returned' is 134pt wide over a five-column span of 22pt columns; the headline row measured 347.7pt against llncs's 347.1pt textwidth. Fixed by splitting the heading across two header rows and setting tabcolsep to 2.5pt in that table only. Measured worst row after the fix: 280pt, 67pt of slack. Confirmed by run 47781016720: 0 overfull boxes in all three venues."
   },
-  "updated_at": "2026-12-16T18:35:09.776333+00:00"
+  "updated_at": "2026-12-16T19:10:51.826617+00:00"
 }
