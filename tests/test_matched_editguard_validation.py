@@ -6,6 +6,12 @@ import numpy as np
 from PIL import Image
 import pytest
 
+try:
+    import torch  # noqa: F401
+    _HAS_TORCH = True
+except ModuleNotFoundError:
+    _HAS_TORCH = False
+
 ROOT=Path(__file__).resolve().parents[1]
 
 def load(name,path):
@@ -18,6 +24,7 @@ class StubReader:
     def localize(self,x,threshold):return np.zeros((512,512)),np.zeros((512,512),bool)
 
 
+@pytest.mark.skipif(not _HAS_TORCH, reason="PyTorch not available in this environment")
 def test_identical_marked_inputs_exact_truth_and_failures_retained(tmp_path):
     fixture=load('train_fixture',ROOT/'tests/test_isic_classifier_training.py')
     runner=load('matched',ROOT/'scripts/experiment_matched_editguard_validation.py')
@@ -44,6 +51,7 @@ def test_identical_marked_inputs_exact_truth_and_failures_retained(tmp_path):
     assert sync_calls
 
 
+@pytest.mark.skipif(not _HAS_TORCH, reason="PyTorch not available in this environment")
 def test_four_condition_classifier_pairing_and_separate_timing_outputs(tmp_path):
     import torch
     class Guide(torch.nn.Module):
