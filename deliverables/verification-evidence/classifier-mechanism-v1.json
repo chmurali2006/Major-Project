@@ -1397,11 +1397,10 @@
       "wam_mit_intact",
       "wam_mit_jpeg70"
     ],
-    "supplement": "deliverables/verification-evidence/kaggle-returns-2026-12-09/classifier-missing-cases-export/probabilities.json",
-    "reason": "the returned archive carries probabilities for the ten paper operators only. WAM cases and the two multi-scale cases are absent from it; they come from the classifier-missing-cases export when one is supplied. The masked two-class logit is recoverable only from stored probabilities.",
+    "supplement": "deliverables/verification-evidence/kaggle-returns-2026-12-16/classifier-missing-cases-export/probabilities.json",
+    "reason": "the returned archive carries probabilities for the ten paper operators plus the copy64 and ellipse_inpaint cases for both T1 augmented models. The WAM cases (wam_mit_intact, wam_mit_jpeg70) are absent because wam_mit.pth was not attached to the Kaggle run; the notebook correctly reports them unavailable rather than faking them. The masked two-class logit is recoverable only from stored probabilities.",
     "missing_artifacts": [
-      "classifier-missing-cases export",
-      "classifier checkpoints (weights are never committed)"
+      "wam_mit.pth (MIT watermark-anything checkpoint)"
     ]
   }
 }
