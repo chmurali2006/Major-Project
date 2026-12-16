@@ -30,8 +30,11 @@ why no matched comparison with these methods is claimed here.
 
 \paragraph{Non-embedding integrity evidence.}
 DICOM PS3.15 Annex C defines digital-signature profiles for pixel data~\cite{dicomPS315};
-signed manifests and detached sidecars are the non-embedding alternative. Ouda
-proposes non-embedding medical authentication in which each ROI block hash bit is
+signed manifests and detached sidecars are the non-embedding alternative. The
+Coalition for Content Provenance and Authenticity (C2PA) specifies a provenance
+manifest that records a chain of edits and signers attached to the content, for
+transform-tolerant provenance rather than exact-bit verification~\cite{c2pa2024}.
+Ouda proposes non-embedding medical authentication in which each ROI block hash bit is
 mapped to a non-ROI pixel whose most significant bit matches, with only encrypted
 coordinates stored externally~\cite{electronics2026nonembed}---distortion-free at the
 cost of a coordinate database and a reliance on NROI stability. Our comparison is therefore
@@ -55,3 +58,13 @@ construction against it on a common wire format and edit grid rather than leavin
 as a specification (Appendix~\ref{app:merkle}). The comparison is reported as an
 exchange, not a ranking: Merkle is exact for arbitrary $k$ at linear cost, the bounded
 syndrome is fixed-cost up to a hard radius and then abstains.
+
+Table~\ref{tab:comparison} places the five contracts side by side on the dimensions a
+reviewer will ask about. It states what each contract is and is not; it is not a
+ranking. The detached contracts (this paper, DICOM PS3.15, C2PA) do not touch pixels;
+the embedded contract (WAM) does, and its classifier impact is measured in
+Section~\ref{sec:wam}. Transform survival separates exact-bit verification from
+transform-tolerant provenance, which is the axis on which the contracts genuinely
+differ.
+
+\input{tables/comparison}

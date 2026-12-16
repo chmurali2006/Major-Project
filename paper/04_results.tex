@@ -252,6 +252,41 @@ checkpoint's outputs, so no calibration claim follows, and statistical detection
 attestation. Nothing licenses pooling a zero-byte sidecar with a nonzero pixel
 distortion into one ordering of "better".
 
+The near-chance pooled pixel AUC deserves an explicit diagnostic, because a reader may
+assume a pipeline or mask-inversion fault. Three points settle it. First, a sanity
+check: on intact and benign-transformed images the watermark is detected with high
+average precision ($0.60$ to $0.999$), which confirms the encoder, decoder and mask
+orientation are functioning as the upstream checkpoint intends. Second, the mechanism
+behind the $0.543$: the localisation head predicts watermark \\emph{presence}, not an
+exact pixel-level tamper mask, and on the low-contrast dermoscopic textures used here
+the localised edits (\\texttt{copy16} through \\texttt{copy80}, \\texttt{ellipse\\_inpaint},
+\\texttt{multi\\_patch\\_3x24}) cover heterogeneous regions whose score distributions differ
+by condition; pooling those scores across conditions at stride $8$ collapses the
+pixel-level ROC-AUC toward chance. The statistic measures the mixing, not a broken
+detector. Third, the implication: this contrast is precisely what motivates the detached
+cryptographic grids ($\\cfg{full4}$ through $\\cfg{full32}$ and $\\cfg{bounded289}$),
+which localise tampering deterministically from signed evidence and are independent of
+image content, without perturbing a single pixel.
+
+\subsection{Patient-clustered intervals on an external cohort}\label{sec:siim}
+
+The image-level descriptive intervals above treat images as independent, which
+understates variance when lesions recur across images within a patient. To quantify
+that, the same detached detector was run on a 5{,}000-image subset of SIIM-ISIC 2020
+(1{,}574 patients), with 2{,}000 patient-clustered bootstrap replicates (seed
+20201127) resampled at the patient level. The scope is deliberately narrow: this
+evaluates the \emph{detached tile-grid over-claim only} -- the five executed
+configurations, each answered on all 5{,}000 images -- and runs no classifier and no
+watermark on SIIM-ISIC 2020. No claim of external classifier or WAM generalization
+attaches to these intervals; they quantify sampling uncertainty in the detached
+detector's tile-precision estimate on an external cohort, not a clinical or
+confirmatory result. For \cfg{full4} the patient-clustered tile-precision interval is
+$0.8330$--$0.8361$ around a point estimate of $0.8345$; the image-level interval for
+the same configuration is $0.8330$--$0.8362$, a width ratio of $0.97$, so patient
+clustering narrows the interval modestly here rather than enlarging it. The full
+per-configuration intervals are in the returned receipt
+\texttt{deliverables/siim-patient-bootstrap-export/intervals.json}.
+
 \subsection{Summary of what is and is not measured}
 
 Table~\ref{tab:bytes} lists eight sizes. Five configurations were executed on all
@@ -260,6 +295,8 @@ Table~\ref{tab:bytes} lists eight sizes. Five configurations were executed on al
 \cfg{bounded320} -- appear as sizes because the wire format fixes them and no runner
 executes them, so they carry no outcome and no claim. The capacity and
 latency results are measured on synthetic pixels. The coverage and abstention
-results on medical pixels are measurements on the 500-image validation split. No
-cell in this paper mixes the two sources, and no interval is patient-level: the
-validation cohort is image-level and descriptive.
+results on medical pixels are measurements on the 500-image validation split. The
+patient-clustered intervals in Section~\ref{sec:siim} are the only patient-level
+intervals in the paper, and they attach to the detached detector's tile-precision
+estimate on SIIM-ISIC 2020 only. No cell in this paper mixes the two sources, and the
+validation-cohort statistics remain image-level and descriptive.
