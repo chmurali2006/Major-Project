@@ -42,22 +42,17 @@ tile level, and we report it as a consistency check rather than an independent
 result.
 
 The two grid controls bought at a ninety-plus percent size saving cost far more
-localisation than the coarser neighbour they were expected to resemble:
-\cfg{full8} reports $0.6797$ and $0.6436$.
-\cfg{full16} saves \SI{491520}{\byte} against \cfg{full4} and falls to $0.4658$ and
-$0.4409$; \cfg{full32} saves \SI{516096}{\byte} and falls to $0.2641$ and $0.2498$.
-Fine-map quality therefore degrades far faster than the byte saving grows. The
-dominance statement differs by configuration, and we state each case exactly.
+localisation than expected: \cfg{full8} reports $0.6797$ and $0.6436$,
+\cfg{full16} falls to $0.4658$ and $0.4409$, and \cfg{full32} to $0.2641$ and
+$0.2498$. Fine-map quality degrades far faster than the byte saving grows.
 \cfg{bounded289} (\SI{18620}{\byte}) strictly dominates \cfg{full4}, \cfg{full8} and
-\cfg{full16} on both axes: it is smaller than each of them and matches or beats
-their IoU. Against \cfg{full32} (\SI{8282}{\byte}) it does \emph{not} dominate:
-\cfg{bounded289} pays \SI{10338}{\byte} more, and buys $+0.573$ IoU on the copy
-condition and $+0.545$ on the blur surrogate, with $14\times$ fewer extra
-false-positive pixels (205 against 2{,}953 per image; Figure~\ref{fig:pareto} draws
-the whole family in one view). A designer who values bytes
-above localisation should take \cfg{full32}; a designer who needs a usable map at a
-ninety-six percent saving should take \cfg{bounded289}. The bounded construction
-costs what it saves, and the cost is the abstention described next.
+\cfg{full16} on both axes: smaller than each and matching or beating their IoU.
+Against \cfg{full32} (\SI{8282}{\byte}) it does \emph{not} dominate: it pays
+\SI{10338}{\byte} more for $+0.573$ IoU on copy and $+0.545$ on blur, with
+$14\times$ fewer extra false-positive pixels (205 vs.\ 2{,}953 per image;
+Figure~\ref{fig:pareto}). A designer who values bytes above localisation should
+take \cfg{full32}; one who needs a usable map at a ninety-six percent saving
+should take \cfg{bounded289}. The cost is the abstention described next.
 
 \input{tables/coverage}
 
