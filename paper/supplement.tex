@@ -48,7 +48,15 @@ are of the files as committed; regenerate them with
 \item \path{deliverables/siim-patient-bootstrap-export/intervals.json}
 \item \path{deliverables/siim-patient-bootstrap-export/manifest.json}
 \item \path{deliverables/verification-evidence/paper-compile-measured.json}
+\item \path{deliverables/verification-evidence/v2-run-2026-12-06/public-key.bin}
 \end{itemize}
+
+The Ed25519 public key used for every signature in this artifact is stored at
+\path{deliverables/verification-evidence/v2-run-2026-12-06/public-key.bin}. Its
+SHA-256 is
+\texttt{094110433e82206bb32f98b159bf0a88dfb22d066cfc1f9ebf4ea30d566678fd};
+record this digest out of band alongside the release tag so a recipient can bind
+signatures to a specific key without trusting the repository copy.
 \end{small}
 
 \subsection{Merkle baseline: executed construction and per-tile proof cost}
