@@ -76,16 +76,13 @@ matched comparison grid.
 \paragraph{Provenance and reproducibility.}
 The validation stage exists in two versions. Version~1 was executed elsewhere; its
 returned records were checked for cardinality, packet structure, signature
-consistency against the returned public key, and recomputed map metrics, but the
-operators were not replayed from source pixels in our environment, so we label
-those numbers \emph{returned validation records}. Version~2 adds
-\cfg{full16}, \cfg{full32} and an accelerated \cfg{bounded289}, is fully specified
-in this repository, and is launched by a single command that refuses a mismatched
-cohort digest, an existing output directory, or a missing authorization
-attestation; the synthetic fixture path and every safeguard are covered by the test
-suite. Version~2 was executed on the fixed 500-image validation split with a
-cohort manifest whose SHA-256 is pinned in the runner, so the evidence
-directories required to reproduce it are distributed with the results rather than
-alongside them. The capacity/latency results of Section~\ref{sec:capacity} are a
+consistency, and recomputed map metrics, but the operators were not replayed from
+source pixels in our environment, so we label those numbers \emph{returned
+validation records}. Version~2 adds \cfg{full16}, \cfg{full32} and an accelerated
+\cfg{bounded289}, is fully specified in this repository, and is launched by a
+single command that refuses a mismatched cohort digest, an existing output
+directory, or a missing authorization attestation. Version~2 was executed on the
+fixed 500-image validation split with a cohort manifest whose SHA-256 is pinned in
+the runner. The capacity/latency results of Section~\ref{sec:capacity} are a
 separate measurement on seeded synthetic RGB and are never pooled with the
 medical results.

@@ -173,12 +173,11 @@ exactness for arbitrary $k$ at a cost that grows with the damage.
 
 The security properties differ more than the byte counts. A Merkle path proves one tile
 was genuine at signing and has since changed, because the path must reproduce the signed
-root, and a fabricated original leaf is rejected. It does not prove the receiver was told
-about \emph{every} changed tile, since a sender can withhold proofs; establishing the
-absence of other changes costs a full walk of $16{,}384\times482$ bytes, which we do not
-claim as a practical cost. The bounded decoder either answers completely or abstains.
-That is a different contract, not a better one, which is why the two are reported side
-by side rather than ranked.
+root. It does not prove the receiver was told about \emph{every} changed tile, since a
+sender can withhold proofs; establishing the absence of other changes costs a full walk
+of $16{,}384\times482$ bytes, which we do not claim as a practical cost. The bounded
+decoder either answers completely or abstains -- a different contract, not a better
+one, which is why the two are reported side by side rather than ranked.
 
 \input{tables/merkle}
 
