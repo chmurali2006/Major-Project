@@ -83,7 +83,7 @@ Do not claim a new clinically reliable method, clinical benefit/safety, patient-
 
 ### Methods and roadmap
 - [`PROTOCOL_V2.md`](PROTOCOL_V2.md) — separate RGB-HMAC/learned-localization protocol; do not confuse it with T1.
-- [`project-context/FINAL_PROJECT_OVERHAUL_MASTER_INSTRUCTIONS.md`](project-context/FINAL_PROJECT_OVERHAUL_MASTER_INSTRUCTIONS.md) — user's controlling proposal/targets; remaining unchecked work is not completed evidence.
+- [`project-context/archive/FINAL_PROJECT_OVERHAUL_MASTER_INSTRUCTIONS.md`](project-context/archive/FINAL_PROJECT_OVERHAUL_MASTER_INSTRUCTIONS.md) — user's controlling proposal/targets; remaining unchecked work is not completed evidence.
 - [`docs/LITERATURE.md`](docs/LITERATURE.md) — references, with bibliographic/licensing verification still required.
 - [`deliverables/PRESENTATION_DEFENSE_PACK.md`](deliverables/PRESENTATION_DEFENSE_PACK.md) — oral-defense language aligned to current boundaries.
 - [`deliverables/PROJECT_COMPLETE_DOCUMENT_COMPILATION.md`](deliverables/PROJECT_COMPLETE_DOCUMENT_COMPILATION.md) — compiled narrative snapshot; regenerate after source-doc updates.

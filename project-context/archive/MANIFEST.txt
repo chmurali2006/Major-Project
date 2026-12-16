@@ -1,4 +1,4 @@
-**DEPRECATED — ARCHIVED 2026-12-16 UTC.** This file is retained for historical record only. It is not the current status and must not be used for present-day readiness or performance claims. See [PROJECT_CONTEXT_MASTER.md](../PROJECT_CONTEXT_MASTER.md) for current state.
+**DEPRECATED — ARCHIVED 2026-12-16 UTC.** This file is retained for historical record only. It is not the current status and must not be used for present-day readiness or performance claims. See [PROJECT_CONTEXT_MASTER.md](../../PROJECT_CONTEXT_MASTER.md) for current state.
 
 # MANIFEST — implementation package
 
