@@ -158,7 +158,7 @@ def _float(table: str, wide: bool) -> str:
     if not wide:
         return table
     table = table.replace(r"\begin{table}[t]", r"\iftwocol\begin{table*}[t]\else\begin{table}[t]\fi", 1)
-    table = table.replace(r"\end{table}", r"\end{table}", 1)
+    table = table.replace(r"\end{table}", r"\iftwocol\end{table*}\else\end{table}\fi", 1)
     return table
 
 
