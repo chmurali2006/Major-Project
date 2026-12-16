@@ -10,7 +10,8 @@
       "planned": "a configuration, gate or target that has NOT been run. Never print as a result.",
       "unverified": "appears in older project documents with no locatable receipt. DO NOT PRINT until re-derived.",
       "forbidden": "a sentence that must never appear, with the reason"
-    }
+    },
+    "_archived": "DEPRECATED — ARCHIVED 2026-12-16 UTC. Historical ledger only; not current protocol validation."
   },
   "measured": [
     {
@@ -118,7 +119,7 @@
       "id": "M-10",
       "label": "public-corpus stand-in",
       "value": 0.994,
-      "display": "det 0.9940 \u00b7 IoU 0.9336 \u00b7 PSNR 38.68 dB",
+      "display": "det 0.9940 · IoU 0.9336 · PSNR 38.68 dB",
       "status": "verified",
       "corpus": "PH2, n = 200",
       "source": "PH2 receipt",
@@ -128,7 +129,7 @@
       "id": "M-11",
       "label": "naive baseline, for contrast only",
       "value": 55.91,
-      "display": "LSB \u00b7 benign 1.000 \u00b7 PSNR 55.91 dB",
+      "display": "LSB · benign 1.000 · PSNR 55.91 dB",
       "status": "verified",
       "corpus": "ISIC 2018 Task 1",
       "source": "LSB baseline receipt",
@@ -138,7 +139,7 @@
       "id": "M-12",
       "label": "keyed evidence separability, held-out",
       "value": 0.9953,
-      "display": "10-ch 0.9953 \u00b7 2-ch 0.9901 \u00b7 peak alone 0.904",
+      "display": "10-ch 0.9953 · 2-ch 0.9901 · peak alone 0.904",
       "unit": "AUC",
       "status": "verified",
       "source": "measurement recorded in docs/DESIGN_REVIEW.md, item F5",
@@ -148,7 +149,7 @@
       "id": "M-13",
       "label": "family-wise evidence separation",
       "value": 0.9884,
-      "display": "T1 .9884 \u00b7 T2 .8078 \u00b7 T3 .8288 \u00b7 T4 .9509 \u00b7 T5 .9870",
+      "display": "T1 .9884 · T2 .8078 · T3 .8288 · T4 .9509 · T5 .9870",
       "unit": "separation, tamp vs clean",
       "status": "verified",
       "source": "notebook cell 5 separation check",
@@ -158,7 +159,7 @@
       "id": "M-14",
       "label": "compute cost",
       "value": 75,
-      "display": "86 ms/img preprocess \u00b7 0.96 s/step \u00b7 13 min/epoch \u00b7 6.3 GPU-h/config \u00b7 75 GPU-h matrix",
+      "display": "86 ms/img preprocess · 0.96 s/step · 13 min/epoch · 6.3 GPU-h/config · 75 GPU-h matrix",
       "status": "verified",
       "source": "docs/KAGGLE_RUNBOOK.md section 1, measured on T4 and on the development CPU",
       "note": "30 GPU-h/week is one week of headline runs, not the whole matrix. Say this rather than 'it fits'."
@@ -167,7 +168,7 @@
       "id": "M-15",
       "label": "model capacity",
       "value": 1.54,
-      "display": "PixelRefineNet w32 1.54 M \u00b7 w12 0.22 M \u00b7 w96 13.74 M \u00b7 v1 FusionNet 0.96 M",
+      "display": "PixelRefineNet w32 1.54 M · w12 0.22 M · w96 13.74 M · v1 FusionNet 0.96 M",
       "unit": "parameters, millions",
       "status": "verified",
       "source": "docs/DESIGN_REVIEW.md item F7",
@@ -177,7 +178,7 @@
       "id": "M-16",
       "label": "C0 classical control, real dermoscopy",
       "value": 0.5384,
-      "display": "IoU 0.5384 \u00b7 detection 0.8750 (21/24) \u00b7 false claims 3/3",
+      "display": "IoU 0.5384 · detection 0.8750 (21/24) · false claims 3/3",
       "status": "verified",
       "corpus": "PH2, n = 120 (72/24/24 by lesion group)",
       "source": "runs/ph2-v1/C0.json, usable: true, clean tree",
@@ -188,7 +189,7 @@
       "id": "M-17",
       "label": "C8 full synthesis, real dermoscopy",
       "value": 0.8587,
-      "display": "IoU 0.8587 \u00b7 detection 1.0000 (24/24) \u00b7 false claims 0/3",
+      "display": "IoU 0.8587 · detection 1.0000 (24/24) · false claims 0/3",
       "status": "verified",
       "corpus": "PH2, n = 120 (72/24/24 by lesion group)",
       "source": "runs/ph2-v1/C8.json, usable: true, clean tree, 5 epochs, width 16",
@@ -198,7 +199,7 @@
       "id": "M-18",
       "label": "C0 vs C8 on one split",
       "value": 0.3203,
-      "display": "IoU +0.3203 \u00b7 false claims 3 -> 0",
+      "display": "IoU +0.3203 · false claims 3 -> 0",
       "status": "verified",
       "corpus": "PH2, n = 120",
       "source": "difference of M-16 and M-17, both from the same clean-tree run",
@@ -208,7 +209,7 @@
       "id": "M-19",
       "label": "C10 key memorisation test",
       "value": 0.7853,
-      "display": "IoU 0.7853 vs C8 0.8587 \u2014 a drop of 0.0734",
+      "display": "IoU 0.7853 vs C8 0.8587 — a drop of 0.0734",
       "status": "verified",
       "corpus": "PH2, n = 120; trained on key K1, test images re-marked and read with K2",
       "source": "runs/ph2-v1/C10.json, usable: true",
@@ -218,7 +219,7 @@
       "id": "M-20",
       "label": "key dependence under a denied key",
       "value": 0.1047,
-      "display": "IoU 0.1047 vs 0.8587 \u2014 a drop of 0.6806",
+      "display": "IoU 0.1047 vs 0.8587 — a drop of 0.6806",
       "status": "verified",
       "corpus": "PH2, n = 120; API images read with a key they were not marked with",
       "source": "runs/ph2-v1/C10.json key_dependence block",
@@ -238,10 +239,10 @@
       "id": "M-22",
       "label": "the full configuration matrix",
       "value": 0.8587,
-      "display": "C0 .5384 \u00b7 C1 .7273 \u00b7 C2 .6929 \u00b7 C3 .7441 \u00b7 C4 .7489 \u00b7 C5 .6345 \u00b7 C6 .7862 \u00b7 C7 .6821 \u00b7 C8 .8587 \u00b7 C9 .7840 \u00b7 C10 .7853 \u00b7 C11 .7912",
+      "display": "C0 .5384 · C1 .7273 · C2 .6929 · C3 .7441 · C4 .7489 · C5 .6345 · C6 .7862 · C7 .6821 · C8 .8587 · C9 .7840 · C10 .7853 · C11 .7912",
       "status": "verified",
       "corpus": "PH2 stand-in, n=120, 5 epochs, width 16",
-      "source": "runs/ph2-v1/*.json \u2014 12 receipts, 12 usable, all code_dirty=false",
+      "source": "runs/ph2-v1/*.json — 12 receipts, 12 usable, all code_dirty=false",
       "note": "The first complete run of the matrix. C8 is the best of the twelve, and the ordering is informative rather than decorative: see M-23 and M-24."
     },
     {
@@ -256,7 +257,7 @@
     },
     {
       "id": "M-24",
-      "label": "component attribution \u2014 the larger claim",
+      "label": "component attribution — the larger claim",
       "value": 0.1214,
       "display": "C1 (+AE alone) .7273 = +.1889 over C0. C8 (all eight) .8587 = +.3203 over C0. The other six components together add .1314.",
       "status": "verified",
@@ -268,7 +269,7 @@
       "id": "M-25",
       "label": "single-component ablations",
       "value": 0.6929,
-      "display": "C2 (+RefineNet only) .6929 \u00b7 C3 (+AE+RefineNet) .7441 \u00b7 C4 (+attention) .7489 \u00b7 C5 (+degradation) .6345 \u00b7 C6 (+segmentation) .7862 \u00b7 C7 (+three-way) .6821",
+      "display": "C2 (+RefineNet only) .6929 · C3 (+AE+RefineNet) .7441 · C4 (+attention) .7489 · C5 (+degradation) .6345 · C6 (+segmentation) .7862 · C7 (+three-way) .6821",
       "status": "verified",
       "corpus": "PH2, n=120",
       "source": "runs/ph2-v1/C2..C7",
@@ -278,7 +279,7 @@
       "id": "M-26",
       "label": "held-out family transfer",
       "value": 0.7912,
-      "display": "C11 .7912 vs C8 .8587 \u2014 a drop of .0675; 1/3 false claims",
+      "display": "C11 .7912 vs C8 .8587 — a drop of .0675; 1/3 false claims",
       "status": "verified",
       "corpus": "PH2, n=120, one tamper family withheld",
       "source": "runs/ph2-v1/C11.json",
@@ -320,7 +321,7 @@
     {
       "id": "P-01",
       "label": "PFF-WM headline",
-      "display": "detection 97.6 % \u00b7 AUC 0.989 \u00b7 44 ms \u00b7 15.1 M",
+      "display": "detection 97.6 % · AUC 0.989 · 44 ms · 15.1 M",
       "status": "published",
       "corpus": "CheXpert",
       "source": "Khaldi et al. 2026, Table 2 and Table 6",
@@ -329,7 +330,7 @@
     {
       "id": "P-02",
       "label": "PFF-WM localisation",
-      "display": "IoU 83.2 \u00b7 pixel acc 98.1 \u00b7 F1 90.4 (raw AE 77.0)",
+      "display": "IoU 83.2 · pixel acc 98.1 · F1 90.4 (raw AE 77.0)",
       "status": "published",
       "corpus": "LiTS, synthetic lesion insertion",
       "source": "Khaldi et al. 2026, Table 4",
@@ -338,7 +339,7 @@
     {
       "id": "P-03",
       "label": "PFF-WM ablation",
-      "display": "full .989/.832 \u00b7 fragile-only .952/.765 \u00b7 minus AE .963/.744 \u00b7 minus attention .971/.801",
+      "display": "full .989/.832 · fragile-only .952/.765 · minus AE .963/.744 · minus attention .971/.801",
       "status": "published",
       "corpus": "CheXpert / LiTS as above",
       "source": "Khaldi et al. 2026, ablation table",
@@ -347,7 +348,7 @@
     {
       "id": "P-04",
       "label": "detection baselines",
-      "display": "SECURENet 90.8/.951 \u00b7 TFPDD 91.2/.958 \u00b7 ConMark 93.5/.965 \u00b7 DeepMark 94.1/.971 \u00b7 ASFW 95.2/.978",
+      "display": "SECURENet 90.8/.951 · TFPDD 91.2/.958 · ConMark 93.5/.965 · DeepMark 94.1/.971 · ASFW 95.2/.978",
       "status": "published",
       "corpus": "CheXpert",
       "source": "as tabulated in PFF-WM Table 2"
@@ -355,7 +356,7 @@
     {
       "id": "P-05",
       "label": "WAM degradation result",
-      "display": "mIoU 85 % \u2192 59 % after JPEG-80",
+      "display": "mIoU 85 % → 59 % after JPEG-80",
       "status": "published",
       "corpus": "WAM, ICLR 2025",
       "source": "arXiv:2411.07231",
@@ -364,7 +365,7 @@
     {
       "id": "P-06",
       "label": "SMARTMed",
-      "display": "PSNR 44.91 \u00b7 detection 94.9 % \u00b7 localisation 97.9 %",
+      "display": "PSNR 44.91 · detection 94.9 % · localisation 97.9 %",
       "status": "published",
       "corpus": "as published",
       "source": "Sci. Rep. 2026"
@@ -374,7 +375,7 @@
     {
       "id": "T-01",
       "label": "the experiment matrix",
-      "display": "C0 classical \u00b7 C1 +AE \u00b7 C2 +RefineNet \u00b7 C3 +AE+RefineNet \u00b7 C4 +attention \u00b7 C5 +degradation \u00b7 C6 +segmentation \u00b7 C7 +3-way head \u00b7 C8 full \u00b7 C9 no key \u00b7 C10 re-key \u00b7 C11 held-out family",
+      "display": "C0 classical · C1 +AE · C2 +RefineNet · C3 +AE+RefineNet · C4 +attention · C5 +degradation · C6 +segmentation · C7 +3-way head · C8 full · C9 no key · C10 re-key · C11 held-out family",
       "status": "planned",
       "source": "src/protocol.py MATRIX",
       "note": "NOTHING in this row has run. Any poster must label it 'planned' or 'designed', never place it in a results table."
@@ -382,7 +383,7 @@
     {
       "id": "T-02",
       "label": "disqualifying gates, fixed before any run",
-      "display": "coverage floor 0.90 \u00b7 re-key drop <= 0.05 IoU \u00b7 test opened once",
+      "display": "coverage floor 0.90 · re-key drop <= 0.05 IoU · test opened once",
       "status": "planned",
       "source": "src/protocol.py GATES",
       "note": "Printing these is the strongest possible answer to 'how do we know you did not tune to the test set'."

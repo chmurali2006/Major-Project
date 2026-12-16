@@ -1,3 +1,5 @@
+**DEPRECATED — ARCHIVED 2026-12-16 UTC.** This file is retained for historical record only. It is not the current status and must not be used for present-day readiness or performance claims. See [PROJECT_CONTEXT_MASTER.md](../PROJECT_CONTEXT_MASTER.md) for current state.
+
 # Coding Agent Execution Instructions — Final Project Overhaul
 
 > **Status overlay — 2026-10-19 UTC:** This remains the user-provided master plan and its scientific/data-access safeguards remain controlling. T1 is now complete and ingested as a validation-only run; see `deliverables/T1_VALIDATION_RESULTS.md`. The reported run accessed TRAIN/validation only (`test_accessed:false`). T2/PH2 remains blocked as confirmatory because of prior PH2 use and incomplete exact membership/source lineage. Other unchecked tasks below remain planned or incomplete unless separate evidence says otherwise. Calendar/day estimates and target metrics are not results. Future-dated receipt/report timestamps after 2026-10-19 remain unauthenticated. The current later 500-image holdout is closed to further outcomes and is not a confirmatory TEST.

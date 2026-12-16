@@ -1,16 +1,19 @@
 # Project context
 
-**Current consolidated status (2026-12-05 UTC):** start at [`PROJECT_CONTEXT_MASTER.md`](../PROJECT_CONTEXT_MASTER.md). T1 has returned and been ingested on TRAIN/validation only; see [`deliverables/T1_VALIDATION_RESULTS.md`](../deliverables/T1_VALIDATION_RESULTS.md). No TEST access occurred in T1. Historical later-dated receipts/addenda are not accepted as reliable chronology; see the provenance status report. The master overhaul document below is a preserved proposal whose remaining tasks and predictions are not evidence.
+**Current consolidated status (2026-12-16 UTC):** start at [`PROJECT_CONTEXT_MASTER.md`](../PROJECT_CONTEXT_MASTER.md). T1 has returned and been ingested on TRAIN/validation only; see [`deliverables/T1_VALIDATION_RESULTS.md`](../deliverables/T1_VALIDATION_RESULTS.md). No TEST access occurred in T1. Historical later-dated receipts/addenda are not accepted as reliable chronology; see the provenance status report. The master overhaul document below is a preserved proposal whose remaining tasks and predictions are not evidence.
 
-**Conference-readiness state (2026-12-05):** the manuscript is folded into the verified 2026-12-09 WAM re-run and recompiled in CI. `paper/tables/wam.tex` is generated from the 2026-12-09 digest, `paper/04_results.tex` matches it, and all three venues (IEEE, ACM, LNCS) compile with zero overfull boxes on the final head — see [`PROJECT_CONTEXT_MASTER.md`](../PROJECT_CONTEXT_MASTER.md) for the full status and [`deliverables/verification-evidence/paper-compile-measured.json`](../deliverables/verification-evidence/paper-compile-measured.json) for the measured receipt. The submission gate reports 11 pass / 0 fail / 1 blocked; the single blocked item (8) needs an external Kaggle hand-off run with `wam_mit.pth` attached and cannot be closed from the repository. Open pull request: #14 (`arena/d6febef3-major-project` → `main`).
+**Conference-readiness state (2026-12-16):** the manuscript is folded into the verified 2026-12-09 WAM re-run and recompiled in CI. `paper/tables/wam.tex` is generated from the 2026-12-09 digest, `paper/04_results.tex` matches it, and all three venues (IEEE, ACM, LNCS) compile with zero overfull boxes on the final head — see [`PROJECT_CONTEXT_MASTER.md`](../PROJECT_CONTEXT_MASTER.md) for the full status and [`deliverables/verification-evidence/paper-compile-measured.json`](../deliverables/verification-evidence/paper-compile-measured.json) for the measured receipt. The submission gate reports 11 pass / 0 fail / 1 blocked; the single blocked item (8) needs an external Kaggle hand-off run with `wam_mit.pth` attached and cannot be closed from the repository. Open pull request: #15 (`arena/d6febef3-major-project` → `main`).
 
-- Goal: keyed fragile watermarking with tamper localisation and honest abstention.
+- Goal: pixel-preserving tamper localisation and integrity verification with
+  honest abstention, plus an embedded watermark comparison study.
 - Current target: ISIC 2019. Historical PH2 work is a pilot, not ISIC evidence.
-- Current method: [protocol v2](../PROTOCOL_V2.md); previous checkpoints/results
-  are incompatible. Main/attention models and constituent controls are experiments.
+- Current method: detached signed tile grids (Merkle and bounded syndrome),
+  embedded WAM as a comparison strand, and the T1 classifier strand; see
+  [`PROJECT_CONTEXT_MASTER.md`](../PROJECT_CONTEXT_MASTER.md) for the current
+  method index.
 - Execution: [RUNNING.md](../RUNNING.md). Unknowns: [design notes](../docs/DESIGN_REVIEW.md#5-open-questions).
 - Keep dataset pixels and large caches out of Git. Preserve negative measurements.
-- `facts.json` is a historical ledger, not current protocol validation. Its dated
+- `archive/facts.json` is a historical ledger, not current protocol validation. Its dated
   statuses must not be reused as present-day readiness or performance claims.
 - Use [`deliverables/PROJECT_FULL_OVERVIEW_AND_GAPS.md`](../deliverables/PROJECT_FULL_OVERVIEW_AND_GAPS.md)
   as the consolidated project inventory, evidence map, known-gaps register, and

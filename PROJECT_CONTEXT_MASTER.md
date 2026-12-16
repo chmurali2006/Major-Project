@@ -1,15 +1,15 @@
 # Major Project — authoritative context and status
 
-**Status snapshot:** 2026-12-05 UTC  
+**Status snapshot:** 2026-12-16 UTC  
 **Repository:** `chmurali2006/Major-Project`  
 **Active branch:** `arena/d6febef3-major-project`  
 **Purpose:** give a single, evidence-bounded map of the project's methods, results, limitations, and current-safe actions. This is a synthesis of repository and returned artifacts, not a new experiment, independent reproduction, security certification, clinical assessment, or complete literature review.
 
-## Conference-readiness state (2026-12-05)
+## Conference-readiness state (2026-12-16)
 
 The manuscript is folded into the verified 2026-12-09 WAM re-run and recompiled in CI. `paper/tables/wam.tex` is generated from the 2026-12-09 digest (15 WAM cases across four families, including the classic 32x32 square the pre-fix return lost to a key collision); `paper/04_results.tex` matches it, reporting the benign mean AP range 0.60-0.999 and the pooled pixel AUC of 0.5431 at a stride-8 subsample (approximately chance, and reported as such). All three venues (IEEE, ACM, LNCS) compile with zero overfull boxes on the final head (`6065230`); the measured receipt is `deliverables/verification-evidence/paper-compile-measured.json` (CI run 48291801299), with an intermediate LNCS overfull box fixed by a `tabcolsep` adjustment recorded in that file's history.
 
-The submission gate reports 11 pass / 0 fail / 1 blocked. The blocked item 8 requires an external Kaggle hand-off run with the `wam_mit.pth` checkpoint attached (the `wam_mit_intact` and `wam_mit_jpeg70` cases); it cannot be closed from repository work alone. Open pull request: #14 (`arena/d6febef3-major-project` → `main`), all required CI checks green. Nothing here changes the historical status, provenance caveats, or hard boundaries below.
+The submission gate reports 11 pass / 0 fail / 1 blocked. The blocked item 8 requires an external Kaggle hand-off run with the `wam_mit.pth` checkpoint attached (the `wam_mit_intact` and `wam_mit_jpeg70` cases); it cannot be closed from repository work alone. Open pull request: #15 (`arena/d6febef3-major-project` → `main`), all required CI checks green. Nothing here changes the historical status, provenance caveats, or hard boundaries below.
 
 ## Executive status
 
