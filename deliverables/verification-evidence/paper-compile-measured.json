@@ -2,31 +2,31 @@
     "schema": "paper-compile-measured-v1",
     "note": "Measured page counts from a real TeX Live compile, not the estimator. Recorded here because the CI artifact and job log are not reachable from the development sandbox, and a page count that exists only inside an artifact is not a reported measurement.",
     "source_run": {
-        "run_id": 48289407322,
-        "head_sha": "b5a9ecd9fce52ffa681f568881a5230d191c32a4",
+        "run_id": 49720789128,
+        "head_sha": "4949fb23899a0b4ca4372757fc68430a6cb8d4d9",
         "workflow": "paper-compile.yml",
         "conclusion": "success",
-        "note": "Confirmed again on the final submitted head b5a9ecd (this file and the gate snapshot changed after ee7960c, but no paper source did; the re-run measures the same manuscript). All three venues compile with zero overfull boxes: IEEE 4pp/11pp, ACM 4pp/10pp, LNCS 10pp/20pp, ceilings 6/10/10. Read from the job annotations via gh api check-runs/<job>/annotations."
+        "note": "Confirmed on the final head 4949fb2 after the Gate 2 manuscript additions (comparison table, C2PA, SIIM subsection, WAM diagnostic) and the three overfull-box fixes. All three venues compile with zero overfull boxes: IEEE 5pp/12pp, ACM 4pp/11pp, LNCS 10pp/22pp, ceilings 6/10/10. Read from the job annotations via gh api check-runs/<job>/annotations."
     },
     "engine": "pdflatex via latexmk, TeX Live on ubuntu-latest",
     "measured": {
         "ieee": {
-            "body_pages": 4,
-            "total_pages": 11,
+            "body_pages": 5,
+            "total_pages": 12,
             "ceiling": 6,
             "within_ceiling": true,
             "overfull_hboxes": 0
         },
         "lncs": {
             "body_pages": 10,
-            "total_pages": 20,
+            "total_pages": 22,
             "ceiling": 10,
             "within_ceiling": true,
             "overfull_hboxes": 0
         },
         "acm": {
             "body_pages": 4,
-            "total_pages": 10,
+            "total_pages": 11,
             "ceiling": 10,
             "within_ceiling": true,
             "overfull_hboxes": 0
@@ -292,6 +292,25 @@
                 "overfull_hboxes": 0
             },
             "note": "final submitted head; zero overfull boxes on all three venues. This is the run gate 4 reports."
+        },
+        {
+            "run_id": 49720789128,
+            "ieee": {
+                "body_pages": 5,
+                "total_pages": 12,
+                "overfull_hboxes": 0
+            },
+            "acm": {
+                "body_pages": 4,
+                "total_pages": 11,
+                "overfull_hboxes": 0
+            },
+            "lncs": {
+                "body_pages": 10,
+                "total_pages": 22,
+                "overfull_hboxes": 0
+            },
+            "note": "Gate 2 manuscript additions (five-contract comparison table, C2PA, SIIM patient-clustered subsection, WAM pooled-AUC diagnostic) plus overfull fixes: fractional p{0.145\\textwidth} table columns at scriptsize for single-column venues, \\allowbreak in the long receipt path. All three venues compile with zero overfull boxes and remain within their page ceilings."
         }
     ],
     "estimator_comparison": {
