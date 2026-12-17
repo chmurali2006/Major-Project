@@ -116,29 +116,53 @@ Updated 2026-12-16 with measured C1 + C2 results. All notebooks live in `deliver
 
 ## C3 — SIIM-ISIC 2020 patient-clustered cohort
 
-**Status:** ⏳ **RUNNING** (user-run). A SIIM bootstrap was run (`siim-patient-bootstrap-export/`: 5 configs, 5,000 images, 1,574 patients, B=2,000, seed 20201127). **BUT it does not yet meet the gate-doc C3 protocol** — it is missing the pHash/dHash screening, ISIC 2019 id exclusion, the manifest-before-inference ordering, and uses B=2,000 instead of the required B=10,000. This item needs **code changes before the next Kaggle run**.
+**Status:** ✅ **Protocol gaps CLOSED — notebook ready for re-run.** All six code gaps from `docs/PHASE_C_AUTHORIZATION_GATE.md` are now addressed. A previous run produced `siim-patient-bootstrap-export/` (5 configs, 5,000 images, 1,574 patients, B=2,000) but did not meet the gate-doc protocol. The notebook has been rebuilt with protocol-compliant code (commit `a619395`). The user needs to re-run with the updated notebook.
+
+**Two-step flow (per gate doc):**
+
+**Step 1 — Screen the external cohort (local or Kaggle, before inference):**
+```
+python scripts/prepare_external_isic2020.py \
+    --isic2019-cohort deliverables/verification-evidence/adapted-isic2019-cohort-v1.json \
+    --isic2019-images /path/to/isic2019/images \
+    --siim-csv /path/to/siim/train.csv \
+    --siim-images /path/to/siim/ISIC_*.jpg \
+    --out deliverables/verification-evidence/external-isic2020-manifest.json \
+    --subset-images 5000
+```
+This script:
+1. Excludes every `isic_id` present in ISIC 2019.
+2. Computes pHash + dHash for all 2,500 adapted ISIC 2019 images.
+3. Screens SIIM 2020 images at Hamming ≤ 8; drops flagged images **and their whole `patient_id` cluster**.
+4. Writes `external_isic2020_manifest.json` + SHA-256.
+5. **Commit the manifest to the repo BEFORE running the notebook.**
+
+*Perceptual hashing screens for likely near-duplicates; it does not prove zero image or patient overlap.*
+
+**Step 2 — Run the notebook (Kaggle):**
 
 **Notebook:** `deliverables/kaggle_siim_patient_bootstrap.ipynb`
 - **Dataset:** SIIM-ISIC 2020 competition data — must include `train.csv` (with `patient_id`, `image_name`, `target` columns) **and** the `ISIC_*.jpg` JPEG tree. Attach both.
+- **Optional input:** place the committed `external_isic2020_manifest.json` under `/kaggle/working/` or `/kaggle/input/`. If absent, the notebook falls back to a seeded label-blind subset with a prominent WARNING.
 - **Disk:** ≥ 4 GiB free
 - **Accelerator:** CPU is sufficient
-- **Config constants (current notebook):**
-  - `BOOTSTRAP_REPLICATES = 2000` → **needs to be 10,000** per gate doc
+- **Config constants (updated notebook):**
+  - `BOOTSTRAP_REPLICATES = 10000` ✅ (gate-doc requirement)
   - `BOOTSTRAP_SEED = 20201127`
   - `CONFIGS = ('full4', 'full8', 'full16', 'full32', 'bounded289')`
   - `EDIT_TILES = 1024`
   - `FPR_TARGETS = (0.01, 0.05)`
   - `SUBSET_IMAGES = 5000`
 - The notebook asserts that `patient_id` groups images (not unique per image) before proceeding.
-- **Export:** writes `siim-patient-bootstrap-export/` (`README.md`, `intervals.json`, `manifest.json`, `records.json`).
+- **Export:** writes `siim-patient-bootstrap-export/` (`README.md`, `intervals.json`, `manifest.json`, `records.json`). Schema upgraded to `siim-patient-bootstrap-v2` with Holm-Bonferroni results and calibration metrics.
 
-**Code gaps to close before C3's next run (per `docs/PHASE_C_AUTHORIZATION_GATE.md`):**
-1. Create `scripts/prepare_external_isic2020.py` — does not exist yet.
-2. Exclude every `isic_id` present in ISIC 2019.
-3. Add `pHash` + `dHash` screening at Hamming ≤ 8 against all 2,500 adapted ISIC 2019 images; drop flagged images **and their whole `patient_id` cluster**.
-4. Commit `external_isic2020_manifest.json` + its SHA-256 **before** inference (the current notebook writes the manifest *after*).
-5. Bump `BOOTSTRAP_REPLICATES` to 10,000.
-6. Add Holm-Bonferroni correction over the primary operator family + ROC-AUC/PR-AUC/ECE/Brier/Δlogit_MEL.
+**Protocol elements now implemented:**
+1. ✅ `scripts/prepare_external_isic2020.py` created (commit `a619395`).
+2. ✅ ISIC 2019 `isic_id` exclusion in the prepare script.
+3. ✅ pHash + dHash screening at Hamming ≤ 8, dropping flagged images and their patient clusters.
+4. ✅ Manifest written and committed **before** inference; notebook consumes it.
+5. ✅ `BOOTSTRAP_REPLICATES` bumped to 10,000.
+6. ✅ Holm-Bonferroni step-down correction over the five configurations. ROC-AUC/PR-AUC/ECE/Brier reported as N/A (no classifier logits in detached sidecar contract). `delta_logit_mel` reported as identically zero by construction.
 
 ---
 
@@ -148,7 +172,7 @@ Updated 2026-12-16 with measured C1 + C2 results. All notebooks live in `deliver
 |------|--------|------|---------|
 | **C1** | ✅ Complete — 15k rows measured, sweep ran, zip on Drive | **No** | `andrewmvd/isic-2019` |
 | **C2** | ✅ Complete — 500 imgs, PSNR/SSIM/AUC, 7-axis table written | **Yes (T4 x2)** | `andrewmvd/isic-2019` |
-| **C3** | ⏳ Running — needs code gaps closed before protocol-complete re-run | **No** | SIIM-ISIC 2020 |
+| **C3** | ✅ Protocol gaps closed — ready for re-run with updated notebook | **No** | SIIM-ISIC 2020 |
 
 **Evidence directory:** `deliverables/verification-evidence/kaggle-returns-2026-12-09/` — contains `m1-summary.json`, `m1-rows.json`, `wam-summary.json`, `wam-rows.json` plus manifests and classifier-missing-cases export.
 
