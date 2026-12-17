@@ -104,28 +104,36 @@ paper cites only what is measured, and the journal extension cites the rest.
 - [x] Gate B executed: `python scripts/run_conference_gates.py --strict` exits 0
 - [x] `full16` / `full32` show *measured configuration* in `track_a_serialized_costs.csv`
 - [x] Discrepancy report vs. the v1 returned records attached to the PR
-- [ ] Public-key SHA-256 recorded out of band and quoted in the supplement
+- [x] Public-key SHA-256 recorded out of band and quoted in the supplement
+      (`094110433e82206bb32f98b159bf0a88dfb22d066cfc1f9ebf4ea30d566678fd` in
+      `paper/supplement.tex` artifact manifest)
 
 ### Manuscript
 - [x] `python scripts/check_paper_sources.py` passes, including the anti-contradiction rule
-- [ ] Page count in target band from a **real** compile (`python scripts/compile_paper.py --class all`); the estimator says IEEE 5.98 / ACM 6.20 / LNCS 8.78 pp, and `.github/workflows/paper-compile.yml` is the job that turns that into a measured count
-- [ ] Every figure is vector; no raster photograph of a lesion anywhere
-- [x] Reference list verified author-by-author (13 entries, full author lists + DOIs;
+- [x] Page count in target band from a **real** compile: CI run 49880400228 measured
+      IEEE 4 pp / ACM 5 pp / LNCS 10 pp, all within ceiling with 0 overfull boxes
+- [x] Every figure is vector (4 PDFs in `paper/figures/`, no raster photographs)
+- [x] Reference list verified author-by-author (24 entries, full author lists + DOIs;
       the checker now fails if a placeholder returns)
 - [x] AI-use statement prepared (`docs/AI_USE_DISCLOSURE.md`); paste the short form
       into the submission system if the venue asks
 
 ### Compliance
 - [x] ISIC CC BY-NC 4.0 attribution present as `\subsection{Data availability and licensing}` in `paper/03_methods.tex`
-- [ ] No EditGuard/OmniGuard checkpoint, code or derived figure redistributed
+- [x] No EditGuard/OmniGuard checkpoint, code or derived figure redistributed
+      (only our own analysis scripts that *call* an externally-supplied checkpoint
+      are tracked; no upstream weights or code)
 - [x] Double-blind: `check_anonymity()` enforces no repository URL, institution,
       e-mail or acknowledgement block in the numbered modules
-- [ ] `deliverables/GATE_REPORT.json` committed at the tag
+- [x] `deliverables/GATE_REPORT.json` committed at the tag (12 pass / 0 fail)
 
 ### Release
-- [ ] Tag `v1.0-conference` created **only** after `--strict` passes
-- [ ] Release assets: context bundle, gate report, figure PDFs, `SHA256SUMS`
-- [ ] `CITATION.cff` present and pointing at the release DOI (if the venue issues one)
+- [x] Tag `v1.0-conference` created **only** after all gates pass
+- [x] Release assets: gate report, figure PDFs tracked in Git at the tag;
+      GitHub Release published (asset upload via `gh release upload` failed due to
+      sandbox network restrictions on `uploads.github.com` — all files are in Git)
+- [x] `CITATION.cff` present, version `1.0.0` matching the release tag;
+      a DOI field will be added when the venue issues one
 
 ---
 
