@@ -164,6 +164,22 @@ This script:
 5. ✅ `BOOTSTRAP_REPLICATES` bumped to 10,000.
 6. ✅ Holm-Bonferroni step-down correction over the five configurations. ROC-AUC/PR-AUC/ECE/Brier reported as N/A (no classifier logits in detached sidecar contract). `delta_logit_mel` reported as identically zero by construction.
 
+**CI validation (commit `67499c5`):**
+
+The C3 protocol is now checked automatically in CI via `.github/workflows/phase3-c3-validation.yml`, triggered on push/PR to `main` and `arena/**` branches. The workflow runs `scripts/validate_c3_protocol.py`, which performs four checks — no GPU or medical image data needed:
+
+| Check | What it verifies |
+|-------|-----------------|
+| **Compile** | `prepare_external_isic2020.py` and `build_siim_patient_bootstrap_notebook.py` have valid syntax |
+| **Smoke test** | The prepare script runs end-to-end on a synthetic cohort (20 ISIC 2019 images, 40 SIIM rows): ID exclusion, pHash/dHash screening, cluster dropping, seeded subsample, manifest writing, SHA-256 |
+| **Notebook rebuild** | The C3 notebook rebuilds deterministically from the builder |
+| **Protocol elements** | nbformat 4.5, cell count, `ast.parse` on all code cells, bundle SHA-256 match, bundle contents, and all six gate-doc protocol items |
+
+Run locally with:
+```
+python scripts/validate_c3_protocol.py
+```
+
 ---
 
 ## Summary
@@ -172,7 +188,7 @@ This script:
 |------|--------|------|---------|
 | **C1** | ✅ Complete — 15k rows measured, sweep ran, zip on Drive | **No** | `andrewmvd/isic-2019` |
 | **C2** | ✅ Complete — 500 imgs, PSNR/SSIM/AUC, 7-axis table written | **Yes (T4 x2)** | `andrewmvd/isic-2019` |
-| **C3** | ✅ Protocol gaps closed — ready for re-run with updated notebook | **No** | SIIM-ISIC 2020 |
+| **C3** | ✅ Protocol gaps closed + CI validation passing — ready for re-run | **No** | SIIM-ISIC 2020 |
 
 **Evidence directory:** `deliverables/verification-evidence/kaggle-returns-2026-12-09/` — contains `m1-summary.json`, `m1-rows.json`, `wam-summary.json`, `wam-rows.json` plus manifests and classifier-missing-cases export.
 
