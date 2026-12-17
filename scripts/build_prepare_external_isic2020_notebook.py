@@ -140,22 +140,59 @@ HAMMING_THRESHOLD = 8
 SEED = 20201127
 
 # --- Kaggle data paths ---------------------------------------------------
-# Adjust these paths to match how you attached the datasets on Kaggle.
-# ISIC 2019: andrewmvd/isic-2019 (train images + cohort JSON)
+# These are STARTING guesses. The auto-discovery functions below will find
+# the correct paths regardless of how Kaggle mounts the datasets.
 ISIC2019_COHORT_JSON = "/kaggle/input/isic-2019/adapted-isic2019-cohort-v1.json"
 ISIC2019_IMAGES_DIR = "/kaggle/input/isic-2019/train-image"
 
-# SIIM-ISIC 2020: the competition dataset (train.csv + ISIC_*.jpg images)
 SIIM_CSV = "/kaggle/input/siim-isic-2020/train.csv"
 SIIM_IMAGES_DIR = "/kaggle/input/siim-isic-2020/train"
 
 # Output
 OUT_MANIFEST = "/kaggle/working/external_isic2020_manifest.json"
 
+
+def find_isic2019_images():
+    \"\"\"Auto-discover the ISIC 2019 images directory by searching for
+    ISIC_*.jpg files under /kaggle/input. Returns the parent directory.\"\"\"
+    # Try the hardcoded path first
+    if Path(ISIC2019_IMAGES_DIR).is_dir():
+        return ISIC2019_IMAGES_DIR
+    # Search recursively under /kaggle/input for ISIC_*.jpg files
+    for path in sorted(Path("/kaggle/input").rglob("*")):
+        if path.is_file() and path.suffix.lower() == ".jpg":
+            # Check if filename starts with ISIC_ and looks like ISIC 2019 (ISIC_00xxxxx)
+            if path.stem.startswith("ISIC_") and len(path.stem) <= 15:
+                return str(path.parent)
+    return None
+
+
+def find_siim_csv():
+    \"\"\"Auto-discover the SIIM-ISIC 2020 train.csv by searching for
+    train.csv files under /kaggle/input.\"\"\"
+    if Path(SIIM_CSV).is_file():
+        return SIIM_CSV
+    for path in sorted(Path("/kaggle/input").rglob("train.csv")):
+        if path.is_file():
+            return str(path)
+    return None
+
+
+def find_siim_images():
+    \"\"\"Auto-discover the SIIM-ISIC 2020 images directory by searching for
+    ISIC_*.jpg files under /kaggle/input. Returns the parent directory.\"\"\"
+    if Path(SIIM_IMAGES_DIR).is_dir():
+        return SIIM_IMAGES_DIR
+    for path in sorted(Path("/kaggle/input").rglob("*")):
+        if path.is_file() and path.suffix.lower() == ".jpg":
+            if path.stem.startswith("ISIC_") and len(path.stem) > 15:
+                return str(path.parent)
+    return None
+
+
 print(f"SUBSET_IMAGES:    {SUBSET_IMAGES}")
 print(f"HAMMING_THRESHOLD: {HAMMING_THRESHOLD}")
 print(f"ISIC 2019 cohort: {ISIC2019_COHORT_JSON}")
-print(f"ISIC 2019 images: {ISIC2019_IMAGES_DIR}")
 print(f"SIIM CSV:         {SIIM_CSV}")
 print(f"SIIM images:      {SIIM_IMAGES_DIR}")
 print(f"Output:           {OUT_MANIFEST}")
@@ -201,16 +238,34 @@ def hamming(a, b):
     add(cells, "markdown", """## 3. Load ISIC 2019 cohort and index reference images""")
 
     add(cells, "code", '''\
-# Load the ISIC 2019 cohort JSON
+import urllib.request
+
+# Load the ISIC 2019 cohort JSON — try three locations in order:
+# 1. The Kaggle dataset input path
+# 2. The working directory (if manually placed)
+# 3. Auto-download from GitHub raw (no manual placement needed)
 cohort_path = Path(ISIC2019_COHORT_JSON)
 if not cohort_path.is_file():
-    # Try alternate path — the cohort JSON may be in the repo working dir
     cohort_path = Path("/kaggle/working/adapted-isic2019-cohort-v1.json")
+
+if not cohort_path.is_file():
+    # Auto-download from the repo's GitHub raw URL
+    COHORT_URL = (
+        "https://raw.githubusercontent.com/chmurali2006/Major-Project/"
+        "arena/d6febef3-major-project/deliverables/verification-evidence/"
+        "adapted-isic2019-cohort-v1.json"
+    )
+    print(f"Cohort JSON not found locally. Downloading from GitHub: {COHORT_URL}")
+    cohort_path = Path("/kaggle/working/adapted-isic2019-cohort-v1.json")
+    with urllib.request.urlopen(COHORT_URL) as response:
+        cohort_path.write_bytes(response.read())
+    print(f"Downloaded {cohort_path.stat().st_size / 1024:.1f} KB to {cohort_path}")
+
 if not cohort_path.is_file():
     raise FileNotFoundError(
         f"ISIC 2019 cohort JSON not found at {ISIC2019_COHORT_JSON} "
-        f"or {cohort_path}. Attach the repo or place the cohort JSON in "
-        f"/kaggle/working/."
+        f"or {cohort_path}, and could not be downloaded from GitHub. "
+        f"Check internet connectivity on Kaggle."
     )
 
 cohort = json.loads(cohort_path.read_text(encoding="utf-8"))
@@ -220,12 +275,13 @@ isic2019_ids_set = set(isic2019_ids)
 print(f"ISIC 2019 cohort: {len(isic2019_ids)} image IDs")
 
 # Index all ISIC_* images under the ISIC 2019 images directory
-isic2019_images_dir = Path(ISIC2019_IMAGES_DIR)
+isic2019_images_dir = Path(find_isic2019_images() or ISIC2019_IMAGES_DIR)
 if not isic2019_images_dir.is_dir():
     raise FileNotFoundError(
-        f"ISIC 2019 images directory not found: {ISIC2019_IMAGES_DIR}. "
-        f"Attach the ISIC 2019 dataset."
+        f"ISIC 2019 images directory not found at {ISIC2019_IMAGES_DIR} "
+        f"or via auto-discovery under /kaggle/input. Attach the ISIC 2019 dataset."
     )
+print(f"ISIC 2019 images directory: {isic2019_images_dir}")
 
 isic2019_images = {}
 for path in sorted(isic2019_images_dir.rglob("*")):
@@ -252,13 +308,15 @@ if cohort_ids_found < len(isic2019_ids):
     add(cells, "code", '''\
 import csv
 
-# Load SIIM-ISIC 2020 train.csv
-siim_csv_path = Path(SIIM_CSV)
+# Load SIIM-ISIC 2020 train.csv — use auto-discovery if the hardcoded path is wrong
+siim_csv_path = Path(find_siim_csv() or SIIM_CSV)
 if not siim_csv_path.is_file():
     raise FileNotFoundError(
-        f"SIIM-ISIC 2020 train.csv not found at {SIIM_CSV}. "
+        f"SIIM-ISIC 2020 train.csv not found at {SIIM_CSV} "
+        f"or via auto-discovery under /kaggle/input. "
         f"Attach the SIIM-ISIC 2020 competition dataset."
     )
+print(f"SIIM CSV path: {siim_csv_path}")
 
 siim_rows = []
 with siim_csv_path.open(newline="", encoding="utf-8") as handle:
@@ -277,12 +335,14 @@ with siim_csv_path.open(newline="", encoding="utf-8") as handle:
 print(f"SIIM-ISIC 2020 rows: {len(siim_rows)}")
 
 # Index all ISIC_* images under the SIIM-ISIC 2020 images directory
-siim_images_dir = Path(SIIM_IMAGES_DIR)
+siim_images_dir = Path(find_siim_images() or SIIM_IMAGES_DIR)
 if not siim_images_dir.is_dir():
     raise FileNotFoundError(
-        f"SIIM-ISIC 2020 images directory not found: {SIIM_IMAGES_DIR}. "
+        f"SIIM-ISIC 2020 images directory not found at {SIIM_IMAGES_DIR} "
+        f"or via auto-discovery under /kaggle/input. "
         f"Attach the SIIM-ISIC 2020 competition dataset."
     )
+print(f"SIIM images directory: {siim_images_dir}")
 
 siim_images = {}
 for path in sorted(siim_images_dir.rglob("*")):
