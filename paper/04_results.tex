@@ -184,7 +184,10 @@ Table~\ref{tab:classifier} reports the adapted DenseNet-121~\cite{huang2017dense
 without augmentation.
 JPEG $q{=}70$ raises accuracy from $86.4$ to $89.2\,\%$ while melanoma sensitivity falls
 from $58.9$ to $39.3\,\%$: the model improves on the majority class by failing where it
-matters, which accuracy alone reports as harmless.
+matters, which accuracy alone reports as harmless. The baseline accuracy itself is
+below the always-nonMEL reference of $88.8\,\%$; balanced accuracy
+($0.744$ intact, falling to $0.674$ under JPEG $q{=}70$) is the metric that separates
+the model from a constant predictor, so both are reported together.
 
 The margin column is the mechanism. With $p_{\mathrm{MEL}}$ the melanoma probability,
 the mean of $\ln(p_{\mathrm{nonMEL}}/p_{\mathrm{MEL}})$ over the MEL images is exactly the
