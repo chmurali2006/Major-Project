@@ -127,6 +127,7 @@ import hashlib
 import json
 import os
 import sys
+import zipfile
 from collections import defaultdict
 from pathlib import Path
 
@@ -140,8 +141,8 @@ HAMMING_THRESHOLD = 8
 SEED = 20201127
 
 # --- Kaggle data paths ---------------------------------------------------
-# These are STARTING guesses. The auto-discovery functions below will find
-# the correct paths regardless of how Kaggle mounts the datasets.
+# These are STARTING guesses. Auto-discovery below finds the correct paths
+# regardless of how Kaggle mounts the datasets, including zip extraction.
 ISIC2019_COHORT_JSON = "/kaggle/input/isic-2019/adapted-isic2019-cohort-v1.json"
 ISIC2019_IMAGES_DIR = "/kaggle/input/isic-2019/train-image"
 
@@ -150,21 +151,65 @@ SIIM_IMAGES_DIR = "/kaggle/input/siim-isic-2020/train"
 
 # Output
 OUT_MANIFEST = "/kaggle/working/external_isic2020_manifest.json"
+EXTRACT_DIR = "/kaggle/working/extracted"
 
 
-def find_isic2019_images():
-    \"\"\"Auto-discover the ISIC 2019 images directory by searching for
-    ISIC_*.jpg files under /kaggle/input. Returns the parent directory.\"\"\"
-    # Try the hardcoded path first
+def extract_all_zips():
+    \"\"\"Extract every .zip under /kaggle/input to /kaggle/working/extracted.
+    Kaggle datasets often ship images inside zip archives; this makes them
+    searchable. Returns the extraction directory.\"\"\"
+    Path(EXTRACT_DIR).mkdir(parents=True, exist_ok=True)
+    zip_count = 0
+    for path in sorted(Path("/kaggle/input").rglob("*.zip")):
+        print(f"Extracting {path.name}...")
+        with zipfile.ZipFile(path) as zf:
+            zf.extractall(EXTRACT_DIR)
+        zip_count += 1
+    if zip_count:
+        print(f"Extracted {zip_count} zip archives to {EXTRACT_DIR}")
+    return EXTRACT_DIR
+
+
+def find_isic_image_dirs():
+    \"\"\"Find ALL directories containing ISIC_*.jpg files under
+    /kaggle/input AND the extraction directory. Returns a list of dir paths.\"\"\"
+    dirs = set()
+    for root in [Path("/kaggle/input"), Path(EXTRACT_DIR)]:
+        if not root.is_dir():
+            continue
+        for path in sorted(root.rglob("*.jpg")):
+            if path.is_file() and path.stem.startswith("ISIC_"):
+                dirs.add(str(path.parent))
+    return sorted(dirs)
+
+
+def best_dir_for_names(name_set, candidates):
+    \"\"\"Among candidate directories, return the one that contains the most
+    files whose stems are in name_set. Returns (dir_path, count).\"\"\"
+    best, best_count = None, 0
+    for d in candidates:
+        count = 0
+        for f in Path(d).glob("*.jpg"):
+            if f.stem in name_set:
+                count += 1
+        if count > best_count:
+            best, best_count = d, count
+    return best, best_count
+
+
+def find_isic2019_images(cohort_ids):
+    \"\"\"Given the cohort image_id set, find the directory that contains the
+    most cohort images.\"\"\"
     if Path(ISIC2019_IMAGES_DIR).is_dir():
-        return ISIC2019_IMAGES_DIR
-    # Search recursively under /kaggle/input for ISIC_*.jpg files
-    for path in sorted(Path("/kaggle/input").rglob("*")):
-        if path.is_file() and path.suffix.lower() == ".jpg":
-            # Check if filename starts with ISIC_ and looks like ISIC 2019 (ISIC_00xxxxx)
-            if path.stem.startswith("ISIC_") and len(path.stem) <= 15:
-                return str(path.parent)
-    return None
+        count = sum(1 for f in Path(ISIC2019_IMAGES_DIR).glob("*.jpg")
+                    if f.stem in set(cohort_ids))
+        if count > 0:
+            return str(Path(ISIC2019_IMAGES_DIR))
+    candidates = find_isic_image_dirs()
+    best, count = best_dir_for_names(set(cohort_ids), candidates)
+    if best is None or count == 0:
+        return None
+    return best
 
 
 def find_siim_csv():
@@ -178,16 +223,19 @@ def find_siim_csv():
     return None
 
 
-def find_siim_images():
-    \"\"\"Auto-discover the SIIM-ISIC 2020 images directory by searching for
-    ISIC_*.jpg files under /kaggle/input. Returns the parent directory.\"\"\"
+def find_siim_images(siim_image_names):
+    \"\"\"Given the SIIM image_name set, find the directory that contains the
+    most SIIM images.\"\"\"
     if Path(SIIM_IMAGES_DIR).is_dir():
-        return SIIM_IMAGES_DIR
-    for path in sorted(Path("/kaggle/input").rglob("*")):
-        if path.is_file() and path.suffix.lower() == ".jpg":
-            if path.stem.startswith("ISIC_") and len(path.stem) > 15:
-                return str(path.parent)
-    return None
+        count = sum(1 for f in Path(SIIM_IMAGES_DIR).glob("*.jpg")
+                    if f.stem in set(siim_image_names))
+        if count > 0:
+            return str(Path(SIIM_IMAGES_DIR))
+    candidates = find_isic_image_dirs()
+    best, count = best_dir_for_names(set(siim_image_names), candidates)
+    if best is None or count == 0:
+        return None
+    return best
 
 
 print(f"SUBSET_IMAGES:    {SUBSET_IMAGES}")
@@ -240,6 +288,10 @@ def hamming(a, b):
     add(cells, "code", '''\
 import urllib.request
 
+# Extract any zip archives under /kaggle/input first (images are often
+# shipped as .zip files in Kaggle datasets)
+extract_all_zips()
+
 # Load the ISIC 2019 cohort JSON — try three locations in order:
 # 1. The Kaggle dataset input path
 # 2. The working directory (if manually placed)
@@ -275,7 +327,8 @@ isic2019_ids_set = set(isic2019_ids)
 print(f"ISIC 2019 cohort: {len(isic2019_ids)} image IDs")
 
 # Index all ISIC_* images under the ISIC 2019 images directory
-isic2019_images_dir = Path(find_isic2019_images() or ISIC2019_IMAGES_DIR)
+# Use find_isic2019_images(cohort_ids) which matches by actual filename
+isic2019_images_dir = Path(find_isic2019_images(isic2019_ids) or ISIC2019_IMAGES_DIR)
 if not isic2019_images_dir.is_dir():
     raise FileNotFoundError(
         f"ISIC 2019 images directory not found at {ISIC2019_IMAGES_DIR} "
@@ -335,7 +388,9 @@ with siim_csv_path.open(newline="", encoding="utf-8") as handle:
 print(f"SIIM-ISIC 2020 rows: {len(siim_rows)}")
 
 # Index all ISIC_* images under the SIIM-ISIC 2020 images directory
-siim_images_dir = Path(find_siim_images() or SIIM_IMAGES_DIR)
+# Use find_siim_images(image_names) which matches by actual filename
+siim_image_names = [r["image_name"] for r in siim_rows]
+siim_images_dir = Path(find_siim_images(siim_image_names) or SIIM_IMAGES_DIR)
 if not siim_images_dir.is_dir():
     raise FileNotFoundError(
         f"SIIM-ISIC 2020 images directory not found at {SIIM_IMAGES_DIR} "
