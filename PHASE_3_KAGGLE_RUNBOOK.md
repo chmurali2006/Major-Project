@@ -120,7 +120,31 @@ Updated 2026-12-16 with measured C1 + C2 results. All notebooks live in `deliver
 
 **Two-step flow (per gate doc):**
 
-**Step 1 — Screen the external cohort (local or Kaggle, before inference):**
+**Step 1 — Screen the external cohort (Kaggle notebook, before inference):**
+
+**Notebook:** `deliverables/kaggle_prepare_external_isic2020.ipynb`
+
+This is a self-contained Kaggle notebook that runs the full gate-doc screening protocol. It embeds the pHash, dHash, and hamming functions inline, so it does not depend on the repo's scripts directory being present on Kaggle.
+
+**On Kaggle:**
+1. Upload `deliverables/kaggle_prepare_external_isic2020.ipynb` to Kaggle.
+2. **Attach datasets:**
+   - **ISIC 2019:** `andrewmvd/isic-2019` — the notebook expects the cohort JSON at `/kaggle/input/isic-2019/adapted-isic2019-cohort-v1.json` and images at `/kaggle/input/isic-2019/train-image`. If the cohort JSON is not in the dataset, place it under `/kaggle/working/` instead.
+   - **SIIM-ISIC 2020:** the competition dataset — the notebook expects `train.csv` at `/kaggle/input/siim-isic-2020/train.csv` and images at `/kaggle/input/siim-isic-2020/train`. Adjust the paths in cell 1 if your dataset structure differs.
+3. **Set accelerator:** CPU is sufficient.
+4. **Run all cells.** The notebook:
+   1. Loads the ISIC 2019 cohort JSON (2,500 image IDs) and indexes all ISIC 2019 reference images.
+   2. Loads the SIIM-ISIC 2020 `train.csv` and indexes all `ISIC_*.jpg` images.
+   3. Computes pHash + dHash for all 2,500 ISIC 2019 cohort images.
+   4. Excludes every SIIM image whose `image_name` matches an ISIC 2019 `image_id`.
+   5. Screens SIIM images at Hamming ≤ 8; drops flagged images **and their whole `patient_id` cluster**.
+   6. Applies a seeded, label-blind subsample to 5,000 images if needed.
+   7. Writes `external_isic2020_manifest.json` to `/kaggle/working/` and prints its SHA-256.
+5. **Download the manifest** from `/kaggle/working/external_isic2020_manifest.json`, commit it to the repo, and record its SHA-256.
+
+*Perceptual hashing screens for likely near-duplicates; it does not prove zero image or patient overlap.*
+
+**Alternative: CLI script (for local runs with image data):**
 ```
 python scripts/prepare_external_isic2020.py \
     --isic2019-cohort deliverables/verification-evidence/adapted-isic2019-cohort-v1.json \
@@ -130,14 +154,6 @@ python scripts/prepare_external_isic2020.py \
     --out deliverables/verification-evidence/external-isic2020-manifest.json \
     --subset-images 5000
 ```
-This script:
-1. Excludes every `isic_id` present in ISIC 2019.
-2. Computes pHash + dHash for all 2,500 adapted ISIC 2019 images.
-3. Screens SIIM 2020 images at Hamming ≤ 8; drops flagged images **and their whole `patient_id` cluster**.
-4. Writes `external_isic2020_manifest.json` + SHA-256.
-5. **Commit the manifest to the repo BEFORE running the notebook.**
-
-*Perceptual hashing screens for likely near-duplicates; it does not prove zero image or patient overlap.*
 
 **Step 2 — Run the notebook (Kaggle):**
 
