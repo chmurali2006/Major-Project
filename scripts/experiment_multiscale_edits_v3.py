@@ -167,7 +167,11 @@ def run(preparation: Path, cohort: Path, out: Path, *, authorization: dict) -> d
 
     rows, violations = [], []
     by_case_tiles, seen_pixels = {}, {}
+    started = time.time()
     for index, entry in enumerate(selected):
+        if (index + 1) % 50 == 0 or index == 0:
+            elapsed = time.time() - started
+            print(f'Multiscale {index + 1}/{len(selected)} images, {len(rows)} rows, {elapsed:.0f}s elapsed', flush=True)
         image_id = entry["image_id"]
         path = prepared_dir / (image_id + ".png")
         if not path.is_file():
