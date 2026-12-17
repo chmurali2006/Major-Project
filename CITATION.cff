@@ -16,7 +16,7 @@ authors:
   # because the manuscript is prepared for double-blind review.
 repository-code: "https://github.com/chmurali2006/Major-Project"
 license: MIT
-version: "0.9.0-rc1"
+version: "1.0.0"
 date-released: "2026-12-05"
 abstract: >-
   Reference implementation and measurement artifact for a systems comparison of
