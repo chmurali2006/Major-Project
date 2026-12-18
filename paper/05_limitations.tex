@@ -55,33 +55,27 @@ limitation is that all of these are deterministic pixel-level edit surrogates ra
 clinically validated lesion-removal edits. A tile-granular map's behaviour depends on edit
 shape and size, and a clinically grounded edit set would strengthen the evidence.
 
-\paragraph{Surrogate operators.}
-The local Gaussian-blur patch is a surrogate for a localised edit. It is not
-verified lesion removal, and no semantic or diagnostic conclusion may be drawn from
-the IoU on that condition. All ten operators treat any exact RGB change, including
-recompression and filtering, as an integrity failure; a method that intends to
-tolerate benign transformations needs a different contract.
+\paragraph{Surrogate operators and benchmark scope.}
+The local Gaussian-blur patch is a surrogate for a localised edit; no semantic or
+diagnostic conclusion may be drawn from its IoU. All ten operators treat any exact
+RGB change, including recompression and filtering, as an integrity failure. The
+latency panel is one CPU, two seeds, three repetitions per cell, with warm-up
+excluded; it supports a within-machine comparison of two implementations only.
 
 \paragraph{Epistemic limits of the mechanisms.}
-(a) Perceptual hashing, if used for duplicate screening in a future external cohort,
-screens for likely near-duplicates and does not prove zero image or patient overlap.
+(a) Perceptual hashing, if used for duplicate screening, screens for likely
+near-duplicates and does not prove zero image or patient overlap.
 (b) Wall-clock timestamps record system run time; they are not cryptographic
-attestation. (c) Packaging a public key with its SHA-256 fingerprint binds a return
-internally; it does not authenticate the issuer's identity without an out-of-band
-trusted fingerprint. (d) Maps are tile-granular: a matched tile is not a
-pixel-exact localisation.
+attestation.
+(c) Packaging a public key with its SHA-256 fingerprint binds a return internally;
+it does not authenticate the issuer's identity without an out-of-band trusted
+fingerprint. (d) Maps are tile-granular: a matched tile is not a pixel-exact
+localisation.
 
 \paragraph{The neural baseline's pooled AUC is a mixing statistic, not a failure.}
 The embedded watermark's pooled pixel AUC of $0.543$ (stride-$8$ subsample) sits near
 chance while its intact and benign detection average precision stays high
 ($0.60$--$0.999$). As the results section spells out, the localisation head predicts
 watermark \emph{presence} rather than an exact tamper mask, and pooling heterogeneous
-localised-edit scores across conditions collapses the pixel-level ROC-AUC toward
-chance. We report the operating point and the mechanism rather than reading the number
-as a detector fault; the contrast is what motivates the pixel-preserving detached
-grids.
-
-\paragraph{Benchmark scope.}
-The latency panel is one CPU, two seeds, three repetitions per cell, with warm-up
-excluded. It supports a within-machine comparison of two implementations and
-nothing more.
+localised-edit scores collapses the pixel-level ROC-AUC toward chance. The contrast
+motivates the pixel-preserving detached grids.
