@@ -15,20 +15,17 @@ messages~\cite{sander2025wam} learns region-wise localisation directly. These ar
 the correct comparators for a \emph{watermarking} paper.
 
 \paragraph{Medical-image derivatives.}
-The dermoscopic datasets used in this work are the ISIC 2019 HAM10000 collection~\cite{tschandl2018ham}, the ISIC 2017/2018 skin-lesion challenge images~\cite{codella2018isic}, and the BCN20000 dermatoscopic image dataset~\cite{combalia2019bcn}. The ISIC image datasets have been audited for duplicate leakage and usage recommendations by Cassidy \emph{et al.}~\cite{cassidy2022isic}. For external patient-level validation we use the SIIM-ISIC 2020 patient-centric dataset~\cite{rotemberg2021siim}. The classifier backbones evaluated in this work are DenseNet-121~\cite{huang2017densenet} and ResNet-50~\cite{he2016resnet}.
+The dermoscopic datasets used in this work are the ISIC 2019 HAM10000 collection~\cite{tschandl2018ham}, the ISIC 2017/2018 skin-lesion challenge images~\cite{codella2018isic}, and the BCN20000 dermatoscopic image dataset~\cite{combalia2019bcn}. The ISIC image datasets have been audited for duplicate leakage and usage recommendations by Cassidy \emph{et al.}~\cite{cassidy2022isic}. For external patient-level validation we use the SIIM-ISIC 2020 dataset~\cite{rotemberg2021siim}. Classifier backbones are DenseNet-121~\cite{huang2017densenet} and ResNet-50~\cite{he2016resnet}.
 
 Proactive Forensic Fragile Watermarking (PFF-WM)~\cite{khaldi2026pffwm} combines a
-fragile wavelet-domain watermark with an attention-guided semi-robust DCT watermark,
-an autoencoder detector and a clinical-impact explainability layer; on ISIC 2019
-among other corpora it reports 97.6\,\% detection accuracy and 83.2\,\% tamper
-localisation IoU. MedSign~\cite{medsign2025} adapts watermark strength using
-pathology-localisation maps from cross-attention in a text-conditioned diffusion
-decoder. A reversible ROI/RONI protection line also exists in the medical
-literature. We cite these as prior art and do not compare scores with them: their
-contract (embed into the pixels, then extract) differs from ours (never touch the
-pixels), and the 83.2\,\% bar is not transferable to a tile-granular map without
+fragile wavelet-domain watermark with an attention-guided semi-robust DCT watermark
+and an autoencoder detector; on ISIC 2019 it reports 97.6\,\% detection accuracy
+and 83.2\,\% tamper localisation IoU. MedSign~\cite{medsign2025} adapts watermark
+strength using pathology-localisation maps. We cite these as prior art and do not
+compare scores: their contract (embed into the pixels, then extract) differs from
+ours (never touch the pixels), and the 83.2\,\% bar is not transferable without
 matching mask definitions and target sizes. Section~\ref{sec:limitations} records
-why no matched comparison with these methods is claimed here.
+why no matched comparison is claimed here.
 
 \paragraph{Non-embedding integrity evidence.}
 DICOM PS3.15 Annex C defines digital-signature profiles for pixel data~\cite{dicomPS315};
@@ -56,20 +53,17 @@ None of these is claimed as a contribution.
 \paragraph{Positioning.}
 The closest conceptual neighbour is a signed Merkle manifest: both are detached and
 both localise at tile granularity. The difference is the trade-off axis. A Merkle
-proof grows with the number of changed tiles, while a bounded syndrome sidecar is
+proof grows with the number of changed tiles; the bounded syndrome sidecar is
 fixed at $124+64t$ bytes and refuses to answer past its budget. Section~\ref{sec:capacity}
 quantifies the refusal boundary, and Section~\ref{sec:merkle} measures the Merkle
-construction against it on a common wire format and edit grid rather than leaving it
-as a specification (Appendix~\ref{app:merkle}). The comparison is reported as an
-exchange, not a ranking: Merkle is exact for arbitrary $k$ at linear cost, the bounded
-syndrome is fixed-cost up to a hard radius and then abstains.
+construction against it on a common wire format and edit grid (Appendix~\ref{app:merkle}).
+The comparison is an exchange, not a ranking: Merkle is exact for arbitrary $k$ at
+linear cost, the bounded syndrome is fixed-cost up to a hard radius and then abstains.
 
 Table~\ref{tab:comparison} places the five contracts side by side on the dimensions a
 reviewer will ask about. It states what each contract is and is not; it is not a
 ranking. The detached contracts (this paper, DICOM PS3.15, C2PA) do not touch pixels;
 the embedded contract (WAM) does, and its classifier impact is measured in
-Section~\ref{sec:wam}. Transform survival separates exact-bit verification from
-transform-tolerant provenance, which is the axis on which the contracts genuinely
-differ.
+Section~\ref{sec:wam}.
 
 \input{tables/comparison}

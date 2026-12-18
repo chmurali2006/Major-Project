@@ -101,25 +101,20 @@ images, not records.
 
 \subsection{Compiled locator and parity contract}
 
-The pure-Python locator is $O(t^2)$ per non-zero lane. We added a compiled
-translation of the same Berlekamp--Massey loop (Numba JIT, with a clean
-pure-Python fallback selected by an environment variable). This is an engineering
-optimisation of a textbook algorithm, not a new code. The parity contract is
-strict: for every configuration in the benchmark grid the two backends must emit
-byte-identical packets and bit-identical verdicts and maps, otherwise the
-benchmark aborts rather than reporting a timing. Locator coefficients are compared
-directly. Parity is a property we assert, not something we infer from equal
-accuracy.
+The pure-Python locator is $O(t^2)$ per non-zero lane. A compiled translation of
+the same Berlekamp--Massey loop (Numba JIT, with a pure-Python fallback) is added
+as an engineering optimisation, not a new algorithm. The parity contract is strict:
+the two backends must emit byte-identical packets and bit-identical verdicts and
+maps for every configuration, or the benchmark aborts. Locator coefficients are
+compared directly; parity is asserted, not inferred.
 
 \subsection{Hardware and protocol recording}
 
-The benchmark records platform, machine, Python, NumPy and Numba versions alongside
-every timing, and the validation launcher writes an \texttt{environment.json} that
-names the locator backend that actually served the run. Wall-clock seconds are a
-record of system run time; they are not a cryptographic attestation of when a run
-happened or by whom. The returned public key is packaged with its SHA-256
-fingerprint for out-of-band recording; that fingerprint binds a return internally
-and does not authenticate the issuer's identity.
+The benchmark records platform, Python, NumPy and Numba versions with every timing,
+and the launcher writes an \texttt{environment.json} naming the locator backend
+that served the run. Wall-clock seconds are a record of system run time, not a
+cryptographic attestation. The returned public key is packaged with its SHA-256
+fingerprint for out-of-band recording.
 
 \subsection{Authorization, cohort, and split discipline}
 
@@ -127,8 +122,7 @@ The cohort is frozen by SHA-256 and its membership and per-split counts are
 verified before any pixel is hashed. The runner opens validation images only, is
 hard-coded to \texttt{test\_accessed = False}, requires two explicit attestations,
 and refuses to overwrite an existing output directory. The 500-image internal
-holdout and PH2 are excluded from every claim in this paper; no number here is
-derived from either.
+holdout and PH2 are excluded from every claim.
 
 \subsection{Data availability and licensing}
 \label{sec:data}
