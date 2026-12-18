@@ -13,6 +13,18 @@ are the files to review alongside the in-repo artifacts.
 |---|---|---|
 | **PHASE_3_KAGGLE_RUNBOOK.md** | [Open in Drive](https://docs.google.com/document/d/17HgswmQoOgB8Zyh4fjKFHXurdR3LwcGgIVD7TN43gz4/edit) | The complete Kaggle execution guide for all three pillars. Documents C1, C2, and C3 notebooks, dataset requirements, run commands, and the C3 CI validation workflow. Public reader access. **Start here for the Kaggle runs.** |
 
+## 1a. Key execution artifacts (uploaded by user)
+
+These three files are the primary execution artifacts for Pillar 3 (Diagnosis Safety).
+They are the actual outputs from the Kaggle runs and are the files the conference
+agent needs to review to verify the C3 pipeline end-to-end.
+
+| File | Description |
+|---|---|
+| **siim-patient-bootstrap-export (2)** | The C3 patient-clustered bootstrap export: `intervals.json` (5 configurations, B=10,000) and `records.json` (25,000 rows, 1574 patients). SHA-256 verified, 0 duplicates. This is the inference output of the C3 notebook. |
+| **adapted-isic2019-cohort-v1.XSCORE** | The ISIC 2019 cohort manifest: 2,500 image IDs with lesion_id, diagnosis, split, and melanoma_label. Seed 1301, split 1500/500/500. SHA-256 `c524a43f…`. This is the reference cohort used for C3 screening. |
+| **external_isic2020_manifest.XSCORE** | The C3 external-cohort manifest: 5,000 selected SIIM-ISIC 2020 images, 1,334 patients, prevalence 0.0186. Records screening status (ID exclusion, hash screening), patient counts, and the seeded subset. This is the screening output that gates the C3 inference notebook. |
+
 ---
 
 ## 2. Checkpoints and model weights (for Kaggle runs)
@@ -74,8 +86,6 @@ These items live in the repository and should be reviewed directly in Git:
 | Item | Path | Why not on Drive |
 |---|---|---|
 | Master 7-axis comparison table | `deliverables/tables/master_7axis_comparison.csv` | Machine-readable CSV, tracked in Git |
-| C3 export (intervals + records) | `deliverables/siim-patient-bootstrap-export/` | Contains JSON data, tracked in Git |
-| C3 cohort JSON | `deliverables/verification-evidence/adapted-isic2019-cohort-v1.json` | 2,500-image manifest, tracked in Git |
 | All notebooks | `deliverables/kaggle_*.ipynb` | Self-contained, tracked in Git |
 | Gate reports | `deliverables/GATE_REPORT.json`, `GATE_HOSTILE_REVIEWER.json` | Machine-readable, tracked in Git |
 | Paper source | `paper/` | LaTeX source, tracked in Git |
@@ -84,3 +94,8 @@ These items live in the repository and should be reviewed directly in Git:
 The Drive files are for **execution inputs** (checkpoints, notebooks sent to the owner)
 and **historical returns** (results from Kaggle runs). The repository is the source of
 truth for all current evidence, tables, and the manuscript.
+
+**Note:** The C3 export, cohort JSON, and manifest (section 1a) are available on both
+Drive (user-uploaded for review) and in the repository. The in-repo copies are the
+source of truth for CI and reproducibility; the Drive copies are for convenient
+review by the conference agent.
