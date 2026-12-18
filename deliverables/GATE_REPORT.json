@@ -1,6 +1,13 @@
 {
   "schema": "submission-gate-report-v1",
-  "generated": "2026-12-16",
+  "generated": "2026-12-05",
+  "source_run": {
+    "workflow": "conference-gates.yml",
+    "run_id": 50241624876,
+    "head_sha": "be5574f",
+    "conclusion": "success",
+    "note": "All five gates pass on head be5574f. Gate 5 (full pytest suite) now passes after fixing the multiscale notebook rebuild, the PROJECT_CONTEXT_MASTER.md broken link, and the scripts import paths. Gates 1-4 pass as before."
+  },
   "verdict": "pass",
   "counts": {
     "pass": 12,
