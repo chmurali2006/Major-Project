@@ -41,3 +41,4 @@ docs/figures/*.svg
 deliverables/review/
 deliverables/compiled/
 kaggle_return/
+paper/figures/*_check.png

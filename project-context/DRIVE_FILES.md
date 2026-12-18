@@ -32,8 +32,9 @@ agent needs to review to verify the C3 pipeline end-to-end.
 | File | Link | Description |
 |---|---|---|
 | **Reviewed adapted-classifier results ZIP** | [Open in Drive](https://drive.google.com/file/d/1wT9x3wyW5UfSEnIeTFjXVFxLx12DbDrB/view) | Adapted classifier checkpoint + results. Expected SHA-256: `38d52ca825472cb525c4c2745f9f7e2e047ddcbc34a6fe6cdcbfbdc0786ba57e`. Alternative to the `classifier-checkpoint` Kaggle dataset. |
-| **Official EditGuard clean.pth checkpoint** | [Open in Drive](https://drive.google.com/file/d/1w4e1gpdInAv7Lj_NQ7EGgmMuInyfUYgi/view) | EditGuard watermark model checkpoint. Expected MD5: `fd8c6987d67071d3e629133499b44765`. Kaggle filename `clean (1).pth` is accepted. |
 | **Compatible initialisation torch archive** | [Open in Drive](https://drive.google.com/file/d/1GPixsz58gO6eU5eKggYGPFLfYgVrTlfH/view) | Initialisation archive for classifier training. `.zip` suffix but torch-compatible. |
+
+**EditGuard checkpoint note:** The EditGuard `clean.pth` checkpoint is referenced in the paper's Lane 3 (embedded WAM) discussion but has **no clear open-source licence**, so no Drive download link is provided here. The Kaggle `clean (1).pth` file is available in the Kaggle environment for users who have verified licensing. The paper describes the WAM approach conceptually without redistributing the checkpoint.
 
 ---
 

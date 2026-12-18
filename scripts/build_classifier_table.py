@@ -35,6 +35,14 @@ READING_ORDER = (
     "copy32", "local_blur32_surrogate",
 )
 
+# Additional cases present only in the augmented model artifact (wam_mit, copy64,
+# ellipse_inpaint). These are appended after the primary model's rows so the WAM
+# classifier shifts are visible in the paper table.
+EXTRA_CASES = (
+    "copy64", "ellipse_inpaint",
+    "wam_mit_intact", "wam_mit_jpeg70",
+)
+
 TIGHT = r"\setlength{\tabcolsep}{3.5pt}\footnotesize"
 
 # Display names. The returned archive stores short keys; a paper column should say what
@@ -148,6 +156,49 @@ def classifier_table(payload: dict) -> str:
         lines.append(f"{label} & {accuracy} & {sensitivity} & {margin} & {change} & "
                      f"{auc_delta} & {reading} \\\\")
 
+    # Additional cases from the augmented model (wam_mit, copy64, ellipse_inpaint).
+    # These are measured on the DenseNet121-aug model and are appended so the
+    # WAM classifier shifts are visible in the paper table.
+    if "densenet121_aug" in per_model:
+        aug_block = per_model["densenet121_aug"]
+        aug_intact = aug_block["metrics"]["intact"]
+
+        # The detached construction is a constructive proof (byte-identical pixels,
+        # zero delta by definition), shown first as the identity baseline.
+        detached = aug_block.get("detached_construction")
+        if detached:
+            lines.append(r"\midrule")
+            lines.append(r"\multicolumn{7}{l}{\emph{DenseNet121-aug additional operators:}} \\")
+            i_m = detached["intact_metrics_reference"]
+            lines.append(
+                f"Detached (0.000 delta) & {i_m['accuracy'] * 100:.1f} & "
+                f"{i_m['mel_sensitivity'] * 100:.1f} & "
+                f"{_sign(i_m['mean_mel_logit'], 3)} & 0.00 & 0.000 & reference \\\\"
+            )
+
+        extra_rows = []
+        for case in EXTRA_CASES:
+            if case not in aug_block["metrics"]:
+                continue
+            metrics = aug_block["metrics"][case]
+            delta_d = (metrics.get("mean_mel_logit", 0)
+                       - aug_intact.get("mean_mel_logit", 0))
+            extra_rows.append((delta_d, case, metrics, aug_intact))
+        extra_rows.sort(key=lambda row: -row[0])
+
+        for delta_d, case, metrics, base in extra_rows:
+            label = _label(case)
+            accuracy = f"{metrics['accuracy'] * 100:.1f}"
+            sensitivity = f"{metrics['mel_sensitivity'] * 100:.1f}"
+            margin = _sign(metrics["mean_mel_logit"], 3)
+            change = _sign(delta_d, 2)
+            # Compute delta AUC against intact
+            auc_delta = _sign(metrics.get("roc_auc", 0) - base.get("roc_auc", 0))
+            reading = "preserved" if auc_delta.startswith("0.") or auc_delta.startswith("+0.") \
+                or (auc_delta.startswith("-0.") and abs(float(auc_delta)) <= 0.02) else "lost"
+            lines.append(f"{label} & {accuracy} & {sensitivity} & {margin} & {change} & "
+                         f"{auc_delta} & {reading} \\\\")
+
     lines += [
         r"\midrule",
         r"\multicolumn{7}{l}{\emph{Augmented models, 500-image validation split:}} \\",
@@ -177,7 +228,9 @@ def classifier_table(payload: dict) -> str:
         r"names, which come from a separate run with different seeds, and the two are "
         r"never joined. The MEL class has 56 of the 500 images, so one image moves "
         r"sensitivity by $1.8$ points and no row here supports a significance claim. "
-        r"Validation participated in checkpoint selection and is not an independent test.",
+        r"Validation participated in checkpoint selection and is not an independent test. "
+        r"\textsuperscript{\dag}Measured on the augmented DenseNet121 (Section~3). "
+        r"\textsuperscript{\ddag}Measured with the embedded WAM contract.",
         r"\iftwocol\end{table*}\else\end{table}\fi",
     ]
     return "\n".join(lines) + "\n"

@@ -30,7 +30,7 @@ this is a validation-stage systems evaluation, not a confirmation study.
 \paragraph{Unlicensed neural comparators omitted, and scoped external cohort.}
 The proactive-watermark comparison (EditGuard, OmniGuard) was not run. The MIT-licensed
 Watermark Anything Model (WAM) \emph{was} evaluated as an embedded contract
-(Section~\ref{sec:classifier}), but for the proactive-watermark baselines the obstacle is
+(Section~\ref{sec:wam}), but for the proactive-watermark baselines the obstacle is
 not only compute: neither upstream repository ships a license file, so publishing
 numbers computed from those checkpoints, and certainly redistributing them, is not
 something we are willing to do on an assumed permission. The comparison is therefore
@@ -48,7 +48,7 @@ clinical, diagnostic, or confirmatory result.
 \paragraph{The edit battery uses deterministic surrogates.}
 The executed battery is two fixed $32\times32$ squares plus seven global operations, and a
 six-condition multi-scale battery was also executed on 15{,}000 records over 500 images
-(Section~\ref{sec:coverage}): $16^{2}$, $32^{2}$, $64^{2}$ and $80^{2}$ squares, an
+(Section~\ref{sec:multiscale}): $16^{2}$, $32^{2}$, $64^{2}$ and $80^{2}$ squares, an
 elliptical inpaint surrogate and three scattered $24\times24$ patches, sized so that
 \cfg{copy64} lands inside the correction budget and \cfg{copy80} outside it. The remaining
 limitation is that all of these are deterministic pixel-level edit surrogates rather than

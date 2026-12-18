@@ -55,14 +55,14 @@
       "item": "Dermoscopy justification via T1 AUC/ECE/Brier/logit",
       "state": "pass",
       "detail": "ECE/Brier/AUC/margin decomposition present for 3 models over 14 cases including all 4 protocol cases (classifier-mechanism-v1.json)",
-      "evidence": "/home/user/Major-Project/deliverables/verification-evidence/classifier-mechanism-v1.json"
+      "evidence": "deliverables/verification-evidence/classifier-mechanism-v1.json"
     },
     {
       "id": 9,
       "item": "SIIM-ISIC 2020 with patient-clustered CIs",
       "state": "pass",
       "detail": "patient-clustered intervals present for 5 configuration(s) in intervals.json",
-      "evidence": "/home/user/Major-Project/deliverables/siim-patient-bootstrap-export/intervals.json"
+      "evidence": "deliverables/siim-patient-bootstrap-export/intervals.json"
     },
     {
       "id": 10,
