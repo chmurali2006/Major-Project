@@ -27,14 +27,16 @@ carries no usable patient grouping here, so nothing is a patient-clustered estim
 The 500-image internal holdout and PH2 are not used, not predicted on and not cited;
 this is a validation-stage systems evaluation, not a confirmation study.
 
-\paragraph{Unlicensed neural comparators omitted, and scoped external cohort.}
-The proactive-watermark comparison (EditGuard, OmniGuard) was not run. The MIT-licensed
-Watermark Anything Model (WAM) \emph{was} evaluated as an embedded contract
-(Section~\ref{sec:wam}), but for the proactive-watermark baselines the obstacle is
-not only compute: neither upstream repository ships a license file, so publishing
-numbers computed from those checkpoints, and certainly redistributing them, is not
-something we are willing to do on an assumed permission. The comparison is therefore
-absent rather than unfavourable or favourable.
+\paragraph{Proactive-watermark baseline scope and licensing.}
+The proactive-watermark comparison with EditGuard~\cite{zhang2024editguard} was
+executed as a matched validation return on the same 500-image split and the same
+ten operators (Section~\ref{sec:editguard}, Table~\ref{tab:editguard}); OmniGuard
+was not run. The obstacle for both upstream baselines is not only compute: neither
+upstream repository ships a root licence for redistribution of code or weights. We
+therefore report EditGuard's classifier-impact numbers from returned records only,
+audited under an externally supplied public key, and redistribute neither the
+checkpoint nor the upstream code. This is a scope boundary, not a claim about
+superiority or inferiority.
 
 The SIIM-ISIC 2020 evaluation \emph{was} run, but its scope is narrow and must not be
 read wider than it is. It provides patient-clustered external confidence intervals for

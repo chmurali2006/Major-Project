@@ -288,6 +288,44 @@ the detached cryptographic grids (\cfg{full4} through \cfg{full32} and
 \cfg{bounded289}), which localise tampering deterministically without perturbing a
 single pixel.
 
+\subsection{An EditGuard baseline under the same operators}
+\label{sec:editguard}
+
+EditGuard~\cite{zhang2024editguard} is a learned invertible watermarking network
+that combines an embedding encoder with a tamper localisation head. It is the
+closest published proactive-watermark comparator for the embedded-contract pillar,
+and running it under the same ten deterministic operators on the same 500-image
+validation split makes the classifier-impact numbers directly comparable to
+Table~\ref{tab:classifier}.
+
+The comparison was executed as a matched validation return: 500 images, 10{,}000
+localisation rows, 5{,}000 diagnostic rows, with signed packet signatures verified
+under an externally supplied public key. The measurements are reported from returned
+records, not from independent re-execution of the upstream checkpoint in this
+repository. Table~\ref{tab:editguard} reports the same two metrics as
+Table~\ref{tab:classifier} -- accuracy and balanced accuracy -- for the operator
+applied to the original image (\texttt{op}) and the same operator applied to the
+watermarked image (\texttt{emb}), plus the fraction of images whose predicted class
+changed (\texttt{flip}).
+
+The pattern is consistent with the WAM result above. Embedding shifts the operating
+point: under JPEG $q{=}70$ the embedded image's accuracy rises from $86.4$ to
+$89.2\%$ while balanced accuracy falls from $0.744$ to $0.674$, the same
+accuracy-up/sensitivity-down signature the detached-contract section reports for
+the adapted DenseNet121. The embedding's own flip rate is nonzero even on the
+\emph{intact} condition ($8.0\%$), meaning the watermark itself moves some
+predictions before any edit is applied. Operator-only flips are low ($\leq 8.4\%$)
+because the ten deterministic operators leave most predictions unchanged.
+
+This is a measurement on returned records from a validation split that also took
+part in checkpoint selection. The upstream EditGuard repository ships no root
+licence for redistribution of code or weights; this section reports returned-record
+measurements only and redistributes neither. The two marked rows are localised
+edits inside this study, not the detector study's same-named conditions, which come
+from a different run with different seeds; the two are never joined.
+
+\input{tables/editguard}
+
 \subsection{Patient-clustered intervals on an external cohort}\label{sec:siim}
 
 The image-level descriptive intervals above treat images as independent, which
