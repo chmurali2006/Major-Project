@@ -195,12 +195,16 @@ class TestPaperTable:
     def test_every_operator_gets_exactly_one_row(self):
         # Rows are printed with display labels, so the invariant that a dropped case
         # would violate is the count: one data row per operator, plus the header row
-        # and the three multicolumn summary lines.
+        # and the multicolumn summary lines. The table also includes one detached
+        # reference row and the extra WAM/copy64/ellipse cases appended after the
+        # primary operator rows.
+        from scripts.build_classifier_table import EXTRA_CASES
         table = self._table()
         data_rows = [line for line in table.splitlines()
                      if line.count("&") >= 5 and "multicolumn" not in line
                      and not line.startswith("Operator &")]
-        assert len(data_rows) == len(C.OPERATOR_ORDER), data_rows
+        expected = len(C.OPERATOR_ORDER) + 1 + len(EXTRA_CASES)
+        assert len(data_rows) == expected, data_rows
 
     def test_the_caption_states_the_margin_direction(self):
         # The sign convention is the whole point: a reader must know which way is bad.
