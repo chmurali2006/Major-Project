@@ -1,4 +1,4 @@
-from compare_bounded_budget import CONFIGS,CEILING,cases,summarise
+from scripts.compare_bounded_budget import CONFIGS,CEILING,cases,summarise
 from src.index_syndrome import addresses
 
 
