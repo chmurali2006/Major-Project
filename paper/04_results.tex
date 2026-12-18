@@ -20,7 +20,7 @@ itself recorded.
 
 \iftwocol\begin{figure*}[t]\else\begin{figure}[t]\fi
   \centering
-  \includegraphics[width=\linewidth]{figures/contract_architecture.pdf}
+  \includegraphics[width=\iftwocol\linewidth\else0.7\linewidth\fi]{figures/contract_architecture.pdf}
   \caption{Three integrity contract lanes evaluated in this work. Lane~1 (detached
   signed grids) never touches pixels but pays linear grid cost. Lane~2 (bounded
   signed syndrome) achieves a flat 18.6\,KB sidecar with a hard abstention gate at
@@ -58,7 +58,7 @@ should take \cfg{bounded289}. The cost is the abstention described next.
 
 \iftwocol\begin{figure*}[t]\else\begin{figure}[t]\fi
   \centering
-  \includegraphics[width=\linewidth]{figures/bytes_vs_iou.pdf}
+  \includegraphics[width=\iftwocol\linewidth\else0.7\linewidth\fi]{figures/bytes_vs_iou.pdf}
   \caption{The byte/localisation cliff, drawn from the same executed 500-image
   validation split as Table~\ref{tab:coverage}. The complete-digest family walks down
   a cliff as the grid coarsens, while \cfg{bounded289} sits off that curve: a
@@ -125,7 +125,7 @@ throughput claim, and not an ISIC latency result.
 
 \iftwocol\begin{figure*}[t]\else\begin{figure}[t]\fi
   \centering
-  \includegraphics[width=\linewidth]{figures/capacity_latency.pdf}
+  \includegraphics[width=\iftwocol\linewidth\else0.7\linewidth\fi]{figures/capacity_latency.pdf}
   \caption{Capacity phase transition (A) and measured verification latency at
   $t=289$ (B), both on seeded synthetic $512\times512$ RGB. Availability is
   $100\,\%$ exactly while the changed-tile count does not exceed the correction
@@ -147,7 +147,7 @@ $k=289$ and then abstains. The two curves cross at $k=39$; Merkle does not excee
 
 \iftwocol\begin{figure*}[t]\else\begin{figure}[t]\fi
   \centering
-  \includegraphics[width=\linewidth]{figures/crossover_and_paradox.pdf}
+  \includegraphics[width=\iftwocol\linewidth\else0.7\linewidth\fi]{figures/crossover_and_paradox.pdf}
   \caption{(A) Merkle vs.\ bounded crossover: transmitted bytes on a log scale as a
   function of changed tiles $k$. Merkle ($122+482k$) crosses \cfg{bounded289}'s flat
   \SI{18620}{\byte} at $k=39$ and \cfg{full4}'s \SI{524378}{\byte} at $k=1{,}088$.
