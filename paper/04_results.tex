@@ -278,17 +278,15 @@ checkpoint's outputs, so no calibration claim follows, and statistical detection
 attestation. Nothing licenses pooling a zero-byte sidecar with a nonzero pixel
 distortion into one ordering of "better".
 
-The near-chance pooled pixel AUC deserves a diagnostic, because a reader may assume
-a pipeline fault. A sanity check rules that out: on intact and benign-transformed
-images the watermark is detected with high average precision ($0.60$ to $0.999$),
-confirming the encoder, decoder and mask orientation work as intended. The $0.543$
-then follows mechanically: the localisation head predicts watermark \emph{presence},
-not an exact tamper mask, and pooling scores from heterogeneous edit conditions at
-stride $8$ collapses the pixel-level ROC-AUC toward chance. The statistic measures
-the mixing, not a broken detector. This contrast is what motivates the detached
-cryptographic grids (\cfg{full4} through \cfg{full32} and \cfg{bounded289}),
-which localise tampering deterministically from signed evidence, independently of
-image content, without perturbing a single pixel.
+The near-chance pooled pixel AUC deserves a diagnostic. On intact and
+benign-transformed images the watermark is detected with high average precision
+($0.60$ to $0.999$), confirming the encoder, decoder and mask orientation work. The
+$0.543$ then follows mechanically: the localisation head predicts watermark
+\emph{presence}, not an exact tamper mask, and pooling heterogeneous edit conditions
+at stride $8$ collapses the pixel-level ROC-AUC toward chance. This contrast motivates
+the detached cryptographic grids (\cfg{full4} through \cfg{full32} and
+\cfg{bounded289}), which localise tampering deterministically without perturbing a
+single pixel.
 
 \subsection{Patient-clustered intervals on an external cohort}\label{sec:siim}
 
