@@ -103,15 +103,18 @@ was available. The screening results are the validated overlap-exclusion evidenc
 For a fully protocol-compliant re-run, the C3 notebook should be re-executed with
 the committed manifest in place.
 
-### 2.2 Neural comparator baseline — licence-blocked
+### 2.2 Neural comparator baseline — returned-record measurements
 
 | Item | What is needed | Blocker | Current state |
 |---|---|---|---|
-| **EditGuard/OmniGuard licence** | A written licence grant from the upstream authors | Neither upstream repo ships a usable licence for redistribution or evaluation | No numbers published for this baseline. The paper uses the detached-grid and WAM contracts instead. |
+| **EditGuard classifier-impact numbers** | A matched validation return from the upstream EditGuard checkpoint | Upstream repo ships no root licence for redistribution of code or weights | **Published** from returned records only (500 images, 10 operators, audited under external public key). Paper Section~\ref{sec:editguard}, Table~\ref{tab:editguard}. Checkpoint and upstream code are not redistributed. |
+| **OmniGuard classifier-impact numbers** | A matched validation return from the upstream OmniGuard checkpoint | Upstream repo ships no root licence for redistribution of code or weights | Not run. Reported as a scope boundary, not a result. |
 
-**Why this matters:** A neural comparator baseline would strengthen the comparison, but
-publishing numbers without a licence grant would be a compliance violation. This is
-intentionally blocked until the licence is secured.
+**Why this matters:** The licence blocks redistributing the checkpoint or upstream code,
+but does not block reporting measurements computed from returned records. The EditGuard
+comparison is therefore reported from a matched validation return (500 images, 10,000
+localisation rows, 5,000 diagnostic rows, audited under an externally supplied public
+key) with an explicit scope boundary in the limitations. OmniGuard remains unrun.
 
 ### 2.3 Historical items (closed, not recoverable)
 
