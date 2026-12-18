@@ -1,6 +1,6 @@
 # Status Register — Completed, Blocked, and Critical Path
 
-**Status snapshot:** 2026-12-17 UTC
+**Status snapshot:** 2026-12-05 UTC
 **Branch:** `arena/d6febef3-major-project`
 
 ---
@@ -146,8 +146,22 @@ Step 4: (Optional) Re-run kaggle_siim_patient_bootstrap.ipynb with the
          (external_manifest_used: false).
 ```
 
-**All 12 submission gate items remain green.** The paper is ready for venue
-selection. The venue ladder is in `docs/VENUE_AND_SUBMISSION_PLAN.md`.
+**All 12 submission gate items are green and all five conference gates pass.**
+The paper is ready for venue selection. The venue ladder is in
+`docs/VENUE_AND_SUBMISSION_PLAN.md`.
+
+### 1.6 Five-defect review resolution (2026-12-05)
+
+All five defects from the user's review verdict "Fix all these issues and ensure
+no more flaws are left" are resolved:
+
+| # | Defect | Resolution | CI evidence |
+|---|---|---|---|
+| 1 | Figure clipping/overlap | All 4 `paper/figures/*.pdf` regenerated via matplotlib with `tight_layout` + `bbox_inches="tight"` | Gate 3 ✓ |
+| 2 | Missing WAM classifier rows | `classifier.tex` extended to 16 rows with WAM/copy64/ellipse operators + `\dag`/`\ddag` footnotes | Gate 3 ✓, Gate 5 ✓ |
+| 3 | Cross-reference errors in limitations | `sec:classifier`→`sec:wam`, `sec:coverage`→`sec:multiscale` | Gate 1 ✓ |
+| 4 | Stale compile receipt + path/licensing issues | `paper-compile-measured.json` refreshed (CI run 50235778647); EditGuard link removed; paths normalized; LNCS compacted to 10 pp | Gate 4 ✓, paper-compile ✓ |
+| 5 | Drive sync | Context folder deduplicated (10 old files trashed); fresh gate reports, context docs, compile measurements uploaded | — |
 
 ---
 

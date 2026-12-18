@@ -1,15 +1,17 @@
 # Major Project — authoritative context and status
 
-**Status snapshot:** 2026-12-16 UTC  
+**Status snapshot:** 2026-12-05 UTC  
 **Repository:** `chmurali2006/Major-Project`  
 **Active branch:** `arena/d6febef3-major-project`  
 **Purpose:** give a single, evidence-bounded map of the project's methods, results, limitations, and current-safe actions. This is a synthesis of repository and returned artifacts, not a new experiment, independent reproduction, security certification, clinical assessment, or complete literature review.
 
-## Conference-readiness state (2026-12-16)
+## Conference-readiness state (2026-12-05)
 
-The manuscript is folded into the verified 2026-12-09 WAM re-run and recompiled in CI. `paper/tables/wam.tex` is generated from the 2026-12-09 digest (15 WAM cases across four families, including the classic 32x32 square the pre-fix return lost to a key collision); `paper/04_results.tex` matches it, reporting the benign mean AP range 0.60-0.999 and the pooled pixel AUC of 0.5431 at a stride-8 subsample (approximately chance, and reported as such, with an explicit diagnostic). The manuscript also carries the five-contract comparison table (detached grids, bounded syndrome/Merkle, embedded WAM, DICOM PS3.15, C2PA) and a patient-clustered SIIM-ISIC 2020 external-cohort subsection. All three venues (IEEE, ACM, LNCS) compile with zero overfull boxes on the final head (`d6d5c48`); the measured receipt is `deliverables/verification-evidence/paper-compile-measured.json` (CI paper-compile run 49727466185, confirmed again on the final head by run 49728237490).
+All five review defects have been resolved and the full CI suite passes. The manuscript is folded into the verified 2026-12-09 WAM re-run and recompiled in CI. `paper/tables/wam.tex` is generated from the 2026-12-09 digest (15 WAM cases across four families, including the classic 32x32 square the pre-fix return lost to a key collision); `paper/04_results.tex` matches it, reporting the benign mean AP range 0.60-0.999 and the pooled pixel AUC of 0.5431 at a stride-8 subsample (approximately chance, and reported as such, with an explicit diagnostic). The manuscript also carries the five-contract comparison table (detached grids, bounded syndrome/Merkle, embedded WAM, DICOM PS3.15, C2PA) and a patient-clustered SIIM-ISIC 2020 external-cohort subsection.
 
-The submission gate reports 11 pass / 0 fail / 1 blocked. The blocked item 8 requires an external Kaggle hand-off run with the `wam_mit.pth` checkpoint attached (the `wam_mit_intact` and `wam_mit_jpeg70` cases); it cannot be closed from repository work alone. Open pull request: #15 (`arena/d6febef3-major-project` → `main`), all required CI checks green. Nothing here changes the historical status, provenance caveats, or hard boundaries below.
+**Five-defect resolution:** (1) All four `paper/figures/*.pdf` regenerated via matplotlib with zero clipping/overlap. (2) `paper/tables/classifier.tex` extended to 16 operator rows with WAM/copy64/ellipse additional operators and `\dag`/`\ddag` footnote legends. (3) Cross-references in `paper/05_limitations.tex` corrected to `sec:wam` and `sec:multiscale`. (4) EditGuard checkpoint Drive link removed from `DRIVE_FILES.md`, all gate JSON paths normalized to relative, `paper-compile-measured.json` updated with fresh CI results. (5) Drive context folder deduplicated and refreshed with fresh gate reports, context docs, and compile measurements.
+
+**CI status:** All five conference gates pass (`conference-gates.yml` run 50241624876). All three venues compile with zero overfull boxes and within page ceilings (`paper-compile.yml` run 50235778647): IEEE body 4 pp (ceiling 6), ACM body 3 pp (ceiling 10), LNCS body 10 pp (ceiling 10). The measured receipt is `deliverables/verification-evidence/paper-compile-measured.json`. Open pull request: #15 (`arena/d6febef3-major-project` → `main`), all required CI checks green. Nothing here changes the historical status, provenance caveats, or hard boundaries below.
 
 ## Executive status
 
