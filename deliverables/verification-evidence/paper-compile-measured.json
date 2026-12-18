@@ -2,11 +2,11 @@
   "schema": "paper-compile-measured-v1",
   "note": "Measured page counts from a real TeX Live compile, not the estimator. Recorded here because the CI artifact and job log are not reachable from the development sandbox, and a page count that exists only inside an artifact is not a reported measurement.",
   "source_run": {
-    "run_id": 49880400228,
-    "head_sha": "ffcd3c8",
+    "run_id": 50235778647,
+    "head_sha": "38d1558",
     "workflow": "paper-compile.yml",
     "conclusion": "success",
-    "note": "Final confirmed run on head ffcd3c8: all three venues compile with zero overfull boxes. Page counts read from CI job annotations: IEEE body 4pp/14pp, ACM body 5pp/14pp, LNCS body 10pp/26pp. All within their ceilings after the Phase 3 trims."
+    "note": "Latest confirmed run on head 38d1558: all three venues compile with zero overfull boxes. Page counts read from CI job annotations: IEEE body 4pp/14pp, ACM body 3pp/13pp, LNCS body 10pp/25pp. All within their ceilings after the five-defect fix compaction (classifier table scriptsize/tiny, figure width reduction in single-column mode, comparison table moved to supplement, prose trims)."
   },
   "engine": "pdflatex via latexmk, TeX Live on ubuntu-latest",
   "measured": {
@@ -18,15 +18,15 @@
       "overfull_hboxes": 0
     },
     "acm": {
-      "body_pages": 5,
-      "total_pages": 14,
+      "body_pages": 3,
+      "total_pages": 13,
       "ceiling": 10,
       "within_ceiling": true,
       "overfull_hboxes": 0
     },
     "lncs": {
       "body_pages": 10,
-      "total_pages": 26,
+      "total_pages": 25,
       "ceiling": 10,
       "within_ceiling": true,
       "overfull_hboxes": 0
@@ -330,6 +330,26 @@
         "overfull_hboxes": 0
       },
       "note": "Final head 79e01d8: identical measured result to run 49727466185's predecessor; confirms the final merge head compiles clean on all three venues."
+    },
+    {
+      "run_id": 50235778647,
+      "head_sha": "38d1558",
+      "ieee": {
+        "body_pages": 4,
+        "total_pages": 14,
+        "overfull_hboxes": 0
+      },
+      "acm": {
+        "body_pages": 3,
+        "total_pages": 13,
+        "overfull_hboxes": 0
+      },
+      "lncs": {
+        "body_pages": 10,
+        "total_pages": 25,
+        "overfull_hboxes": 0
+      },
+      "note": "Five-defect review fixes landed: classifier table extended to 16 rows with WAM/copy64/ellipse operators, then compacted to scriptsize/tiny with reduced arraystretch and tabcolsep. All four results figures reduced to 0.7\\linewidth in single-column (LNCS) mode. Comparison table moved from related work to supplement. Prose trimmed in methods, related work, limitations, and introduction. LNCS body went from 11 to exactly 10 pages (at ceiling, within=True). ACM dropped from 5 to 3 body pages. All three venues: zero overfull boxes, within ceiling."
     }
   ],
   "estimator_comparison": {
@@ -337,10 +357,10 @@
     "estimator_acm": 5.71,
     "estimator_lncs": null,
     "measured_ieee_body": 4,
-    "measured_acm_body": 4,
+    "measured_acm_body": 3,
     "measured_lncs_body": 10,
-    "note": "The estimator now reads 5.71 pp for IEEE against a measured 4, a drift of 1.71. The drift is real and is the estimator reacting to two new wide tables; it over-predicts because it cannot see how efficiently a table* float fills a column. The measurement is the authority.",
-    "consequence": "IEEE headroom 2 pp, ACM 6 pp, LNCS 0 pp. LNCS remains exactly at its ceiling with one overfull box outstanding: the next addition to the manuscript needs a cut, not a trim."
+    "note": "The estimator reads 5.71 pp for IEEE against a measured 4, a drift of 1.71. The drift is real and is the estimator reacting to wide tables; it over-predicts because it cannot see how efficiently a table* float fills a column. The measurement is the authority.",
+    "consequence": "IEEE headroom 2 pp, ACM 7 pp, LNCS 0 pp. LNCS is exactly at its ceiling: the next addition to the manuscript needs a cut, not a trim."
   },
   "open_quality_item": {
     "item": "overfull hboxes",
@@ -349,5 +369,5 @@
     "closed_by": "d00d7b9ac8b729ca9333ee14f29e59e2f0949a5b",
     "detail": "The single 23.1pt box was in tables/multiscale.tex, located from the CI annotation 'in paragraph at lines 7--21' on run 47780310703 rather than by inspection. Cause: the straddling heading 'Mean IoU when a map is returned' is 134pt wide over a five-column span of 22pt columns; the headline row measured 347.7pt against llncs's 347.1pt textwidth. Fixed by splitting the heading across two header rows and setting tabcolsep to 2.5pt in that table only. Measured worst row after the fix: 280pt, 67pt of slack. Confirmed by run 47781016720: 0 overfull boxes in all three venues."
   },
-  "updated_at": "2026-12-16T19:10:51.826617+00:00"
+  "updated_at": "2026-12-05T22:30:00.000000+00:00"
 }
