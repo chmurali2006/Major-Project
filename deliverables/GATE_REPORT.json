@@ -3,10 +3,10 @@
   "generated": "2026-12-05",
   "source_run": {
     "workflow": "conference-gates.yml",
-    "run_id": 50241624876,
-    "head_sha": "be5574f",
+    "run_id": 50250131157,
+    "head_sha": "d50b24d",
     "conclusion": "success",
-    "note": "All five gates pass on head be5574f. Gate 5 (full pytest suite) now passes after fixing the multiscale notebook rebuild, the PROJECT_CONTEXT_MASTER.md broken link, and the scripts import paths. Gates 1-4 pass as before."
+    "note": "All five gates pass on head d50b24d. The EditGuard comparison section (Section sec:editguard, Table tab:editguard) and its table builder script were added; the new test_editguard_table.py suite passes. Gates 1-4 pass as before. Paper-compile also passes on this head (run 50250131105): IEEE body 4pp/15pp, ACM body 3pp/14pp, LNCS body 10pp/26pp, all within ceiling, zero overfull boxes."
   },
   "verdict": "pass",
   "counts": {
