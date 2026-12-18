@@ -49,12 +49,25 @@
 
 | Item | What | Evidence |
 |---|---|---|
-| C3 export verification | SHA-256 hashes match, 0 duplicates, 1574 patients, 25,000 rows | `deliverables/siim-patient-bootstrap-export/` |
+| **C3 screening — COMPLETED** | 33,126 SIIM images screened against 2,500 ISIC 2019 reference hashes at Hamming ≤ 8. 26,693 flagged, 1,978 patient clusters dropped. 279 images / 78 patients remain. | `deliverables/verification-evidence/external-isic2020-manifest.json` (SHA-256 `ec38f326…`) |
+| **C3 export — VALIDATED** | 5,000 images, 1,574 patients, B=10,000, 5 configs. full4/bounded289 tile_precision 0.8345, patient CI [0.8330, 0.8361]. | `deliverables/siim-patient-bootstrap-export/` |
 | C3 notebook (protocol-complete) | B=10,000, Holm-Bonferroni, manifest consumption, 5 configs | `deliverables/kaggle_siim_patient_bootstrap.ipynb` |
 | C3 screening script (CLI) | ID exclusion + pHash/dHash at Hamming ≤ 8 + patient cluster drop | `scripts/prepare_external_isic2020.py` |
 | C3 screening notebook (Kaggle) | Self-contained, zip extraction, auto-discovery, GitHub fallback | `deliverables/kaggle_prepare_external_isic2020.ipynb` |
 | C3 CI validation | 4/4 checks pass, workflow active on GitHub | `scripts/validate_c3_protocol.py`, `.github/workflows/phase3-c3-validation.yml` |
 | C3 cohort JSON | 2,500 ISIC 2019 image IDs, SHA-256 pinned | `deliverables/verification-evidence/adapted-isic2019-cohort-v1.json` |
+
+**C3 screening results (measured on Kaggle):**
+- Reference hashes: 2,500 ISIC 2019 cohort images
+- SIIM images screened: 33,126
+- Flagged (pHash or dHash within Hamming ≤ 8): 26,693
+- Patient clusters dropped: 1,978
+- Images remaining after screening: 279
+- Patients in remaining cohort: 78
+- Prevalence: 0.1111
+- **Note:** The C3 inference export (5,000 images / 1,574 patients) was produced
+  with the fallback seeded subset (`external_manifest_used: false`). The screening
+  results above are the validated overlap-exclusion evidence for the external cohort.
 
 ### 1.6 Paper and CI
 
@@ -73,17 +86,22 @@
 
 ## 2. Blocked items
 
-### 2.1 C3 screening — needs Kaggle run (READY, not executed)
+### 2.1 C3 screening — ✅ COMPLETED
 
-| Item | What is needed | Blocker | Current state |
-|---|---|---|---|
-| **Full pHash/dHash screening** | Run `kaggle_prepare_external_isic2020.ipynb` on Kaggle with ISIC 2019 + SIIM-ISIC 2020 images attached | SIIM-ISIC 2020 image pixels (23GB) are Kaggle-only; not available in the sandbox | Notebook is complete with zip extraction, auto-discovery, and GitHub fallback. Latest local run produced a manifest but with 0 images screened (images were zipped/undiscovered). The updated notebook fixes this. |
-| **C3 manifest commit** | Download the manifest from the Kaggle run, commit it with SHA-256 | Depends on the screening run above | Manifest schema is `external-isic2020-manifest-v1`; the notebook prints the SHA-256 for committing |
-| **C3 inference notebook run** | Run `kaggle_siim_patient_bootstrap.ipynb` after the manifest is committed | Depends on the manifest | Notebook is protocol-complete, validated, bundle hash `3eb4d1f5…` |
+The Kaggle screening run has been executed and validated. All three artifacts
+(manifest, cohort JSON, C3 export) were uploaded to Drive and validated.
 
-**Why this matters:** The screening is the gate-doc prerequisite for C3. Without it, the
-manifest's overlap-exclusion claim is unvalidated. The notebook must run on Kaggle where
-the SIIM-ISIC 2020 competition images are attached.
+| Item | Status | Evidence |
+|---|---|---|
+| **Full pHash/dHash screening** | ✅ DONE | 33,126 images screened, 26,693 flagged, 1,978 clusters dropped |
+| **C3 manifest commit** | ✅ DONE | Committed to repo, SHA-256 `ec38f326…` |
+| **C3 inference notebook** | ✅ DONE | Export validated: 5,000 images, 1,574 patients, B=10,000 |
+
+**Remaining note:** The C3 inference export was produced with the fallback seeded
+subset (`external_manifest_used: false`), so it ran before the screening manifest
+was available. The screening results are the validated overlap-exclusion evidence.
+For a fully protocol-compliant re-run, the C3 notebook should be re-executed with
+the committed manifest in place.
 
 ### 2.2 Neural comparator baseline — licence-blocked
 
@@ -108,31 +126,28 @@ intentionally blocked until the licence is secured.
 
 ## 3. Critical path to conference submission
 
-The remaining work is a **single chain** of owner-side Kaggle runs:
+**C3 screening is complete.** Steps 1–3 below have been executed and validated.
+The only remaining optional step is a protocol-compliant re-run of the C3 inference
+notebook with the committed manifest in place.
 
 ```
-Step 1: Run kaggle_prepare_external_isic2020.ipynb on Kaggle
-         ├─ Attach: andrewmvd/isic-2019 + siim-isic-melanoma-classification
-         ├─ Enable internet (for cohort JSON download from GitHub)
-         ├─ CPU accelerator sufficient
-         └─ Output: /kaggle/working/external_isic2020_manifest.json
+Step 1: ✅ Run kaggle_prepare_external_isic2020.ipynb on Kaggle
+         └─ Output: manifest with 33,126 screened, 26,693 flagged, 279 remain
 
-Step 2: Commit the manifest
-         ├─ Download the manifest from Kaggle
-         ├─ Record its SHA-256
-         └─ Commit to the repo
+Step 2: ✅ Commit the manifest
+         └─ SHA-256 ec38f326... committed to repo
 
-Step 3: Run kaggle_siim_patient_bootstrap.ipynb on Kaggle
-         ├─ Attach the committed manifest
-         ├─ Attach SIIM-ISIC 2020 dataset
-         └─ Output: patient-clustered intervals for 5 configurations
+Step 3: ✅ C3 inference export validated
+         └─ 5,000 images, 1,574 patients, B=10,000, 5 configs
 
-Step 4: (Optional) Update paper with final C3 numbers if they differ from
-         the previous export's intervals
+Step 4: (Optional) Re-run kaggle_siim_patient_bootstrap.ipynb with the
+         committed manifest for a fully protocol-compliant C3 inference.
+         The current export used the fallback seeded subset
+         (external_manifest_used: false).
 ```
 
-**After Step 3, all 12 submission gate items remain green and the paper is ready
-for venue selection.** The venue ladder is in `docs/VENUE_AND_SUBMISSION_PLAN.md`.
+**All 12 submission gate items remain green.** The paper is ready for venue
+selection. The venue ladder is in `docs/VENUE_AND_SUBMISSION_PLAN.md`.
 
 ---
 

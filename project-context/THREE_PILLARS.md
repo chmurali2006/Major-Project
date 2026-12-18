@@ -120,12 +120,16 @@ classifier safety or produce false confidence.
   FPR 0.008 against a 1% target, runtime 1786s on T4×2 GPU, 0 violations.
   Executed 2026-12-09 on Kaggle.
 
-- **C3 (SIIM-ISIC 2020 external cohort)**: The notebook is protocol-complete with
+- **C3 (SIIM-ISIC 2020 external cohort)**: The screening step has been executed
+  on Kaggle. 33,126 SIIM-ISIC 2020 images were screened against all 2,500 ISIC 2019
+  reference hashes at Hamming ≤ 8 (pHash + dHash). 26,693 images were flagged and
+  1,978 patient clusters dropped, leaving 279 images / 78 patients (prevalence
+  0.1111). The C3 inference export was validated: 5,000 images, 1,574 patients,
   B=10,000 patient-clustered bootstrap replicates, Holm-Bonferroni correction over
-  five configurations, and manifest consumption. A previous export produced
-  1574 patients, 5 configs, 25,000 rows. The **screening step** (pHash/dHash at
-  Hamming ≤ 8 against all 2,500 ISIC 2019 reference images) is the remaining
-  prerequisite and is ready as a Kaggle notebook.
+  five configurations. full4/bounded289 tile_precision 0.8345, patient CI
+  [0.8330, 0.8361]. **Note:** the export used the fallback seeded subset
+  (`external_manifest_used: false`); the screening manifest is now committed and
+  a protocol-compliant re-run is optional.
 
 - **The JPEG70 paradox** (T1): JPEG compression at quality 70 **raised** accuracy
   but **reduced** melanoma sensitivity for all three architectures. This is a

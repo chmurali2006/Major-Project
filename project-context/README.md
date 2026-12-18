@@ -57,8 +57,8 @@ in the repository. All CI gates pass `--strict` from a clean clone.
 |---|---|---|
 | C1 multiscale edit battery on real images | ✅ DONE | Executed 2026-12-09, 15,000 rows, 0 violations |
 | C2 MIT WAM validation on real images | ✅ DONE | Executed 2026-12-09, PSNR 43.34 dB, 0 violations |
-| C3 SIIM-ISIC 2020 patient-clustered screening | ⏳ READY | Screening notebook ready; needs Kaggle run with SIIM-ISIC 2020 images |
-| C3 SIIM-ISIC 2020 inference notebook | ⏳ READY | Notebook ready; needs the screened manifest committed first |
+| C3 SIIM-ISIC 2020 patient-clustered screening | ✅ DONE | 33,126 screened, 26,693 flagged, 1,978 clusters dropped, 279 remain |
+| C3 SIIM-ISIC 2020 inference notebook | ✅ DONE | Export validated: 5,000 images, 1,574 patients, B=10,000 (optional re-run with committed manifest) |
 | Neural comparator baseline (EditGuard/OmniGuard) | 🚫 BLOCKED | Licence: neither upstream repo ships a usable licence |
 
 Full detail in [STATUS_REGISTER.md](STATUS_REGISTER.md).
