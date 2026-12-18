@@ -3,7 +3,7 @@
 \iftwocol\begin{table*}[t]\else\begin{table}[t]\fi
 \centering
 \setlength{\tabcolsep}{2.5pt}\scriptsize
-\caption{Deterministic operators on the adapted DenseNet121 (no augmentation), 500-image validation split, ordered by the change in the melanoma margin $\ln(p_{\mathrm{nonMEL}}/p_{\mathrm{MEL}})$ averaged over that condition's MEL images, so a positive $\Delta$ means they moved toward a non-melanoma verdict and rows above the rule cross zero. The margin is recovered \emph{exactly} from the returned two-class probabilities ($a-b=\ln p_0-\ln p_1$), not from re-run inference: the archive holds no logits and no checkpoints. \emph{Reading} is the descriptive rule $\Delta\mathrm{AUC}>-0.02\Rightarrow$ ranking preserved, else discriminability lost; it is not a test.}
+\caption{Deterministic operators on the adapted DenseNet121 (no augmentation) and DenseNet121-aug, 500-image validation split, ordered by the change in the melanoma margin $\ln(p_{\mathrm{nonMEL}}/p_{\mathrm{MEL}})$ averaged over that condition's MEL images, so a positive $\Delta$ means they moved toward a non-melanoma verdict and rows above the rule cross zero. The margin is recovered \emph{exactly} from the returned two-class probabilities ($a-b=\ln p_0-\ln p_1$), not from re-run inference. DenseNet121-aug: acc. 81.2$\rightarrow$83.6, MEL sens. 76.8$\rightarrow$69.6 on JPEG $q{=}70$; ResNet50-aug: acc. 86.0$\rightarrow$89.6, MEL sens. 62.5$\rightarrow$41.1. \emph{Reading} is the descriptive rule $\Delta\mathrm{AUC}>-0.02\Rightarrow$ ranking preserved, else discriminability lost; it is not a test.}
 \label{tab:classifier}
 \begin{tabular}{l r r r r r l}
 \toprule
@@ -27,10 +27,6 @@ WAM + JPEG $q{=}70$\textsuperscript{\ddag} & 83.6 & 62.5 & -0.266 & +0.37 & -0.0
 WAM watermarked\textsuperscript{\ddag} & 81.6 & 71.4 & -0.521 & +0.12 & -0.002 & preserved \\
 ellipse inpaint\textsuperscript{\dag} & 80.2 & 78.6 & -0.676 & -0.04 & 0.000 & preserved \\
 copy $64^{2}$\textsuperscript{\dag} & 78.8 & 76.8 & -0.738 & -0.10 & +0.003 & preserved \\
-\midrule
-\multicolumn{7}{l}{\emph{Augmented models, 500-image validation split:}} \\
-\multicolumn{7}{l}{DenseNet121-aug: acc. 81.2$\rightarrow$83.6, MEL sens. 76.8$\rightarrow$69.6, $\Delta$AUC -0.015} \\
-\multicolumn{7}{l}{ResNet50-aug: acc. 86.0$\rightarrow$89.6, MEL sens. 62.5$\rightarrow$41.1, $\Delta$AUC +0.001} \\
 \bottomrule
 \end{tabular}
 \par\smallskip\footnotesize \textsuperscript{\S}These two rows apply a localised edit inside the classifier study; they are not the detector study's copy and blur conditions of the same names, which come from a separate run with different seeds, and the two are never joined. The MEL class has 56 of the 500 images, so one image moves sensitivity by $1.8$ points and no row here supports a significance claim. Validation participated in checkpoint selection and is not an independent test. \textsuperscript{\dag}Measured on the augmented DenseNet121 (Section~3). \textsuperscript{\ddag}Measured with the embedded WAM contract.
