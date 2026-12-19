@@ -291,6 +291,22 @@ def compile_one(name: str, keep: bool, workdir: Path) -> dict:
     pdf = target / "main.pdf"
     log = target / "main.log"
     ok = result.returncode == 0 and pdf.is_file()
+    # DEBUG: write compile output and PDF md5
+    import hashlib
+    debug_path = ROOT / "deliverables/debug-compile.txt"
+    debug_path.parent.mkdir(parents=True, exist_ok=True)
+    debug_lines = [f"=== Compile {name} ===",
+                   f"cmd: {argv}",
+                   f"returncode: {result.returncode}",
+                   f"stdout (last 2000): {(result.stdout or '')[-2000:]}",
+                   f"stderr (last 2000): {(result.stderr or '')[-2000:}"]
+    if ok:
+        debug_lines.append(f"PDF md5: {hashlib.md5(pdf.read_bytes()).hexdigest()} size={pdf.stat().st_size}")
+    else:
+        debug_lines.append("PDF not generated")
+    if log.is_file():
+        debug_lines.append(f"log (last 2000): {log.read_text(errors='replace')[-2000:]}")
+    debug_path.write_text("\n".join(debug_lines) + "\n", encoding="utf-8")
     pages = page_count(pdf) if ok else None
     body_pages = body_page_count(pdf) if ok else None
     record = {

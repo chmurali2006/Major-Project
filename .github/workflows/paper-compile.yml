@@ -124,10 +124,17 @@ jobs:
             # Copy to a git-tracked path (deliverables/compiled is gitignored)
             mkdir -p paper
             cp deliverables/compiled/ieee.pdf paper/ieee_conference_compiled.pdf
+            # Commit debug files too
+            if [ -f deliverables/debug-build.txt ]; then
+              cp deliverables/debug-build.txt paper/debug-build.txt
+            fi
+            if [ -f deliverables/debug-compile.txt ]; then
+              cp deliverables/debug-compile.txt paper/debug-compile.txt
+            fi
             # Configure git with token for push auth
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add paper/ieee_conference_compiled.pdf
+            git add paper/ieee_conference_compiled.pdf paper/debug-build.txt paper/debug-compile.txt
             # Check if there are changes to commit
             if git diff --cached --quiet; then
               echo "No changes to commit (PDF identical to existing)"
