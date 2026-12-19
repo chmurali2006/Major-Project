@@ -1,0 +1,11 @@
+TEXINPUTS=not set
+PAPER=/home/runner/work/Major-Project/Major-Project/paper
+TARGET=/tmp/tmp0oum3y6z/ieee
+figure: bytes_vs_iou.pdf md5=e0a859ea55cc8b10d6dfad5b230f22c8 size=26439
+figure: capacity_boundary.pdf md5=0585b2468f306a6af277c738c4cfc62a size=1158773
+figure: capacity_latency.pdf md5=6aedd0142928faf02a76788b907e2520 size=33185
+figure: contract_architecture.pdf md5=8c8d753a352259d60cba764879b3e567 size=50194
+figure: crossover_and_paradox.pdf md5=2c7123313fa4c5352f7f5e775a65caa0 size=41129
+figure: edit_operators_showcase.pdf md5=78992d962bf8b82a9f6010766f433817 size=933127
+figure: localisation_maps.pdf md5=39d24898d3c3c1ce4d9ffa8a37b03c26 size=1135755
+figure: watermark_showcase.pdf md5=b6c672dc40fac995c418b7353022011c size=401519

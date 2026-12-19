@@ -3,6 +3,12 @@ import numpy as np
 import pytest
 from src.prediction_diagnostics import map_diagnostics, collapse_summary
 
+try:
+    import torch  # noqa: F401
+    _HAS_TORCH = True
+except ModuleNotFoundError:
+    _HAS_TORCH = False
+
 
 def test_exact_counts_and_strict_threshold():
     sample = SimpleNamespace(gt_block=np.array([[1, 0]], bool),
@@ -41,6 +47,7 @@ def test_diagnostic_indices_never_leave_train():
         training_indices(10, 8)
 
 
+@pytest.mark.skipif(not _HAS_TORCH, reason="PyTorch not available in this environment")
 def test_diagnostic_cli_decodes_only_selected_train_images(tmp_path):
     """All unselected/VAL/TEST files are intentionally undecodable fixtures."""
     import json

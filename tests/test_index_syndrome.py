@@ -56,7 +56,7 @@ def test_equal_byte_budgets_and_all_bitplanes():
 
 def test_public_two_tile_stopping_set_is_recorded_not_hidden():
     # Availability regression: do not reinterpret ordinary-case gains as robustness.
-    from probe_index_stopping_sets import duplicate_neighbours
+    from scripts.probe_index_stopping_sets import duplicate_neighbours
     k=Ed25519PrivateKey.generate();x=np.random.default_rng(401).integers(0,256,(512,512,3),dtype=np.uint8)
     for budget in (112,448):
         attack=duplicate_neighbours(budget)

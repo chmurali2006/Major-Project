@@ -1,3 +1,14 @@
+> **SUPERSEDED (2026-12-05).** The live manuscript is the venue-agnostic LaTeX set in
+> [`paper/`](../paper/README.md); compile from `paper/main.tex`. This Markdown draft is
+> retained only as the narrative history of the v1 returned-record analysis. It is
+> **not** submission-ready and **not** the file to edit: it targets a venue whose
+> deadline has passed, it keeps the retired "receipt-audited" framing in its title,
+> and its numbers are a subset of the tables now generated automatically into
+> `paper/tables/`. Everything quoted here that still holds is sourced from
+> `deliverables/track_a_serialized_costs.csv` and
+> `deliverables/track_a_returned_validation_summary.csv`; the capacity and latency
+> results in the LaTeX manuscript are newer and are not in this file.
+
 # Detached integrity evidence under a localization budget
 ## A receipt-audited validation-stage comparison on 512 × 512 dermoscopic RGB images
 
@@ -173,6 +184,6 @@ No medical pixels are included in this manuscript draft. No new results were gen
 
 1. Josefsson S, Liusvaara I. *Edwards-Curve Digital Signature Algorithm (EdDSA).* RFC 8032, 2017.
 2. National Institute of Standards and Technology. *Secure Hash Standard (SHS).* FIPS PUB 180-4, 2015.
-3. Khaldi A, Zermi N, Moad MS, Boukhamla A, Kafi MR, Sahu AK. *Explainable and proactive fragile watermarking for medical deepfake detection.* Intelligent Systems with Applications. 2026;31:200684. doi:10.1016/j.iswa.2026.200684. Primary copy reviewed locally at `project-context/papers/PFF-WM_Khaldi_2026.pdf`.
+3. Khaldi A, Zermi N, Moad MS, Boukhamla A, Kafi MR, Sahu AK. *Explainable and proactive fragile watermarking for medical deepfake detection.* Intelligent Systems with Applications. 2026;31:200684. doi:10.1016/j.iswa.2026.200684. Own-words reference notes: `project-context/papers/PFF-WM_REFERENCE_NOTES.md` (copyrighted full-text removed from the repository on 2026-12-16).
 4. *Pathology-Aware Adaptive Watermarking for Text-Driven Medical Image Synthesis (MedSign).* arXiv:2503.08346v1. `https://arxiv.org/abs/2503.08346` (project evidence ledger records abstract/introduction review; full review remains pending).
 5. **To complete:** primary-source references for signed image manifests, sparse/syndrome localization, EditGuard, and ROI/RONI systems. Verify exact bibliographic details and compare methods rather than importing novelty statements from secondary summaries.
