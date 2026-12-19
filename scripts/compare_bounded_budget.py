@@ -9,8 +9,8 @@ import numpy as np
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from src import bounded_syndrome as B,index_syndrome as I,sparse_refinement as S
 from src.persistence import source_digest
-from sweep_sparse_capacity import locations
-from probe_index_stopping_sets import duplicate_neighbours
+from scripts.sweep_sparse_capacity import locations
+from scripts.probe_index_stopping_sets import duplicate_neighbours
 
 CEILING=4220
 CONFIGS=(('bounded',B,64),('index-peeling',I,63),('set-peeling',S,73))

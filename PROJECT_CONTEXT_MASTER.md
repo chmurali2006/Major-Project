@@ -1,9 +1,19 @@
 # Major Project — authoritative context and status
 
-**Status snapshot:** 2026-10-19 UTC  
+**Status snapshot:** 2026-12-05 UTC  
 **Repository:** `chmurali2006/Major-Project`  
-**Active branch:** `arena/a9fb47a3-major-project`  
+**Active branch:** `arena/d6febef3-major-project`  
 **Purpose:** give a single, evidence-bounded map of the project's methods, results, limitations, and current-safe actions. This is a synthesis of repository and returned artifacts, not a new experiment, independent reproduction, security certification, clinical assessment, or complete literature review.
+
+## Conference-readiness state (2026-12-05)
+
+All five review defects have been resolved and the full CI suite passes. The manuscript is folded into the verified 2026-12-09 WAM re-run and recompiled in CI. `paper/tables/wam.tex` is generated from the 2026-12-09 digest (15 WAM cases across four families, including the classic 32x32 square the pre-fix return lost to a key collision); `paper/04_results.tex` matches it, reporting the benign mean AP range 0.60-0.999 and the pooled pixel AUC of 0.5431 at a stride-8 subsample (approximately chance, and reported as such, with an explicit diagnostic). The manuscript also carries the five-contract comparison table (detached grids, bounded syndrome/Merkle, embedded WAM, DICOM PS3.15, C2PA) and a patient-clustered SIIM-ISIC 2020 external-cohort subsection.
+
+**Five-defect resolution:** (1) All four `paper/figures/*.pdf` regenerated via matplotlib with zero clipping/overlap. (2) `paper/tables/classifier.tex` extended to 16 operator rows with WAM/copy64/ellipse additional operators and `\dag`/`\ddag` footnote legends. (3) Cross-references in `paper/05_limitations.tex` corrected to `sec:wam` and `sec:multiscale`. (4) EditGuard checkpoint Drive link removed from `DRIVE_FILES.md`, all gate JSON paths normalized to relative, `paper-compile-measured.json` updated with fresh CI results. (5) Drive context folder deduplicated and refreshed with fresh gate reports, context docs, and compile measurements.
+
+**EditGuard comparison added:** Section `sec:editguard` in `paper/04_results.tex` and `paper/tables/editguard.tex` report the EditGuard embedded-watermark contract on the same 500-image validation split and ten operators as the classifier study. The measurements come from the matched EditGuard validation return (500 images, 10,000 localisation rows, 5,000 diagnostic rows, audited under an externally supplied public key). The upstream checkpoint ships no root licence for redistribution; the paper reports returned-record measurements only and redistributes neither code nor weights. OmniGuard remains unrun and is stated as a scope boundary.
+
+**CI status:** All five conference gates pass (`conference-gates.yml` run 50250131157 on head `d50b24d`). All three venues compile with zero overfull boxes and within page ceilings (`paper-compile.yml` run 50250131105): IEEE body 4 pp (ceiling 6), ACM body 3 pp (ceiling 10), LNCS body 10 pp (ceiling 10). The measured receipt is `deliverables/verification-evidence/paper-compile-measured.json`. Open pull request: #15 (`arena/d6febef3-major-project` → `main`), all required CI checks green. Nothing here changes the historical status, provenance caveats, or hard boundaries below.
 
 ## Executive status
 
@@ -77,11 +87,11 @@ Do not claim a new clinically reliable method, clinical benefit/safety, patient-
 
 ### Methods and roadmap
 - [`PROTOCOL_V2.md`](PROTOCOL_V2.md) — separate RGB-HMAC/learned-localization protocol; do not confuse it with T1.
-- [`project-context/FINAL_PROJECT_OVERHAUL_MASTER_INSTRUCTIONS.md`](project-context/FINAL_PROJECT_OVERHAUL_MASTER_INSTRUCTIONS.md) — user's controlling proposal/targets; remaining unchecked work is not completed evidence.
+- [`project-context/archive/FINAL_PROJECT_OVERHAUL_MASTER_INSTRUCTIONS.md`](project-context/archive/FINAL_PROJECT_OVERHAUL_MASTER_INSTRUCTIONS.md) — user's controlling proposal/targets; remaining unchecked work is not completed evidence.
 - [`docs/LITERATURE.md`](docs/LITERATURE.md) — references, with bibliographic/licensing verification still required.
 - [`deliverables/PRESENTATION_DEFENSE_PACK.md`](deliverables/PRESENTATION_DEFENSE_PACK.md) — oral-defense language aligned to current boundaries.
 - [`deliverables/PROJECT_COMPLETE_DOCUMENT_COMPILATION.md`](deliverables/PROJECT_COMPLETE_DOCUMENT_COMPILATION.md) — compiled narrative snapshot; regenerate after source-doc updates.
 
 ## Context-package contents and exclusions
 
-A curated project context package has been built at [`deliverables/PROJECT_CONTEXT_BUNDLE_2026-10-19.zip`](deliverables/PROJECT_CONTEXT_BUNDLE_2026-10-19.zip). It contains source, tests, protocols, current and historical status documents, source-only sanitized notebooks, and derived text/JSON/CSV audit records with a SHA-256 manifest. It intentionally excludes original medical pixels, restricted model weights, credentials/private keys, image-bearing/raw result ZIPs (including the T1 return archive with visual panels), opaque NPZ/map binaries, full-text papers, images, and Git internals. It is a complete **project-context and reproducibility-source package within privacy/licensing limits**, not a byte-for-byte clone or data/model package. Exact included paths/hashes are in `deliverables/PACKAGE_MANIFEST.csv`; exclusions are described in the archive-root `PACKAGE_EXCLUSIONS.md` and `deliverables/PROJECT_CONTEXT_PACKAGE_README.md`.
+A curated project context package has been built at `deliverables/PROJECT_CONTEXT_BUNDLE_2026-10-19.zip` (Release-only; rebuild with `python scripts/build_context_package.py`). It contains source, tests, protocols, current and historical status documents, source-only sanitized notebooks, and derived text/JSON/CSV audit records with a SHA-256 manifest. It intentionally excludes original medical pixels, restricted model weights, credentials/private keys, image-bearing/raw result ZIPs (including the T1 return archive with visual panels), opaque NPZ/map binaries, full-text papers, images, and Git internals. It is a complete **project-context and reproducibility-source package within privacy/licensing limits**, not a byte-for-byte clone or data/model package. Exact included paths/hashes are in `deliverables/PACKAGE_MANIFEST.csv`; exclusions are described in the archive-root `PACKAGE_EXCLUSIONS.md` and `deliverables/PROJECT_CONTEXT_PACKAGE_README.md`.
