@@ -107,27 +107,19 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euxo pipefail
-          # Always copy and stage debug files first (whether or not PDF was produced)
-          mkdir -p paper
-          if [ -f deliverables/debug-build.txt ]; then
-            cp deliverables/debug-build.txt paper/debug-build.txt
-            git add paper/debug-build.txt
-          fi
-          if [ -f deliverables/debug-compile.txt ]; then
-            cp deliverables/debug-compile.txt paper/debug-compile.txt
-            git add paper/debug-compile.txt
-          fi
           # Configure git with token for push auth
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # Stage debug files (written directly to paper/ by compile_paper.py)
+          git add paper/debug-build.txt paper/debug-compile.txt 2>/dev/null || true
           if [ -f deliverables/compiled/ieee.pdf ]; then
             PDF_SIZE=$(stat -c%s deliverables/compiled/ieee.pdf)
             echo "PDF size: ${PDF_SIZE} bytes"
             echo "=== Debug build info ==="
-            cat deliverables/debug-build.txt 2>/dev/null || true
+            cat paper/debug-build.txt 2>/dev/null || true
             echo "=== End debug ==="
             echo "=== Debug compile info ==="
-            cat deliverables/debug-compile.txt 2>/dev/null || true
+            cat paper/debug-compile.txt 2>/dev/null || true
             echo "=== End debug compile ==="
             echo "Figure md5s:"
             for f in paper/figures/*.pdf; do
@@ -135,7 +127,6 @@ jobs:
             done
             cp deliverables/compiled/ieee.pdf paper/ieee_conference_compiled.pdf
             git add paper/ieee_conference_compiled.pdf
-            # Check if there are changes to commit
             if git diff --cached --quiet; then
               echo "No changes to commit (PDF identical to existing)"
             else
@@ -151,7 +142,6 @@ jobs:
               git fetch origin "${GITHUB_REF_NAME}"
               git push origin "HEAD:refs/heads/${GITHUB_REF_NAME}" || git push --force-with-lease origin "HEAD:refs/heads/${GITHUB_REF_NAME}"
             fi
-          fi
           fi
 
 # Reporting the page count back to the paper's own budget check is a deliberate

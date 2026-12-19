@@ -160,8 +160,7 @@ def build_variant(target: Path, name: str) -> Path:
         shutil.copytree(PAPER / item, target / item)
     # DEBUG: verify figure md5s and TEXINPUTS
     import hashlib, os
-    debug_path = ROOT / "deliverables/debug-build.txt"
-    debug_path.parent.mkdir(parents=True, exist_ok=True)
+    debug_path = ROOT / "paper/debug-build.txt"
     debug_lines = [f"TEXINPUTS={os.environ.get('TEXINPUTS', 'not set')}",
                    f"PAPER={PAPER}", f"TARGET={target}"]
     for fig in sorted((target / "figures").glob("*.pdf")):
@@ -293,8 +292,7 @@ def compile_one(name: str, keep: bool, workdir: Path) -> dict:
     ok = result.returncode == 0 and pdf.is_file()
     # DEBUG: write compile output and PDF md5
     import hashlib
-    debug_path = ROOT / "deliverables/debug-compile.txt"
-    debug_path.parent.mkdir(parents=True, exist_ok=True)
+    debug_path = ROOT / "paper/debug-compile.txt"
     debug_lines = [f"=== Compile {name} ===",
                    f"cmd: {argv}",
                    f"returncode: {result.returncode}",
