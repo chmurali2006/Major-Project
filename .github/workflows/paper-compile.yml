@@ -110,6 +110,11 @@ jobs:
           if [ -f deliverables/compiled/ieee.pdf ]; then
             PDF_SIZE=$(stat -c%s deliverables/compiled/ieee.pdf)
             echo "PDF size: ${PDF_SIZE} bytes"
+            # Print figure md5s for debugging
+            echo "Figure md5s:"
+            for f in paper/figures/*.pdf; do
+              echo "  $f: $(md5sum "$f" | cut -d' ' -f1)"
+            done
             # Copy to a git-tracked path (deliverables/compiled is gitignored)
             mkdir -p paper
             cp deliverables/compiled/ieee.pdf paper/ieee_conference_compiled.pdf
