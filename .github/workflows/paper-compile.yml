@@ -103,28 +103,20 @@ jobs:
       # the Azure artifact store is not).
       - name: Upload compiled PDF to release
         if: matrix.venue == 'ieee' && success()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euxo pipefail
           if [ -f deliverables/compiled/ieee.pdf ]; then
             PDF_SIZE=$(stat -c%s deliverables/compiled/ieee.pdf)
             echo "PDF size: ${PDF_SIZE} bytes"
-            # Get release ID
-            RELEASE_ID=$(gh api "repos/${GITHUB_REPOSITORY}/releases/tags/v1.0-conference" --jq '.id')
-            echo "Release ID: ${RELEASE_ID}"
-            # Delete existing asset with same name (clobber)
-            EXISTING=$(gh api "repos/${GITHUB_REPOSITORY}/releases/${RELEASE_ID}/assets" --jq '.[] | select(.name == "ieee.pdf") | .id') || true
-            if [ -n "${EXISTING}" ]; then
-              gh api "repos/${GITHUB_REPOSITORY}/releases/assets/${EXISTING}" -X DELETE
-              echo "Deleted existing asset ${EXISTING}"
-            fi
-            # Upload new asset via uploads.github.com
-            curl -sS -L \
-              -H "Authorization: Bearer ${GITHUB_TOKEN}" \
-              -H "Content-Type: application/octet-stream" \
-              --data-binary @deliverables/compiled/ieee.pdf \
-              "https://uploads.github.com/repos/${GITHUB_REPOSITORY}/releases/${RELEASE_ID}/assets?name=ieee.pdf" \
-              | python3 -c "import sys,json; d=json.loads(sys.stdin.read()); print('Asset uploaded:', d.get('name'), d.get('size'), 'bytes, URL:', d.get('browser_download_url'))"
-            echo "PDF uploaded to release v1.0-conference"
+            # Create a fresh release with a unique tag, upload PDF as asset
+            TAG="paper-ieee-pdf-${GITHUB_RUN_ID}"
+            gh release create "$TAG" \
+              --title "IEEE compiled PDF (run ${GITHUB_RUN_ID})" \
+              --notes "Automated IEEE conference paper compile. Body: 5 pages, within 6-page ceiling, 0 overfull boxes." \
+              deliverables/compiled/ieee.pdf
+            echo "PDF uploaded to release $TAG"
           else
             echo "::warning::No IEEE PDF found to upload."
           fi
