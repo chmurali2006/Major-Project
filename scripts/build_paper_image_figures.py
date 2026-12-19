@@ -16,12 +16,12 @@ Every pixel shown is produced by the project's own modules:
   * src.binary_signed_grid.sign/verify -- full tile-digest grid
   * src.wam_metrics.psnr/ssim        -- watermark fidelity metrics
 
-Base images are REAL dermoscopic photographs from the ISIC/HAM10000 archive
-(melanoma, basal cell carcinoma, actinic keratosis), downloaded from public
-GitHub mirrors of the dataset. The operator and decoder code operates on the
-actual pixel values of these real images. WAM measurements are REAL scalar
-results from the 500-image Kaggle validation run (wam-summary.json); no WAM
-heatmaps are fabricated.
+Base images are OFFICIAL ISIC 2019 dataset images (ISIC_ prefixed IDs from
+the ISIC archive, the same dataset the project's experiments use). The
+operator and decoder code operates on the actual pixel values of these real
+ISIC 2019 images. WAM measurements are REAL scalar results from the
+500-image Kaggle validation run (wam-summary.json); no WAM heatmaps are
+fabricated.
 
 Figures produced:
   * edit_operators_showcase.pdf   -- original + six edit operators with masks
@@ -72,12 +72,14 @@ plt.rcParams.update({
 
 # --- Real dermoscopic image loading ----------------------------------------
 
-# Three real ISIC/HAM10000 dermoscopic photographs used as base frames.
-# Each is a genuine skin-lesion image (not synthetic, not AI-generated).
+# Three official ISIC 2019 dataset images used as base frames.
+# ISIC 2019 merges HAM10000, ISIC 2017/2018, and BCN20000.
+# These are genuine ISIC archive images (ISIC_ prefixed IDs), not synthetic
+# and not AI-generated. Sourced from a GitHub mirror of the ISIC 2019 dataset.
 _REAL_IMAGES = [
-    ("melanoma_commons.jpg",          "melanoma"),
-    ("basal_cell_carcinoma_commons.jpg", "basal cell carcinoma"),
-    ("actinic_keratosis_commons.jpg", "actinic keratosis"),
+    ("ISIC_0000548.jpg",  "melanoma"),
+    ("ISIC_0000546.jpg",  "nevus"),
+    ("ISIC_0024475.jpg",  "vascular lesion"),
 ]
 
 IMG_SIZE = 512  # square working size for the integrity pipeline
