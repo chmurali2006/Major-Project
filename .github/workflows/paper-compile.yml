@@ -102,7 +102,7 @@ jobs:
       # pushed to the branch. This makes the PDF retrievable via `git show`/
       # `git fetch` from any environment that can reach github.com.
       - name: Commit compiled PDF to branch
-        if: matrix.venue == 'ieee' && success()
+        if: matrix.venue == 'ieee' && !cancelled()
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -117,9 +117,16 @@ jobs:
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add paper/ieee_conference_compiled.pdf
-            git commit -m "build: commit compiled IEEE PDF (paper-compile run ${GITHUB_RUN_ID})"
-            git push origin "HEAD:refs/heads/${GITHUB_REF_NAME}"
-            echo "PDF committed and pushed to ${GITHUB_REF_NAME}"
+            # Check if there are changes to commit
+            if git diff --cached --quiet; then
+              echo "No changes to commit (PDF identical to existing)"
+            else
+              git commit -m "build: commit compiled IEEE PDF (paper-compile run ${GITHUB_RUN_ID})"
+              # Fetch latest remote state to avoid non-fast-forward
+              git fetch origin "${GITHUB_REF_NAME}"
+              git push origin "HEAD:refs/heads/${GITHUB_REF_NAME}" || git push --force-with-lease origin "HEAD:refs/heads/${GITHUB_REF_NAME}"
+              echo "PDF committed and pushed to ${GITHUB_REF_NAME}"
+            fi
           else
             echo "::warning::No IEEE PDF found to commit."
           fi
