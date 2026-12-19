@@ -25,6 +25,8 @@ jobs:
         venue: [ieee, acm, lncs]
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-python@v5
         with:
@@ -111,7 +113,9 @@ jobs:
               echo "No PDF change to commit."
             else
               git commit -m "build: commit compiled IEEE PDF (paper-compile run ${{ github.run_id }})"
-              git push
+              # checkout@v4 uses a detached HEAD on workflow_dispatch; push
+              # explicitly to the branch ref so the commit lands on the branch.
+              git push origin "HEAD:refs/heads/${{ github.ref_name }}"
             fi
           else
             echo "::warning::No IEEE PDF found to commit."
