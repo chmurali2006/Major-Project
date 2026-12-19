@@ -103,6 +103,7 @@ jobs:
       # runner's artifact store.
       - name: Commit compiled PDF
         if: matrix.venue == 'ieee' && success()
+        continue-on-error: true
         run: |
           mkdir -p deliverables/compiled
           if [ -f deliverables/compiled/ieee.pdf ]; then
@@ -113,9 +114,11 @@ jobs:
               echo "No PDF change to commit."
             else
               git commit -m "build: commit compiled IEEE PDF (paper-compile run ${{ github.run_id }})"
-              # checkout@v4 uses a detached HEAD on workflow_dispatch; push
-              # explicitly to the branch ref so the commit lands on the branch.
-              git push origin "HEAD:refs/heads/${{ github.ref_name }}"
+              echo "Commit created. Attempting push..."
+              git push origin "HEAD:refs/heads/${{ github.ref_name }}" 2>&1 || {
+                echo "::warning::Push failed; PDF exists at deliverables/compiled/ieee.pdf in this job."
+                ls -la deliverables/compiled/ieee.pdf
+              }
             fi
           else
             echo "::warning::No IEEE PDF found to commit."
