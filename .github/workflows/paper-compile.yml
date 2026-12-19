@@ -14,7 +14,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   compile:
@@ -94,6 +94,28 @@ jobs:
             deliverables/compiled/*.pdf
             deliverables/compiled/*.json
           if-no-files-found: warn
+
+      # The Azure artifact blob is not reachable from some sandboxes, so the
+      # compiled PDF is also committed to the repo. This makes the PDF
+      # retrievable via `git pull` from any environment, not just the CI
+      # runner's artifact store.
+      - name: Commit compiled PDF
+        if: matrix.venue == 'ieee' && success()
+        run: |
+          mkdir -p deliverables/compiled
+          if [ -f deliverables/compiled/ieee.pdf ]; then
+            git config user.name "paper-compile-bot"
+            git config user.email "paper-compile-bot@users.noreply.github.com"
+            git add deliverables/compiled/ieee.pdf
+            if git diff --cached --quiet; then
+              echo "No PDF change to commit."
+            else
+              git commit -m "build: commit compiled IEEE PDF (paper-compile run ${{ github.run_id }})"
+              git push
+            fi
+          else
+            echo "::warning::No IEEE PDF found to commit."
+          fi
 
 # Reporting the page count back to the paper's own budget check is a deliberate
 # manual step: a compiled count and the estimator's count are different measurements,
