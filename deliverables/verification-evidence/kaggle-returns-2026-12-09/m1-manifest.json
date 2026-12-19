@@ -1,0 +1,31 @@
+{
+  "schema": "multiscale-edits-v3-export-v1",
+  "files": {
+    "rows.json": "7350ca1dba77934ae06472949fcf36c59af2fa20869dbf7ac47dd0aa5ee50791",
+    "summary.json": "cd94ecad563df470f87678c46c84f42ecdd222116273658787e06e287c162041"
+  },
+  "cohort_sha256": "c524a43fce2951dbd68514a94d60610a8daa4f88fd40b8b93c53ee1f03f5aa42",
+  "source_bundle_sha256": "87060e34959fe711ac7c7537a166b9d7f7c60cf5f2c936a5b8a53f04f93c18bb",
+  "conditions": [
+    "copy16",
+    "copy32",
+    "copy64",
+    "copy80",
+    "ellipse_inpaint",
+    "multi_patch_3x24"
+  ],
+  "configurations": [
+    "full4",
+    "full8",
+    "full16",
+    "full32",
+    "bounded289"
+  ],
+  "limits": [
+    "Validation/development evidence only; no TEST-split, PH2 or external-cohort claim.",
+    "Image-level descriptive intervals; the cohort carries no usable patient grouping here.",
+    "The elliptical inpaint is an OpenCV Telea surrogate for lesion removal.",
+    "Maps are tile-granular at 4 px, not pixel-exact.",
+    "Wall-clock seconds record system time, not cryptographic attestation."
+  ]
+}
