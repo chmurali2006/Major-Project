@@ -98,28 +98,37 @@ jobs:
           if-no-files-found: warn
 
       # The Azure artifact blob is not reachable from some sandboxes, so the
-      # compiled PDF is also committed to the repo. This makes the PDF
-      # retrievable via `git pull` from any environment, not just the CI
-      # runner's artifact store.
+      # compiled PDF is also committed to the repo via the Contents API. This
+      # makes the PDF retrievable via `git pull` from any environment, not just
+      # the CI runner's artifact store. Using the API avoids git-push issues on
+      # workflow_dispatch detached HEADs.
       - name: Commit compiled PDF
         if: matrix.venue == 'ieee' && success()
         continue-on-error: true
         run: |
-          mkdir -p deliverables/compiled
           if [ -f deliverables/compiled/ieee.pdf ]; then
-            git config user.name "paper-compile-bot"
-            git config user.email "paper-compile-bot@users.noreply.github.com"
-            git add deliverables/compiled/ieee.pdf
-            if git diff --cached --quiet; then
-              echo "No PDF change to commit."
-            else
-              git commit -m "build: commit compiled IEEE PDF (paper-compile run ${{ github.run_id }})"
-              echo "Commit created. Attempting push..."
-              git push origin "HEAD:refs/heads/${{ github.ref_name }}" 2>&1 || {
-                echo "::warning::Push failed; PDF exists at deliverables/compiled/ieee.pdf in this job."
-                ls -la deliverables/compiled/ieee.pdf
-              }
-            fi
+            python3 - <<'PY'
+            import base64, json, os, pathlib, subprocess
+            pdf = pathlib.Path("deliverables/compiled/ieee.pdf")
+            content = base64.b64encode(pdf.read_bytes()).decode()
+            msg = "build: commit compiled IEEE PDF (paper-compile run %s)" % os.environ.get("GITHUB_RUN_ID", "unknown")
+            repo = os.environ["GITHUB_REPOSITORY"]
+            branch = os.environ["GITHUB_REF_NAME"]
+            cmd = [
+                "gh", "api",
+                f"repos/{repo}/contents/deliverables/compiled/ieee.pdf",
+                "-X", "PUT",
+                "-f", f"message={msg}",
+                "-f", f"content={content}",
+                "-f", f"branch={branch}",
+            ]
+            result = subprocess.run(cmd, capture_output=True, text=True)
+            if result.returncode != 0:
+                print("::warning::PDF commit via API failed:", result.stderr[:500])
+                print("PDF size:", pdf.stat().st_size, "bytes")
+            else:
+                print("PDF committed successfully:", pdf.stat().st_size, "bytes")
+            PY
           else
             echo "::warning::No IEEE PDF found to commit."
           fi
