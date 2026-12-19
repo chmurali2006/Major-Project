@@ -104,16 +104,20 @@ jobs:
       - name: Commit compiled PDF
         if: matrix.venue == 'ieee' && success()
         run: |
+          set -euxo pipefail
           if [ -f deliverables/compiled/ieee.pdf ]; then
+            PDF_SIZE=$(stat -c%s deliverables/compiled/ieee.pdf)
+            echo "PDF size: ${PDF_SIZE} bytes"
             CONTENT=$(base64 -w0 deliverables/compiled/ieee.pdf)
+            echo "Base64 length: ${#CONTENT} chars"
             MSG="build: commit compiled IEEE PDF (paper-compile run ${GITHUB_RUN_ID})"
-            echo "PDF size: $(stat -c%s deliverables/compiled/ieee.pdf) bytes, base64: ${#CONTENT} chars"
+            jq -n --arg msg "${MSG}" --arg content "${CONTENT}" --arg branch "${GITHUB_REF_NAME}" \
+              '{message: $msg, content: $content, branch: $branch}' > /tmp/pdf_payload.json
+            echo "Payload file size: $(stat -c%s /tmp/pdf_payload.json) bytes"
             gh api "repos/${GITHUB_REPOSITORY}/contents/deliverables/compiled/ieee.pdf" \
               -X PUT \
-              -f "message=${MSG}" \
-              -f "content=${CONTENT}" \
-              -f "branch=${GITHUB_REF_NAME}" \
-              | python3 -c "import sys,json; d=json.load(sys.stdin); print('PDF committed:', d.get('commit',{}).get('sha','FAILED')[:12], '| size:', d.get('content',{}).get('size','?'), 'bytes')" 2>/dev/null || echo "::error::PDF commit via gh api failed"
+              --input /tmp/pdf_payload.json
+            echo "PDF committed successfully."
           else
             echo "::warning::No IEEE PDF found to commit."
           fi
