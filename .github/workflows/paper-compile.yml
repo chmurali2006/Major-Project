@@ -110,6 +110,12 @@ jobs:
           if [ -f deliverables/compiled/ieee.pdf ]; then
             PDF_SIZE=$(stat -c%s deliverables/compiled/ieee.pdf)
             echo "PDF size: ${PDF_SIZE} bytes"
+            # Print debug build info
+            if [ -f deliverables/compiled/debug-build.txt ]; then
+              echo "=== Debug build info ==="
+              cat deliverables/compiled/debug-build.txt
+              echo "=== End debug ==="
+            fi
             # Print figure md5s for debugging
             echo "Figure md5s:"
             for f in paper/figures/*.pdf; do

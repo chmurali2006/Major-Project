@@ -160,11 +160,13 @@ def build_variant(target: Path, name: str) -> Path:
         shutil.copytree(PAPER / item, target / item)
     # DEBUG: verify figure md5s and TEXINPUTS
     import hashlib, os
-    print(f"DEBUG TEXINPUTS={os.environ.get('TEXINPUTS', 'not set')}", flush=True)
-    print(f"DEBUG PAPER={PAPER}", flush=True)
+    debug_path = ROOT / "deliverables/compiled/debug-build.txt"
+    debug_path.parent.mkdir(parents=True, exist_ok=True)
+    debug_lines = [f"TEXINPUTS={os.environ.get('TEXINPUTS', 'not set')}",
+                   f"PAPER={PAPER}", f"TARGET={target}"]
     for fig in sorted((target / "figures").glob("*.pdf")):
-        print(f"DEBUG figure: {fig.name} md5={hashlib.md5(fig.read_bytes()).hexdigest()} size={fig.stat().st_size}",
-              flush=True)
+        debug_lines.append(f"figure: {fig.name} md5={hashlib.md5(fig.read_bytes()).hexdigest()} size={fig.stat().st_size}")
+    debug_path.write_text("\n".join(debug_lines) + "\n", encoding="utf-8")
     for module in PAPER.glob("*.tex"):
         shutil.copy2(module, target / module.name)
     shutil.copy2(PAPER / "references.bib", target / "references.bib")
