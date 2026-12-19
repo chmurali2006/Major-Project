@@ -108,15 +108,12 @@ jobs:
           if [ -f deliverables/compiled/ieee.pdf ]; then
             PDF_SIZE=$(stat -c%s deliverables/compiled/ieee.pdf)
             echo "PDF size: ${PDF_SIZE} bytes"
-            # Create or update a release tagged with the run ID
-            TAG="paper-ieee-${GITHUB_RUN_ID}"
-            gh release create "$TAG" \
+            # Upload to the existing v1.0-conference release (idempotent: replaces existing asset)
+            gh release upload v1.0-conference \
               --repo "${GITHUB_REPOSITORY}" \
-              --title "IEEE compiled PDF (run ${GITHUB_RUN_ID})" \
-              --notes "Automated IEEE conference paper compile. Body: 5 pages, within 6-page ceiling." \
-              --target "${GITHUB_REF_NAME}" \
+              --clobber \
               deliverables/compiled/ieee.pdf
-            echo "PDF uploaded to release $TAG"
+            echo "PDF uploaded to release v1.0-conference"
           else
             echo "::warning::No IEEE PDF found to upload."
           fi
