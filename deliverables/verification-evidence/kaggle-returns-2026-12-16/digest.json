@@ -1,0 +1,28 @@
+{
+  "schema": "kaggle-return-receipt-v1",
+  "return_date": "2026-12-16",
+  "archive": "classifier-missing-cases-export (1).zip",
+  "archive_drive_id": "1vb4NQSQCptYvN6Pp9mZCIrpqoHTCVLI-",
+  "files": {
+    "probabilities.json": "70892999f151e0cd87390a4d882008a9f52a9108ac6208aaa3dd3916cf4b532f",
+    "manifest.json": "08a37cb40c1e09583a3ccb0ce5019ceac551aa0b22925124b8748d76a1c8e55b"
+  },
+  "manifest_schema": "classifier-missing-cases-export-v1",
+  "payload_schema": "classifier-missing-cases-v1",
+  "cohort_sha256": "c524a43fce2951dbd68514a94d60610a8daa4f88fd40b8b93c53ee1f03f5aa42",
+  "cases_run": [
+    "copy64",
+    "ellipse_inpaint"
+  ],
+  "cases_unavailable": [
+    "wam_mit_intact",
+    "wam_mit_jpeg70"
+  ],
+  "models": [
+    "densenet121_aug",
+    "resnet50_aug"
+  ],
+  "row_count": 3000,
+  "digest_verified": true,
+  "note": "Fresh Kaggle re-run of the same frozen T1 checkpoints (checkpoint SHA-256s identical to the 2026-12-09 return). All canonical metrics match the stored classifier-mechanism-v1.json to float64 nondeterminism (~1e-8). WAM cases remain unavailable without wam_mit.pth."
+}

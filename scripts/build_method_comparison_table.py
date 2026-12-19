@@ -1,0 +1,151 @@
+#!/usr/bin/env python3
+"""Generate ``paper/tables/comparison.tex``: the method-contract comparison table.
+
+The table compares five protection contracts across the dimensions a skeptical
+reviewer will ask about: pixel distortion, localisation granularity, evidence
+overhead, transform survival, and clinical classifier impact. It is
+qualitative by design -- it states what each contract is and is not, not measured
+scores -- so the content lives in the structured ``CONTRACTS`` source below and is
+rendered to LaTeX here. The byte-size figures in the overhead column are read from
+the committed measured artifact ``deliverables/track_a_serialized_costs.csv`` rather
+than hand-typed, so they always match the bytes table. Regenerate with:
+
+    python3 scripts/build_method_comparison_table.py
+
+Exit 0 on success. The generated file is not hand-edited.
+"""
+from __future__ import annotations
+
+import csv
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+OUT = ROOT / "paper" / "tables" / "comparison.tex"
+
+
+def _sidecar_bytes() -> dict[str, int]:
+    """Read the measured sidecar byte sizes from the committed cost artifact."""
+    costs = ROOT / "deliverables" / "track_a_serialized_costs.csv"
+    sizes: dict[str, int] = {}
+    with costs.open(newline="", encoding="utf-8") as handle:
+        for row in csv.DictReader(handle):
+            sizes[row["method_or_configuration"]] = int(row["sidecar_bytes_512_rgb"])
+    return sizes
+
+
+# Each contract: name and the five comparison dimensions. The wording is the
+# source of truth; this script only renders it. Byte figures are filled in from
+# the measured artifact at build time via the overhead_* flags below.
+CONTRACTS = [
+    {
+        "name": "Detached signed grids (Full4--Full32)",
+        "distortion": "zero: no pixel is modified",
+        "granularity": "tile-granular ($4^{2}$--$32^{2}$ px)",
+        "overhead_full4": True,
+        "overhead_full32": True,
+        "transform": "exact-bit only; any re-encoding fails integrity",
+        "classifier": "no pixel change, so no embedding effect",
+    },
+    {
+        "name": "Bounded syndrome / Merkle",
+        "distortion": "zero: no pixel is modified",
+        "granularity": "tile-granular; Merkle exact for any $k$, bounded fixed-cost to $t$",
+        "overhead_bounded289": True,
+        "transform": "exact-bit only; abstention past the budget",
+        "classifier": "no pixel change, so no embedding effect",
+    },
+    {
+        "name": "Embedded WAM (\\texttt{wam\\_mit.pth})",
+        "distortion": "nonzero: pixels are modified to embed the mark",
+        "granularity": "region-wise localisation head",
+        "overhead": "zero sidecar bytes; pixel distortion is the cost",
+        "transform": "survives benign transforms; statistical, not exact-bit",
+        "classifier": "embedding perturbs classifier outputs (measured here)",
+    },
+    {
+        "name": "DICOM PS3.15 Annex C",
+        "distortion": "zero: signature is detached from pixel data",
+        "granularity": "object-level; profile-dependent",
+        "overhead": "signature bytes; profile-dependent",
+        "transform": "exact-bit; a profile-defined trust model",
+        "classifier": "no pixel change",
+    },
+    {
+        "name": "C2PA provenance manifest",
+        "distortion": "zero: manifest is attached, not embedded in pixels",
+        "granularity": "edit/signer-chain level, not pixel-level",
+        "overhead": "manifest bytes; grows with the edit chain",
+        "transform": "transform-tolerant provenance, not exact-bit verification",
+        "classifier": "no pixel change",
+    },
+]
+
+DIMENSIONS = [
+    ("Pixel distortion", "distortion"),
+    ("Localisation granularity", "granularity"),
+    ("Evidence overhead", "overhead"),
+    ("Transform survival", "transform"),
+    ("Clinical classifier impact", "classifier"),
+]
+
+
+def _tex_safe(text: str) -> str:
+    return text.replace("&", r"\&").replace("%", r"\%")
+
+
+def _overhead(contract: dict, sizes: dict[str, int]) -> str:
+    """Render the overhead cell, inserting measured byte figures where flagged."""
+    if "overhead" in contract:
+        return _tex_safe(contract["overhead"])
+    parts = []
+    if contract.get("overhead_full4"):
+        parts.append(f"\\SI{{{sizes['full4']}}}{{\\byte}}")
+    if contract.get("overhead_full32"):
+        parts.append(f"\\SI{{{sizes['full32']}}}{{\\byte}}")
+    if contract.get("overhead_bounded289"):
+        parts.append(f"bounded \\SI{{{sizes['bounded289']}}}{{\\byte}} fixed")
+    return "--".join(parts) + " sidecar"
+
+
+def build() -> str:
+    sizes = _sidecar_bytes()
+    # Two-column venues get comfortable fixed widths; single-column venues
+    # (LNCS) have a narrower text block, so the columns are fractions of
+    # \textwidth at scriptsize to keep the table inside the margin.
+    twocol_cols = r"p{2.6cm} p{2.3cm} p{2.5cm} p{2.5cm} p{2.5cm} p{2.5cm}"
+    lines = [
+        "% GENERATED by scripts/build_method_comparison_table.py — do not edit by hand.",
+        r"\iftwocol\begin{table*}[t]\else\begin{table}[t]\fi",
+        "\\centering",
+        r"\iftwocol\footnotesize\else\scriptsize\fi",
+        r"\iftwocol\setlength{\tabcolsep}{3.5pt}\else\setlength{\tabcolsep}{2.5pt}\fi",
+        "\\caption{The five protection contracts compared on the dimensions a reviewer will "
+        "ask about. The table states what each contract is and is not; it is not a ranking. "
+        "Detached contracts (this paper, DICOM PS3.15, C2PA) do not touch pixels; the embedded "
+        "contract (WAM) does. Transform survival distinguishes exact-bit verification from "
+        "transform-tolerant provenance.}\\label{tab:comparison}",
+        r"\iftwocol" + r"\begin{tabular}{" + twocol_cols + "}" + r"\else"
+        + r"\begin{tabular}{" + " ".join(["p{0.145\\textwidth}"] * 6) + "}" + r"\fi",
+        "\\toprule",
+        "Contract & " + " & ".join(_tex_safe(d[0]) for d in DIMENSIONS) + " \\\\",
+        "\\midrule",
+    ]
+    for c in CONTRACTS:
+        row = [_tex_safe(c["name"])]
+        row.append(_tex_safe(c["distortion"]))
+        row.append(_tex_safe(c["granularity"]))
+        row.append(_overhead(c, sizes))
+        row.append(_tex_safe(c["transform"]))
+        row.append(_tex_safe(c["classifier"]))
+        lines.append(" & ".join(row) + " \\\\")
+        lines.append("\\midrule")
+    lines[-1] = lines[-1].replace("\\midrule", "\\bottomrule")
+    lines.append("\\end{tabular}")
+    lines.append("\\iftwocol\\end{table*}\\else\\end{table}\\fi")
+    return "\n".join(lines) + "\n"
+
+
+if __name__ == "__main__":
+    OUT.parent.mkdir(parents=True, exist_ok=True)
+    OUT.write_text(build(), encoding="utf-8")
+    print(f"wrote {OUT}")

@@ -59,7 +59,7 @@
     {
       "title": "Explainable and proactive fragile watermarking for medical Deepfake detection",
       "url": "https://www.sciencedirect.com/science/article/pii/S2667305326000591",
-      "local_text": "project-context/papers/pff-wm.txt",
+      "local_notes": "project-context/papers/PFF-WM_REFERENCE_NOTES.md",
       "verified_overlap": "Diagnostic saliency guides embedding; frozen-classifier Grad-CAM alignment loss in explainability."
     },
     {

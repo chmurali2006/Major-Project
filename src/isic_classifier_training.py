@@ -25,7 +25,7 @@ class PreparedSplit(Dataset):
         if split not in ('train','validation'):raise ValueError('test access forbidden in training')
         self.root=Path(preparation);cohort=Path(cohort)
         p=json.loads((self.root/'preparation.json').read_text());c=json.loads(cohort.read_text())
-        if p.get('ready_for_training') is not True or p['cohort_sha256']!=hashlib.sha256(cohort.read_bytes()).hexdigest():
+        if p.get('ready_for_validation') is not True or p['cohort_sha256']!=hashlib.sha256(cohort.read_bytes()).hexdigest():
             raise ValueError('fixed prepared cohort required')
         if len(p['selected'])!=len(c['selected']) or any(any(r.get(k)!=v for k,v in e.items()) for r,e in zip(p['selected'],c['selected'])):
             raise ValueError('cohort identity mismatch')
