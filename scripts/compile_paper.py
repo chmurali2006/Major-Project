@@ -158,6 +158,11 @@ def build_variant(target: Path, name: str) -> Path:
     spec = CLASSES[name]
     for item in ("figures", "tables"):
         shutil.copytree(PAPER / item, target / item)
+    # DEBUG: verify figure md5s
+    import hashlib
+    for fig in sorted((target / "figures").glob("*.pdf")):
+        print(f"DEBUG figure: {fig.name} md5={hashlib.md5(fig.read_bytes()).hexdigest()}",
+              file=sys.stderr)
     for module in PAPER.glob("*.tex"):
         shutil.copy2(module, target / module.name)
     shutil.copy2(PAPER / "references.bib", target / "references.bib")
