@@ -1,0 +1,68 @@
+name: phase3-c3-validation
+
+# CI pipeline for the Phase 3 C3 (SIIM-ISIC 2020 patient-clustered bootstrap)
+# protocol.  Runs the same validation that was performed manually when the C3
+# protocol gaps were closed, so every push and pull request is checked:
+#
+#   1. Syntax: prepare_external_isic2020.py and the notebook builder compile.
+#   2. Smoke test: the prepare script runs end-to-end on a tiny synthetic
+#      cohort (20 ISIC 2019 images, 40 SIIM rows) and produces a manifest with
+#      correct screening counts and SHA-256.
+#   3. Notebook: the C3 notebook rebuilds from the builder, every code cell
+#      parses, the bundle SHA-256 matches, the bundle contains the prepare
+#      script and all src/ modules, and every protocol element from
+#      docs/PHASE_C_AUTHORIZATION_GATE.md is present.
+#
+# No medical image data, no GPU, no network — the smoke test generates its own
+# synthetic images in a temp directory.  Runs in under a minute on CPU.
+
+on:
+  push:
+    branches: [main, arena/**]
+    paths:
+      - "scripts/prepare_external_isic2020.py"
+      - "scripts/build_siim_patient_bootstrap_notebook.py"
+      - "scripts/validate_c3_protocol.py"
+      - "deliverables/kaggle_siim_patient_bootstrap.ipynb"
+      - ".github/workflows/phase3-c3-validation.yml"
+  pull_request:
+    paths:
+      - "scripts/prepare_external_isic2020.py"
+      - "scripts/build_siim_patient_bootstrap_notebook.py"
+      - "scripts/validate_c3_protocol.py"
+      - "deliverables/kaggle_siim_patient_bootstrap.ipynb"
+      - ".github/workflows/phase3-c3-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  c3-protocol:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install \
+            numpy scipy Pillow nbformat
+
+      - name: Validate C3 protocol
+        run: python scripts/validate_c3_protocol.py --json-out deliverables/c3-validation-report.json
+
+      - name: Upload validation report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: c3-validation-report
+          path: deliverables/c3-validation-report.json
+          if-no-files-found: warn

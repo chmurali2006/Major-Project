@@ -1,0 +1,1437 @@
+{
+  "schema": "external-isic2020-manifest-v1",
+  "cohort": "SIIM-ISIC 2020",
+  "subset_images": 5000,
+  "screening": {
+    "isic2019_id_exclusion": {
+      "isic2019_image_count": 2500,
+      "siim_rows_dropped_by_id": 0
+    },
+    "perceptual_hash_screening": {
+      "method": "pHash (32x32 Lanczos, orthonormal DCT, 8x8 AC median) + dHash (8+1 x 8 BILINEAR adjacent-column)",
+      "hamming_threshold": 8,
+      "isic2019_reference_images": 2500,
+      "siim_images_screened": 33126,
+      "siim_images_flagged_phash": 2814,
+      "siim_images_flagged_dhash": 26416,
+      "siim_images_flagged_either": 26693,
+      "patient_clusters_dropped": 1978,
+      "caveat": "Perceptual hashing screens for likely near-duplicates; it does not prove zero image or patient overlap."
+    },
+    "missing_images": [],
+    "after_screening": {
+      "siim_rows_after_id_exclusion": 33126,
+      "siim_rows_after_hash_screening": 279,
+      "subset_images": 5000,
+      "patients_in_subset": 78,
+      "positive_prevalence": 0.1111
+    },
+    "sampling_scheme": "Seeded SHA-256 rank of image_name, label-blind. Applied only if the screened corpus exceeds subset_images. Patient-clustered bootstrap resamples patients, not images.",
+    "prevalence_weighting": "Prevalence recorded in the manifest; no reweighting applied. The bootstrap is unweighted over patients."
+  },
+  "patients": 78,
+  "images": 279,
+  "positive_prevalence": 0.1111,
+  "limits": [
+    "Perceptual hashing screens for likely near-duplicates; it does not prove zero image or patient overlap.",
+    "SIIM-ISIC 2020 only. Never pooled with ISIC 2019.",
+    "The manifest is committed before inference; the notebook consumes it and never recomputes the cohort."
+  ],
+  "selected": [
+    {
+      "patient_id": "IP_2838638",
+      "image_name": "ISIC_0153265",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_6891522",
+      "image_name": "ISIC_0236531",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_2898839",
+      "image_name": "ISIC_0236778",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_9371649",
+      "image_name": "ISIC_0258061",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_5831170",
+      "image_name": "ISIC_0280912",
+      "target": 1
+    },
+    {
+      "patient_id": "IP_7476769",
+      "image_name": "ISIC_0284664",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_6058804",
+      "image_name": "ISIC_0299242",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_5831170",
+      "image_name": "ISIC_0340091",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_9788106",
+      "image_name": "ISIC_0361529",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_9765850",
+      "image_name": "ISIC_0370008",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_6235676",
+      "image_name": "ISIC_0372350",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_7932703",
+      "image_name": "ISIC_0405780",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_7932703",
+      "image_name": "ISIC_0445347",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_1106509",
+      "image_name": "ISIC_0460833",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_6211675",
+      "image_name": "ISIC_0519386",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_7666205",
+      "image_name": "ISIC_0528044",
+      "target": 1
+    },
+    {
+      "patient_id": "IP_5831170",
+      "image_name": "ISIC_0638468",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_3701282",
+      "image_name": "ISIC_0668969",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_2105363",
+      "image_name": "ISIC_0676126",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_8124488",
+      "image_name": "ISIC_0689091",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_5831170",
+      "image_name": "ISIC_0761975",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_7647187",
+      "image_name": "ISIC_0787851",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_9407275",
+      "image_name": "ISIC_0872145",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_8593932",
+      "image_name": "ISIC_0889483",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_1567348",
+      "image_name": "ISIC_0996566",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_9153938",
+      "image_name": "ISIC_1001562",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_1567348",
+      "image_name": "ISIC_1105772",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_7476769",
+      "image_name": "ISIC_1127430",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_7507212",
+      "image_name": "ISIC_1153069",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_8593932",
+      "image_name": "ISIC_1219894",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_9371649",
+      "image_name": "ISIC_1253227",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_2804368",
+      "image_name": "ISIC_1257045",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_7442038",
+      "image_name": "ISIC_1315424",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_6058804",
+      "image_name": "ISIC_1317344",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_2921424",
+      "image_name": "ISIC_1330763",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_0855064",
+      "image_name": "ISIC_1332281",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_4297063",
+      "image_name": "ISIC_1341586",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_5831170",
+      "image_name": "ISIC_1358441",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_4424647",
+      "image_name": "ISIC_1401969",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_6211675",
+      "image_name": "ISIC_1532912",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_4872151",
+      "image_name": "ISIC_1598068",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_2644876",
+      "image_name": "ISIC_1714941",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_4721139",
+      "image_name": "ISIC_1733130",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_9371649",
+      "image_name": "ISIC_1785095",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_6285147",
+      "image_name": "ISIC_1793200",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_4030600",
+      "image_name": "ISIC_1802502",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_2838638",
+      "image_name": "ISIC_1831304",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_9153938",
+      "image_name": "ISIC_1841825",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_7894646",
+      "image_name": "ISIC_1847974",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_2921424",
+      "image_name": "ISIC_1884425",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_2516168",
+      "image_name": "ISIC_1959939",
+      "target": 1
+    },
+    {
+      "patient_id": "IP_1305429",
+      "image_name": "ISIC_1965814",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_9006739",
+      "image_name": "ISIC_2032658",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_4424647",
+      "image_name": "ISIC_2033832",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_7893332",
+      "image_name": "ISIC_2096695",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_0038436",
+      "image_name": "ISIC_2102371",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_0517623",
+      "image_name": "ISIC_2127228",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_1891465",
+      "image_name": "ISIC_2134704",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_9371649",
+      "image_name": "ISIC_2266320",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_9218934",
+      "image_name": "ISIC_2343061",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_4872151",
+      "image_name": "ISIC_2358220",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_8252567",
+      "image_name": "ISIC_2423677",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_4122606",
+      "image_name": "ISIC_2435523",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_7476769",
+      "image_name": "ISIC_2484404",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_8791190",
+      "image_name": "ISIC_2525675",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_7932703",
+      "image_name": "ISIC_2536100",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_4612042",
+      "image_name": "ISIC_2539423",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_0957064",
+      "image_name": "ISIC_2565206",
+      "target": 1
+    },
+    {
+      "patient_id": "IP_2804368",
+      "image_name": "ISIC_2607010",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_2586665",
+      "image_name": "ISIC_2609984",
+      "target": 1
+    },
+    {
+      "patient_id": "IP_2277890",
+      "image_name": "ISIC_2697910",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_6128767",
+      "image_name": "ISIC_2776906",
+      "target": 1
+    },
+    {
+      "patient_id": "IP_4030600",
+      "image_name": "ISIC_2793085",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_1891465",
+      "image_name": "ISIC_2793142",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_1066748",
+      "image_name": "ISIC_2804780",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_1106509",
+      "image_name": "ISIC_2823287",
+      "target": 1
+    },
+    {
+      "patient_id": "IP_2838638",
+      "image_name": "ISIC_2829088",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_0038436",
+      "image_name": "ISIC_2838960",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_3752129",
+      "image_name": "ISIC_2903756",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_9788106",
+      "image_name": "ISIC_2937642",
+      "target": 1
+    },
+    {
+      "patient_id": "IP_4122606",
+      "image_name": "ISIC_2950182",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_9788106",
+      "image_name": "ISIC_3001941",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_6128767",
+      "image_name": "ISIC_3088518",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_8124488",
+      "image_name": "ISIC_3089729",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_4612042",
+      "image_name": "ISIC_3110548",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_0725027",
+      "image_name": "ISIC_3117585",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_7894646",
+      "image_name": "ISIC_3127969",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_9765850",
+      "image_name": "ISIC_3160780",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_1526110",
+      "image_name": "ISIC_3169566",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_4721139",
+      "image_name": "ISIC_3182374",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_1891465",
+      "image_name": "ISIC_3238529",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_4611463",
+      "image_name": "ISIC_3262153",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_6211675",
+      "image_name": "ISIC_3376737",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_3335629",
+      "image_name": "ISIC_3416107",
+      "target": 1
+    },
+    {
+      "patient_id": "IP_2898839",
+      "image_name": "ISIC_3465766",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_6850143",
+      "image_name": "ISIC_3481318",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_2963366",
+      "image_name": "ISIC_3521744",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_2586665",
+      "image_name": "ISIC_3584411",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_3994830",
+      "image_name": "ISIC_3587213",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_5917089",
+      "image_name": "ISIC_3587744",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_6235676",
+      "image_name": "ISIC_3613392",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_2644876",
+      "image_name": "ISIC_3645139",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_8252567",
+      "image_name": "ISIC_3666461",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_2105363",
+      "image_name": "ISIC_3677742",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_5831170",
+      "image_name": "ISIC_3711327",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_2963366",
+      "image_name": "ISIC_3730507",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_8585290",
+      "image_name": "ISIC_3817719",
+      "target": 1
+    },
+    {
+      "patient_id": "IP_1891465",
+      "image_name": "ISIC_3832885",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_0038436",
+      "image_name": "ISIC_3856233",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_4872151",
+      "image_name": "ISIC_3874619",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_6058804",
+      "image_name": "ISIC_3991670",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_7060150",
+      "image_name": "ISIC_4004775",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_2586665",
+      "image_name": "ISIC_4046055",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_1066748",
+      "image_name": "ISIC_4071202",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_2586665",
+      "image_name": "ISIC_4127351",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_9297158",
+      "image_name": "ISIC_4145523",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_7647187",
+      "image_name": "ISIC_4162828",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_7471612",
+      "image_name": "ISIC_4171787",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_9218934",
+      "image_name": "ISIC_4174592",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_8791190",
+      "image_name": "ISIC_4193253",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_7442038",
+      "image_name": "ISIC_4266570",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_1658752",
+      "image_name": "ISIC_4267177",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_7043505",
+      "image_name": "ISIC_4395329",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_8785062",
+      "image_name": "ISIC_4508523",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_9315526",
+      "image_name": "ISIC_4510707",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_5181027",
+      "image_name": "ISIC_4517738",
+      "target": 1
+    },
+    {
+      "patient_id": "IP_9315526",
+      "image_name": "ISIC_4597914",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_7476769",
+      "image_name": "ISIC_4691883",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_9315526",
+      "image_name": "ISIC_4765242",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_4297063",
+      "image_name": "ISIC_4977415",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_7060150",
+      "image_name": "ISIC_5043090",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_1066748",
+      "image_name": "ISIC_5057452",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_0957064",
+      "image_name": "ISIC_5066849",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_6285147",
+      "image_name": "ISIC_5071046",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_7647187",
+      "image_name": "ISIC_5093070",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_3701282",
+      "image_name": "ISIC_5123979",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_1526110",
+      "image_name": "ISIC_5156210",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_2644876",
+      "image_name": "ISIC_5179415",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_4617831",
+      "image_name": "ISIC_5179742",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_3078108",
+      "image_name": "ISIC_5196989",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_1567348",
+      "image_name": "ISIC_5200993",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_8785062",
+      "image_name": "ISIC_5223280",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_8593932",
+      "image_name": "ISIC_5225355",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_8598620",
+      "image_name": "ISIC_5275267",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_5096058",
+      "image_name": "ISIC_5320143",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_7043505",
+      "image_name": "ISIC_5331102",
+      "target": 1
+    },
+    {
+      "patient_id": "IP_4788035",
+      "image_name": "ISIC_5337614",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_4030600",
+      "image_name": "ISIC_5343424",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_4721139",
+      "image_name": "ISIC_5383791",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_4721139",
+      "image_name": "ISIC_5389366",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_9153938",
+      "image_name": "ISIC_5408967",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_4424647",
+      "image_name": "ISIC_5418216",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_6128767",
+      "image_name": "ISIC_5477838",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_2586665",
+      "image_name": "ISIC_5504322",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_3752129",
+      "image_name": "ISIC_5533992",
+      "target": 1
+    },
+    {
+      "patient_id": "IP_1106509",
+      "image_name": "ISIC_5539077",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_9407275",
+      "image_name": "ISIC_5575021",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_8791190",
+      "image_name": "ISIC_5623844",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_6285147",
+      "image_name": "ISIC_5642824",
+      "target": 1
+    },
+    {
+      "patient_id": "IP_4788035",
+      "image_name": "ISIC_5675703",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_5917089",
+      "image_name": "ISIC_5719183",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_3335629",
+      "image_name": "ISIC_5789052",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_9765850",
+      "image_name": "ISIC_5821131",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_8335299",
+      "image_name": "ISIC_5824220",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_4030600",
+      "image_name": "ISIC_5863681",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_0855064",
+      "image_name": "ISIC_5922588",
+      "target": 1
+    },
+    {
+      "patient_id": "IP_8124488",
+      "image_name": "ISIC_5963015",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_9297158",
+      "image_name": "ISIC_5966519",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_7476769",
+      "image_name": "ISIC_5970338",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_1305429",
+      "image_name": "ISIC_5970560",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_3994830",
+      "image_name": "ISIC_5972136",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_9297158",
+      "image_name": "ISIC_5994645",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_3078108",
+      "image_name": "ISIC_5998926",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_0855064",
+      "image_name": "ISIC_6024335",
+      "target": 1
+    },
+    {
+      "patient_id": "IP_7893332",
+      "image_name": "ISIC_6162260",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_2963366",
+      "image_name": "ISIC_6231450",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_8598620",
+      "image_name": "ISIC_6254005",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_4617831",
+      "image_name": "ISIC_6278273",
+      "target": 1
+    },
+    {
+      "patient_id": "IP_7471612",
+      "image_name": "ISIC_6356522",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_4297063",
+      "image_name": "ISIC_6371233",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_9153938",
+      "image_name": "ISIC_6392461",
+      "target": 1
+    },
+    {
+      "patient_id": "IP_8598620",
+      "image_name": "ISIC_6422791",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_8335299",
+      "image_name": "ISIC_6511141",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_6891522",
+      "image_name": "ISIC_6594464",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_9407275",
+      "image_name": "ISIC_6595186",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_4617831",
+      "image_name": "ISIC_6609484",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_7676978",
+      "image_name": "ISIC_6678326",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_4030600",
+      "image_name": "ISIC_6679922",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_9371649",
+      "image_name": "ISIC_6704518",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_1526110",
+      "image_name": "ISIC_6706365",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_0517623",
+      "image_name": "ISIC_6803432",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_4122606",
+      "image_name": "ISIC_6876932",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_6058804",
+      "image_name": "ISIC_6934907",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_9788106",
+      "image_name": "ISIC_6945634",
+      "target": 1
+    },
+    {
+      "patient_id": "IP_6211675",
+      "image_name": "ISIC_6951568",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_1567348",
+      "image_name": "ISIC_6965441",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_9218934",
+      "image_name": "ISIC_7018944",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_6235676",
+      "image_name": "ISIC_7047391",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_4424647",
+      "image_name": "ISIC_7056620",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_3078108",
+      "image_name": "ISIC_7114356",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_5181027",
+      "image_name": "ISIC_7115605",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_7442038",
+      "image_name": "ISIC_7164705",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_4612042",
+      "image_name": "ISIC_7265673",
+      "target": 1
+    },
+    {
+      "patient_id": "IP_6891522",
+      "image_name": "ISIC_7266571",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_2804368",
+      "image_name": "ISIC_7272509",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_2838638",
+      "image_name": "ISIC_7315641",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_7666205",
+      "image_name": "ISIC_7433711",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_2586665",
+      "image_name": "ISIC_7447506",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_7666205",
+      "image_name": "ISIC_7626256",
+      "target": 1
+    },
+    {
+      "patient_id": "IP_9765850",
+      "image_name": "ISIC_7689821",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_4612042",
+      "image_name": "ISIC_7738955",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_3335629",
+      "image_name": "ISIC_7764481",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_2586665",
+      "image_name": "ISIC_7776719",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_7548727",
+      "image_name": "ISIC_7817245",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_9765850",
+      "image_name": "ISIC_7853267",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_8791190",
+      "image_name": "ISIC_7964243",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_0957064",
+      "image_name": "ISIC_8009536",
+      "target": 1
+    },
+    {
+      "patient_id": "IP_8585290",
+      "image_name": "ISIC_8031776",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_4297063",
+      "image_name": "ISIC_8050763",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_1658752",
+      "image_name": "ISIC_8051791",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_5096058",
+      "image_name": "ISIC_8053586",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_7676978",
+      "image_name": "ISIC_8146054",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_4788035",
+      "image_name": "ISIC_8146801",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_6235676",
+      "image_name": "ISIC_8200571",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_2516168",
+      "image_name": "ISIC_8231999",
+      "target": 1
+    },
+    {
+      "patient_id": "IP_9006739",
+      "image_name": "ISIC_8249854",
+      "target": 1
+    },
+    {
+      "patient_id": "IP_4788035",
+      "image_name": "ISIC_8251128",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_5917089",
+      "image_name": "ISIC_8270405",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_0517623",
+      "image_name": "ISIC_8284736",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_2963366",
+      "image_name": "ISIC_8327302",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_1567348",
+      "image_name": "ISIC_8353090",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_5831170",
+      "image_name": "ISIC_8361472",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_5096058",
+      "image_name": "ISIC_8362460",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_7932703",
+      "image_name": "ISIC_8370773",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_7676978",
+      "image_name": "ISIC_8466025",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_9371649",
+      "image_name": "ISIC_8478787",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_6850143",
+      "image_name": "ISIC_8515582",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_3701282",
+      "image_name": "ISIC_8526729",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_4297063",
+      "image_name": "ISIC_8585685",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_9153938",
+      "image_name": "ISIC_8591003",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_7548727",
+      "image_name": "ISIC_8630008",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_9218934",
+      "image_name": "ISIC_8667613",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_7471612",
+      "image_name": "ISIC_8670789",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_2277890",
+      "image_name": "ISIC_8704257",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_2105363",
+      "image_name": "ISIC_8725334",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_2277890",
+      "image_name": "ISIC_8780369",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_2898839",
+      "image_name": "ISIC_8828670",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_9153938",
+      "image_name": "ISIC_8837100",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_9006739",
+      "image_name": "ISIC_8871092",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_7893332",
+      "image_name": "ISIC_8962317",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_3752129",
+      "image_name": "ISIC_9016941",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_7060150",
+      "image_name": "ISIC_9052500",
+      "target": 1
+    },
+    {
+      "patient_id": "IP_4872151",
+      "image_name": "ISIC_9097026",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_5096058",
+      "image_name": "ISIC_9105176",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_7043505",
+      "image_name": "ISIC_9109361",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_0725027",
+      "image_name": "ISIC_9114716",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_4122606",
+      "image_name": "ISIC_9143930",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_7894646",
+      "image_name": "ISIC_9152479",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_4611463",
+      "image_name": "ISIC_9174306",
+      "target": 1
+    },
+    {
+      "patient_id": "IP_8785062",
+      "image_name": "ISIC_9312904",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_8252567",
+      "image_name": "ISIC_9324486",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_3994830",
+      "image_name": "ISIC_9326253",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_5181027",
+      "image_name": "ISIC_9340659",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_2277890",
+      "image_name": "ISIC_9364643",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_1305429",
+      "image_name": "ISIC_9383927",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_7548727",
+      "image_name": "ISIC_9417242",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_1305429",
+      "image_name": "ISIC_9447874",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_7507212",
+      "image_name": "ISIC_9472515",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_6128767",
+      "image_name": "ISIC_9514450",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_6850143",
+      "image_name": "ISIC_9574101",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_7476769",
+      "image_name": "ISIC_9593940",
+      "target": 1
+    },
+    {
+      "patient_id": "IP_0725027",
+      "image_name": "ISIC_9596721",
+      "target": 1
+    },
+    {
+      "patient_id": "IP_4611463",
+      "image_name": "ISIC_9612481",
+      "target": 1
+    },
+    {
+      "patient_id": "IP_2921424",
+      "image_name": "ISIC_9648278",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_1658752",
+      "image_name": "ISIC_9898447",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_8585290",
+      "image_name": "ISIC_9899140",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_7507212",
+      "image_name": "ISIC_9955163",
+      "target": 1
+    },
+    {
+      "patient_id": "IP_1305429",
+      "image_name": "ISIC_9978602",
+      "target": 0
+    },
+    {
+      "patient_id": "IP_2516168",
+      "image_name": "ISIC_9998682",
+      "target": 1
+    }
+  ]
+}

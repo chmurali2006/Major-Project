@@ -64,3 +64,34 @@ def test_extended_wire_capacity_and_limit_validation():
         assert B.verify(x,p,key.public_key(),1,backend='accelerated').verdict=='VERIFIED'
     for t in (0,321,1.5,True):
         with pytest.raises(ValueError):B.sign(x,key,1,t,backend='accelerated')
+
+
+def test_compiled_locator_matches_reference_on_random_syndromes():
+    from src.bounded_acceleration import locator_native, locator_python, native_backend
+    rng = np.random.default_rng(2027)
+    checked = 0
+    for t in (1, 2, 8, 64):
+        for _ in range(10):
+            sequence = rng.integers(0, 65536, 2 * t, dtype=np.uint16)
+            assert locator_python(sequence, t) == locator_native(sequence, t)
+            checked += 1
+    assert checked == 40
+    assert native_backend() in ("python", "numba")
+
+
+def test_recover_fast_accepts_explicit_locator_and_stays_bit_identical():
+    from src.bounded_acceleration import locator_native, locator_python
+    rng = np.random.default_rng(2028)
+    for t in (8, 64):
+        n = 257
+        original = [rng.bytes(32) for _ in range(n)]
+        changed = list(original)
+        for index in sorted(map(int, rng.choice(n, t, replace=False))):
+            changed[index] = rng.bytes(32)
+        delta = B.moments(original, t) ^ B.moments(changed, t)
+        direct = recover_fast(delta, n, t)
+        python = recover_fast(delta, n, t, locator=locator_python)
+        native = recover_fast(delta, n, t, locator=locator_native)
+        assert direct is not None and python is not None and native is not None
+        assert direct[0] == python[0] == native[0]
+        assert np.array_equal(direct[1], python[1]) and np.array_equal(direct[1], native[1])

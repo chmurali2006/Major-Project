@@ -32,7 +32,7 @@ def build():
             {'claim':'Our study motivated testing diagnostic-constrained embedding under fixed payload constraints.','status':'prospective_research_rationale_NOT_proven_causal_medical_result'},
             {'claim':'The candidate is SOTA-superior or clinically safe.','status':'NOT_ESTABLISHED'}],
         'prior_art':[
-            {'title':'Explainable and proactive fragile watermarking for medical Deepfake detection','url':'https://www.sciencedirect.com/science/article/pii/S2667305326000591','local_text':'project-context/papers/pff-wm.txt','verified_overlap':'Diagnostic saliency guides embedding; frozen-classifier Grad-CAM alignment loss in explainability.'},
+            {'title':'Explainable and proactive fragile watermarking for medical Deepfake detection','url':'https://www.sciencedirect.com/science/article/pii/S2667305326000591','local_notes':'project-context/papers/PFF-WM_REFERENCE_NOTES.md','verified_overlap':'Diagnostic saliency guides embedding; frozen-classifier Grad-CAM alignment loss in explainability.'},
             {'title':'Pathology-Aware Adaptive Watermarking for Text-Driven Medical Image Synthesis (MedSign)','url':'https://arxiv.org/html/2503.08346v1','verified_overlap':'Primary abstract/introduction: pathology localization maps adapt watermark strength and preserve critical regions during diffusion-decoder fine-tuning.'}],
         'next_required_evidence':['Reviewed diagnostic classifier with adequate reported class-wise performance, no automatic approval.',
             'Training-only pilot for numerical feasibility; count no-improvement, increased distortion and recovery failures.',
