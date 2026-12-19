@@ -147,13 +147,27 @@ def preamble(spec: dict) -> str:
 
 
 def build_variant(target: Path, name: str) -> Path:
-    """Copy the module tree and rewrite main.tex's preamble for one venue class."""
+    """Copy the module tree and rewrite main.tex's preamble for one venue class.
+
+    For the IEEE venue, the canonical standalone manuscript at
+    ``paper/ieee_conference.tex`` is used directly: it is already a complete
+    IEEEtran document (preamble, title, author block, body, bibliography) and
+    is the user-designated final draft. The modular ``main.tex`` tree is kept
+    for the ACM and LNCS venues, which need preamble rewriting.
+    """
     spec = CLASSES[name]
     for item in ("figures", "tables"):
         shutil.copytree(PAPER / item, target / item)
     for module in PAPER.glob("*.tex"):
         shutil.copy2(module, target / module.name)
     shutil.copy2(PAPER / "references.bib", target / "references.bib")
+
+    standalone = PAPER / "ieee_conference.tex"
+    if name == "ieee" and standalone.is_file():
+        # The canonical IEEE manuscript is already a complete, self-contained
+        # IEEEtran document. Use it verbatim as the build's main.tex.
+        shutil.copy2(standalone, target / "main.tex")
+        return target / "main.tex"
 
     main = (PAPER / "main.tex").read_text(encoding="utf-8")
     # Keep everything from \title to the end: the title, author block and \date all
