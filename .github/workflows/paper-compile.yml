@@ -97,11 +97,11 @@ jobs:
             deliverables/compiled/*.json
           if-no-files-found: warn
 
-      # The Azure artifact blob is not reachable from some sandboxes, so the
-      # compiled PDF is also uploaded to a GitHub Release. This makes the PDF
-      # retrievable from any environment (github.com is reachable even where
-      # the Azure artifact store is not).
-      - name: Upload compiled PDF to release
+      # The Azure artifact blob and release-asset CDN are not reachable from some
+      # sandboxes, so the compiled PDF is also committed to a git-tracked path and
+      # pushed to the branch. This makes the PDF retrievable via `git show`/
+      # `git fetch` from any environment that can reach github.com.
+      - name: Commit compiled PDF to branch
         if: matrix.venue == 'ieee' && success()
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -110,15 +110,18 @@ jobs:
           if [ -f deliverables/compiled/ieee.pdf ]; then
             PDF_SIZE=$(stat -c%s deliverables/compiled/ieee.pdf)
             echo "PDF size: ${PDF_SIZE} bytes"
-            # Create a fresh release with a unique tag, upload PDF as asset
-            TAG="paper-ieee-pdf-${GITHUB_RUN_ID}"
-            gh release create "$TAG" \
-              --title "IEEE compiled PDF (run ${GITHUB_RUN_ID})" \
-              --notes "Automated IEEE conference paper compile. Body: 5 pages, within 6-page ceiling, 0 overfull boxes." \
-              deliverables/compiled/ieee.pdf
-            echo "PDF uploaded to release $TAG"
+            # Copy to a git-tracked path (deliverables/compiled is gitignored)
+            mkdir -p paper
+            cp deliverables/compiled/ieee.pdf paper/ieee_conference_compiled.pdf
+            # Configure git with token for push auth
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add paper/ieee_conference_compiled.pdf
+            git commit -m "build: commit compiled IEEE PDF (paper-compile run ${GITHUB_RUN_ID})"
+            git push origin "HEAD:refs/heads/${GITHUB_REF_NAME}"
+            echo "PDF committed and pushed to ${GITHUB_REF_NAME}"
           else
-            echo "::warning::No IEEE PDF found to upload."
+            echo "::warning::No IEEE PDF found to commit."
           fi
 
 # Reporting the page count back to the paper's own budget check is a deliberate
