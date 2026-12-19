@@ -1,0 +1,83 @@
+\section{Limitations}
+\label{sec:limitations}
+
+\paragraph{Three budgets are sizes, not observations.}
+\cfg{bounded64} (\SI{4220}{\byte}), \cfg{bounded128} (\SI{8316}{\byte}) and
+\cfg{bounded320} (\SI{20604}{\byte}) follow from the wire format; no runner executes
+them, so each is a wire-format calculation that supports no claim, and the table says
+so in its own last column.
+
+\paragraph{Two evidence sources, deliberately separated.}
+The coverage numbers on medical pixels come from two validation stages that must not
+be conflated. Version~1 was executed outside our environment: its returned records
+were checked for cardinality, packet structure, signature consistency against the
+returned public key, and recomputed map metrics, but its operators were never
+replayed from source pixels here, so we call those \emph{returned validation
+records}. Version~2 was executed by us from source pixels with the committed runner
+and the pinned cohort manifest (SHA-256 \texttt{c524a43f\ldots}), in a recorded
+environment, over the fixed 500-image validation split; it is reproducible from this
+repository, though it was not re-executed inside an external review sandbox. Every
+number in Table~\ref{tab:coverage} is a version~2 result. Capacity and latency
+numbers are a third source: our own measurement on synthetic pixels. No source
+validates another, and we never present them as a single experiment.
+
+\paragraph{No patient-level inference, and no excluded split.}
+The ISIC 2019 validation cohort supports image-level descriptive statistics only: it
+carries no usable patient grouping here, so nothing is a patient-clustered estimate.
+The 500-image internal holdout and PH2 are not used, not predicted on and not cited;
+this is a validation-stage systems evaluation, not a confirmation study.
+
+\paragraph{Proactive-watermark baseline scope and licensing.}
+The proactive-watermark comparison with EditGuard~\cite{zhang2024editguard} was
+executed as a matched validation return on the same 500-image split and the same
+ten operators (Section~\ref{sec:editguard}, Table~\ref{tab:editguard}); OmniGuard
+was not run. The obstacle for both upstream baselines is not only compute: neither
+upstream repository ships a root licence for redistribution of code or weights. We
+therefore report EditGuard's classifier-impact numbers from returned records only,
+audited under an externally supplied public key, and redistribute neither the
+checkpoint nor the upstream code. This is a scope boundary, not a claim about
+superiority or inferiority.
+
+The SIIM-ISIC 2020 evaluation \emph{was} run, but its scope is narrow and must not be
+read wider than it is. It provides patient-clustered external confidence intervals for
+the detached tile-grid over-claim only (the five executed configurations, 5{,}000
+images, 1{,}574 patients, 2{,}000 patient-clustered bootstrap replicates); it runs no
+classifier and no watermark on SIIM-ISIC 2020, and no claim of external classifier or
+WAM generalization attaches to it. The intervals quantify sampling uncertainty in the
+detached detector's tile-precision estimate on an external cohort; they are not a
+clinical, diagnostic, or confirmatory result.
+
+\paragraph{The edit battery uses deterministic surrogates.}
+The executed battery is two fixed $32\times32$ squares plus seven global operations, and a
+six-condition multi-scale battery was also executed on 15{,}000 records over 500 images
+(Section~\ref{sec:multiscale}): $16^{2}$, $32^{2}$, $64^{2}$ and $80^{2}$ squares, an
+elliptical inpaint surrogate and three scattered $24\times24$ patches, sized so that
+\cfg{copy64} lands inside the correction budget and \cfg{copy80} outside it. The remaining
+limitation is that all of these are deterministic pixel-level edit surrogates rather than
+clinically validated lesion-removal edits. A tile-granular map's behaviour depends on edit
+shape and size, and a clinically grounded edit set would strengthen the evidence.
+
+\paragraph{Surrogate operators and benchmark scope.}
+The local Gaussian-blur patch is a surrogate for a localised edit; no semantic or
+diagnostic conclusion may be drawn from its IoU. All ten operators treat any exact
+RGB change, including recompression and filtering, as an integrity failure. The
+latency panel is one CPU, two seeds, three repetitions per cell, with warm-up
+excluded; it supports a within-machine comparison of two implementations only.
+
+\paragraph{Epistemic limits of the mechanisms.}
+(a) Perceptual hashing, if used for duplicate screening, screens for likely
+near-duplicates and does not prove zero image or patient overlap.
+(b) Wall-clock timestamps record system run time; they are not cryptographic
+attestation.
+(c) Packaging a public key with its SHA-256 fingerprint binds a return internally;
+it does not authenticate the issuer's identity without an out-of-band trusted
+fingerprint. (d) Maps are tile-granular: a matched tile is not a pixel-exact
+localisation.
+
+\paragraph{The neural baseline's pooled AUC is a mixing statistic, not a failure.}
+The embedded watermark's pooled pixel AUC of $0.543$ (stride-$8$ subsample) sits near
+chance while its intact and benign detection average precision stays high
+($0.60$--$0.999$). As the results section spells out, the localisation head predicts
+watermark \emph{presence} rather than an exact tamper mask, and pooling heterogeneous
+localised-edit scores collapses the pixel-level ROC-AUC toward chance. The contrast
+motivates the pixel-preserving detached grids.

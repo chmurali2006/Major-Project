@@ -16,7 +16,12 @@ def cell(kind, text):
 
 
 def main():
-    archive = build(ROOT / 'deliverables' / 'keyswm-project.zip')
+    source = ROOT / 'deliverables' / 'keyswm-project.zip'
+    if source.exists():
+        archive = build(source)
+    else:
+        # Archives are Release-only; build in memory so the notebook can still be rebuilt.
+        archive = build(ROOT / 'deliverables' / 'keyswm-project.build.zip')
     payload = base64.b64encode(archive.read_bytes()).decode()
     sha = hashlib.sha256(archive.read_bytes()).hexdigest()
     cells = [cell('markdown', '''# ISIC 2019: audited, staged watermarking study

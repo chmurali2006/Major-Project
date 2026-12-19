@@ -1,4 +1,4 @@
-numpy>=1.26,<2
+numpy>=1.26
 scipy>=1.14
 opencv-python-headless>=4.10,<4.12
 Pillow>=11
@@ -8,6 +8,9 @@ Pillow>=11
 
 # Retained historical transform tests / classical tooling
 PyWavelets>=1.5
+
+# Paper figure generation (scripts/build_paper_figures.py)
+matplotlib>=3.8
 
 # Non-embedding public-key integrity baselines
 cryptography>=43
