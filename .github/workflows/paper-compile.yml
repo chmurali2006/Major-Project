@@ -105,8 +105,13 @@ jobs:
         if: matrix.venue == 'ieee' && !cancelled()
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # For pull_request events, GITHUB_REF_NAME is the PR number, not the
+          # branch name. Use github.head_ref (the source branch) and fall back
+          # to GITHUB_REF_NAME for push events (where head_ref is empty).
+          BRANCH_NAME: ${{ github.head_ref || github.ref_name }}
         run: |
           set -euxo pipefail
+          echo "Target branch: ${BRANCH_NAME}"
           # Configure git with token for push auth
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -131,16 +136,16 @@ jobs:
               echo "No changes to commit (PDF identical to existing)"
             else
               git commit -m "build: commit compiled IEEE PDF (paper-compile run ${GITHUB_RUN_ID})"
-              git fetch origin "${GITHUB_REF_NAME}"
-              git push origin "HEAD:refs/heads/${GITHUB_REF_NAME}" || git push --force-with-lease origin "HEAD:refs/heads/${GITHUB_REF_NAME}"
-              echo "PDF committed and pushed to ${GITHUB_REF_NAME}"
+              git fetch origin "${BRANCH_NAME}"
+              git push origin "HEAD:refs/heads/${BRANCH_NAME}" || git push --force-with-lease origin "HEAD:refs/heads/${BRANCH_NAME}"
+              echo "PDF committed and pushed to ${BRANCH_NAME}"
             fi
           else
             echo "::warning::No IEEE PDF found to commit."
             if ! git diff --cached --quiet; then
               git commit -m "debug: commit compile debug info (paper-compile run ${GITHUB_RUN_ID})"
-              git fetch origin "${GITHUB_REF_NAME}"
-              git push origin "HEAD:refs/heads/${GITHUB_REF_NAME}" || git push --force-with-lease origin "HEAD:refs/heads/${GITHUB_REF_NAME}"
+              git fetch origin "${BRANCH_NAME}"
+              git push origin "HEAD:refs/heads/${BRANCH_NAME}" || git push --force-with-lease origin "HEAD:refs/heads/${BRANCH_NAME}"
             fi
           fi
 
