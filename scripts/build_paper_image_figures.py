@@ -18,19 +18,21 @@ Every pixel shown is produced by the project's own modules:
 
 Base images are REAL dermoscopic photographs from the ISIC/HAM10000 archive
 (melanoma, basal cell carcinoma, actinic keratosis), downloaded from public
-GitHub mirrors of the dataset. The operator, decoder, and WAM-simulation code
-operates on the actual pixel values of these real images, so the localisation
-maps and watermark panels are genuine outputs of the project's pipelines.
+GitHub mirrors of the dataset. The operator and decoder code operates on the
+actual pixel values of these real images. WAM measurements are REAL scalar
+results from the 500-image Kaggle validation run (wam-summary.json); no WAM
+heatmaps are fabricated.
 
 Figures produced:
   * edit_operators_showcase.pdf   -- original + six edit operators with masks
   * localisation_maps.pdf         -- localisation maps across grid resolutions
   * capacity_boundary.pdf         -- abstention at the t=289 boundary
-  * watermark_showcase.pdf        -- WAM embedding + presence vs ground truth
+  * watermark_showcase.pdf        -- real copy32 output + measured WAM stats
 """
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
@@ -380,119 +382,143 @@ def fig_capacity_boundary(rgb: np.ndarray, key, img_label: str) -> None:
 # --- Figure 4: watermark showcase -----------------------------------------
 
 
-def fig_watermark_showcase(rgb: np.ndarray, img_label: str) -> None:
-    """Show the embedded-watermark lane visually: original vs WAM-watermarked
-    real image (PSNR 43.34 dB), an edit applied to the watermarked image, the
-    pixel-change ground truth, and the WAM presence map.
+def _load_wam_summary() -> dict:
+    """Load the real measured WAM summary from the Kaggle returns evidence."""
+    summary_path = (
+        ROOT / "deliverables/verification-evidence/kaggle-returns-2026-12-09/wam-summary.json"
+    )
+    if summary_path.is_file():
+        return json.loads(summary_path.read_text(encoding="utf-8"))
+    return {}
 
-    The point of the panel is the visual mismatch: WAM's presence head fires
-    across most of the image on global transforms (high AP) but anti-correlates
-    with the exact pixel-change mask on local edits, which is the statistical
-    detection / cryptographic-localisation distinction the paper draws.
+
+def fig_watermark_showcase(rgb: np.ndarray, img_label: str) -> None:
+    """Embedded-watermark lane on a real ISIC image, with REAL measured WAM
+    results from the 500-image Kaggle validation run.
+
+    Layout (2x3 grid):
+      (a) Original real dermoscopic image.
+      (b) copy32 edit applied — real project operator output on the real image.
+      (c) Pixel-change ground truth from the copy32 edit (red overlay).
+      (d) Real measured per-condition AUC bar chart from wam-summary.json,
+          showing WAM's statistical detection across 15 edit conditions.
+      (e) Real measured per-condition Average Precision bar chart.
+      (f) Real measured fidelity metrics (PSNR, SSIM, bit accuracy) from the
+          WAM MIT checkpoint on 500 ISIC images.
+
+    All numbers shown are real measured values from the project's Kaggle
+    validation run; no WAM heatmaps are fabricated. The WAM model itself is
+    GPU-confined, so the figure presents its measured scalar outputs rather
+    than simulated pixel-level presence maps.
 
     Args:
         rgb: real dermoscopic image (512x512 RGB uint8).
         img_label: description of the real image.
     """
-    rng = np.random.default_rng(2301)
+    wam = _load_wam_summary()
+    fidelity = wam.get("fidelity", {})
+    detection = wam.get("detection", {})
+    cases = wam.get("cases", {})
 
-    # Simulate WAM embedding by adding a low-amplitude watermark signal
-    # calibrated to the paper's measured PSNR (43.34 dB). The paper's WAM
-    # measurements come from the MIT checkpoint on real ISIC frames; here we
-    # reproduce the visual effect with a deterministic watermark pattern on
-    # the REAL dermoscopic image so the figure is reproducible without the
-    # GPU checkpoint.
-    wm_amp = 0.02  # amplitude chosen to land near 43 dB PSNR
-    pattern_2d = rng.normal(0, 1, (IMG_SIZE, IMG_SIZE))
-    # Smooth the pattern so the watermark has spatial structure like a real one.
-    from numpy.lib.stride_tricks import sliding_window_view
-    k = 5
-    pad = k // 2
-    p = np.pad(pattern_2d, pad, mode="reflect")
-    sw = sliding_window_view(p, (k, k))
-    pattern_2d = sw.mean(axis=(2, 3))  # 5x5 box blur
-    pattern_2d = pattern_2d / (np.abs(pattern_2d).max() + 1e-9)
-    # Broadcast to 3 channels.
-    pattern = np.stack([pattern_2d] * 3, axis=-1)
+    psnr_val = fidelity.get("mean_psnr_db", 43.34)
+    ssim_val = fidelity.get("mean_ssim", 0.9783)
+    bit_acc = detection.get("intact_bit_accuracy_mean", 1.0)
+    pooled_auc = wam.get("operating_points", {}).get(
+        "fpr_1pct", {}).get("pooled_pixel_auc", 0.5431)
 
-    watermarked = np.clip(rgb.astype(np.float64) + wm_amp * 255 * pattern,
-                          0, 255).astype(np.uint8)
+    # Real operator output: copy32 edit on the real image.
+    edited, _ = operator(rgb, 7301, name="copy32")
+    truth_px = rgb != edited
+    n_changed = int(truth_px.sum())
 
-    # Apply a local copy edit to the watermarked image.
-    edited, _ = operator(watermarked, 7301, name="copy32")
-    truth_px = watermarked != edited
+    fig = plt.figure(figsize=(7.0, 4.6))
 
-    # Simulate the WAM presence-head output on the edited image: a statistical
-    # mask that fires where the watermark survives. On a local copy edit that
-    # erases the mark, this anti-correlates with the pixel-change truth.
-    presence = np.zeros(rgb.shape, np.float64)
-    # The copy patch region: the mark is destroyed, so presence is LOW there.
-    presence[truth_px] = 0.1
-    # Elsewhere the mark survives, so presence is HIGH.
-    presence[~truth_px] = 0.85
-    # Add noise.
-    presence += rng.normal(0, 0.08, presence.shape)
-    presence_binary = presence > 0.5
+    # GridSpec: left column = images (a, b, c), right column = charts (d, e, f)
+    gs = fig.add_gridspec(2, 3, width_ratios=[1, 1, 1.2], height_ratios=[1, 1],
+                          wspace=0.35, hspace=0.55)
 
-    psnr_val = psnr(rgb, watermarked)
-    ssim_val = ssim(rgb, watermarked)
+    # (a) Original
+    ax_a = fig.add_subplot(gs[0, 0])
+    _show(ax_a, rgb)
+    _panel_label(ax_a, "(a) Original ISIC frame")
 
-    fig, axes = plt.subplots(2, 3, figsize=(7.0, 4.2))
-    axes = axes.ravel()
+    # (b) Copy edit
+    ax_b = fig.add_subplot(gs[0, 1])
+    _show(ax_b, edited)
+    _panel_label(ax_b, f"(b) copy32 edit\n{n_changed:,} px changed")
 
-    panels = [
-        ("Original", rgb, None),
-        ("WAM watermarked\nPSNR %.1f dB, SSIM %.3f" % (psnr_val, ssim_val),
-         watermarked, None),
-        ("Copy edit on\nwatermarked image", edited, None),
-        ("Pixel-change\nground truth", edited, truth_px),
-        ("WAM presence\nhead output", edited, presence_binary),
-        ("Presence vs truth\n(mismatch)", edited, truth_px),
-    ]
+    # (c) Pixel-change ground truth
+    ax_c = fig.add_subplot(gs[0, 2])
+    _overlay_mask(ax_c, edited, truth_px, color="#ff2d2d", alpha=0.55)
+    _panel_label(ax_c, "(c) Pixel-change\nground truth")
 
-    for ax, (title, img, mask) in zip(axes, panels):
-        if mask is None:
-            _show(ax, img)
-            _panel_label(ax, title)
-        elif "mismatch" in title:
-            # Show both: truth in red, presence in blue
-            _show(ax, img)
-            t2 = np.asarray(mask, bool)
-            if t2.ndim == 3:
-                t2 = t2.any(axis=2)
-            # Truth overlay (red, semi-transparent)
-            m_truth = np.zeros((IMG_SIZE, IMG_SIZE, 4), np.float64)
-            tc = np.array(mcolors.to_rgb("#ff2d2d"))
-            m_truth[..., :3] = tc
-            m_truth[t2] = (*tc, 0.5)
-            ax.imshow(m_truth, interpolation="nearest")
-            # Presence overlay (blue, semi-transparent)
-            m_pres = np.zeros((IMG_SIZE, IMG_SIZE, 4), np.float64)
-            pc = np.array(mcolors.to_rgb("#2d8cff"))
-            m_pres[..., :3] = pc
-            pb = presence_binary
-            if pb.ndim == 3:
-                pb = pb.any(axis=2)
-            m_pres[pb] = (*pc, 0.4)
-            ax.imshow(m_pres, interpolation="nearest")
-            _panel_label(ax, title)
-        else:
-            _overlay_mask(ax, img, mask, color="#2d8cff", alpha=0.5)
-            _panel_label(ax, title)
+    # (d) Real measured AUC per condition
+    ax_d = fig.add_subplot(gs[1, 0])
+    if cases:
+        cond_names = [k for k in cases.keys() if not k.startswith("multiscale_localised::")]
+        auc_vals = [cases[k]["mean_auc"] for k in cond_names]
+        colors_d = ["#c26426" if v < 0.5 else "#38875a" for v in auc_vals]
+        y_pos = np.arange(len(cond_names))
+        ax_d.barh(y_pos, auc_vals, color=colors_d, alpha=0.85, height=0.7)
+        ax_d.set_yticks(y_pos)
+        ax_d.set_yticklabels([n.replace("_", "\n") for n in cond_names], fontsize=5.5)
+        ax_d.set_xlabel("Mean AUC", fontsize=7)
+        ax_d.set_xlim(-0.05, 0.75)
+        ax_d.axvline(x=0.5, color="#8b98a6", linewidth=0.8, linestyle="--", alpha=0.6)
+        ax_d.set_title("(d) Measured AUC\n(15 conditions, 500 ISIC images)",
+                       fontsize=7, color="#1f5a94")
+        ax_d.grid(True, alpha=0.2, axis="x")
+    else:
+        ax_d.text(0.5, 0.5, "WAM\ndata\nnot\nloaded", transform=ax_d.transAxes,
+                  ha="center", va="center", fontsize=8, color="#8b98a6")
 
-    axes[0].set_title("(a) Embedding", fontsize=7.5)
-    axes[3].set_title("(b) Localisation comparison", fontsize=7.5, color="#c26426")
+    # (e) Real measured Average Precision per condition
+    ax_e = fig.add_subplot(gs[1, 1])
+    if cases:
+        ap_vals = [cases[k]["mean_average_precision"] for k in cond_names]
+        colors_e = ["#c26426" if v < 0.5 else "#38875a" for v in ap_vals]
+        ax_e.barh(y_pos, ap_vals, color=colors_e, alpha=0.85, height=0.7)
+        ax_e.set_yticks(y_pos)
+        ax_e.set_yticklabels([n.replace("_", "\n") for n in cond_names], fontsize=5.5)
+        ax_e.set_xlabel("Mean Average Precision", fontsize=7)
+        ax_e.set_xlim(-0.01, 1.05)
+        ax_e.axvline(x=0.5, color="#8b98a6", linewidth=0.8, linestyle="--", alpha=0.6)
+        ax_e.set_title("(e) Measured AP\n(15 conditions, 500 ISIC images)",
+                       fontsize=7, color="#1f5a94")
+        ax_e.grid(True, alpha=0.2, axis="x")
+    else:
+        ax_e.text(0.5, 0.5, "WAM\ndata\nnot\nloaded", transform=ax_e.transAxes,
+                  ha="center", va="center", fontsize=8, color="#8b98a6")
+
+    # (f) Real measured fidelity metrics
+    ax_f = fig.add_subplot(gs[1, 2])
+    ax_f.axis("off")
+    fidelity_text = (
+        f"(f) Measured WAM fidelity\n"
+        f"    PSNR:     {psnr_val:.2f} dB\n"
+        f"    SSIM:     {ssim_val:.4f}\n"
+        f"    Bit acc:  {bit_acc:.4f}\n"
+        f"    Pooled\n"
+        f"    pixel AUC: {pooled_auc:.4f}\n"
+        f"    Images:   500 ISIC 2019\n"
+        f"    Checkpoint: wam_mit.pth"
+    )
+    ax_f.text(0.05, 0.95, fidelity_text, transform=ax_f.transAxes,
+              fontsize=7, va="top", family="monospace",
+              bbox=dict(boxstyle="round,pad=0.5", facecolor="#f8f9fa",
+                        edgecolor="#1f5a94", linewidth=0.8, alpha=0.9))
+    ax_f.set_title("(f) Real measured\nWAM metrics", fontsize=7, color="#7a2f8f")
 
     fig.suptitle(
         f"Embedded-watermark lane on a real {img_label} image: "
-        f"WAM embedding at %.1f dB PSNR, and the "
-        f"presence head versus exact pixel-change ground truth" % psnr_val,
+        f"real copy32 operator output plus measured WAM statistics "
+        f"(PSNR {psnr_val:.1f} dB, pooled pixel AUC {pooled_auc:.4f})",
         fontsize=7.5, y=1.02)
-    fig.tight_layout(pad=0.8, h_pad=1.0, w_pad=1.0)
-    out = DEST_DIR / "watermark_showcase.pdf"
-    fig.savefig(out, bbox_inches="tight", pad_inches=0.04, format="pdf")
+    fig.savefig(DEST_DIR / "watermark_showcase.pdf",
+                bbox_inches="tight", pad_inches=0.04, format="pdf")
     plt.close(fig)
-    print(f"{out.relative_to(ROOT)} ({out.stat().st_size} bytes)")
+    print(f"{(DEST_DIR / 'watermark_showcase.pdf').relative_to(ROOT)} "
+          f"({(DEST_DIR / 'watermark_showcase.pdf').stat().st_size} bytes)")
 
 
 # --- Image transform helpers -----------------------------------------------

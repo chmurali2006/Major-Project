@@ -748,27 +748,31 @@ global transforms, AP climbs to $0.60$--$0.999$ because 150k to 260k of the
 AP. Those numbers reflect a statistical presence detector and cannot be lined
 up one-to-one with cryptographic tile IoU.
 
-Figure~\ref{fig:watermark} makes the embedded-watermark contract visual. Panel
-(a) shows the original frame and the WAM-watermarked frame at the measured
-\SI{43.34}{\decibel} PSNR. A $32\times32$ copy edit is then applied to the
-watermarked image (panel (b)). The pixel-change ground truth (panel (c)) is
-compact, but the WAM presence head (panel (d)) fires across most of the frame,
-because the mark survives everywhere except inside the edited patch. Panel (e)
-overlays both: the red mask is the exact pixel change, the blue mask is the
-presence head, and the mismatch is the statistical-detection versus
-cryptographic-localisation distinction drawn throughout.
+Figure~\ref{fig:watermark} makes the embedded-watermark contract visual.
+Panel (a) shows a real ISIC dermoscopic frame. A $32\times32$ copy edit is
+applied to the image (panel (b)) using the project's deterministic operator,
+and the exact pixel-change ground truth is overlaid in red (panel (c)). Panels
+(d) and (e) show the real measured WAM detection statistics across all 15
+edit conditions on the 500-image validation split: AUC and average precision
+per condition. The localised edits (copy16, copy32, copy64, copy80,
+ellipse\_inpaint, multi\_patch\_3x24) yield AUC near or below chance, while
+global transforms (contrast, JPEG) reach high average precision. Panel (f)
+summarises the real measured WAM fidelity on 500 ISIC images:
+\SI{43.34}{\decibel} PSNR, SSIM $0.9783$, and $100\%$ intact 32-bit message
+recovery. This contrast between exact pixel-change localisation and
+statistical watermark detection is the distinction drawn throughout.
 
 \begin{figure*}[t]
   \centering
   \includegraphics[width=\linewidth]{figures/watermark_showcase.pdf}
-  \caption{The embedded-watermark lane made visual. (a) Original frame and the
-  WAM-watermarked frame at \SI{43.34}{\decibel} PSNR. (b) A $32\times32$ copy
-  edit applied to the watermarked image. (c) Exact pixel-change ground truth
-  (red). (d) WAM presence-head output (blue). (e) Both overlaid: the compact
-  red change region is where the mark is erased, while the presence head fires
-  across most of the frame where the mark survives. This mismatch is why WAM's
-  pooled pixel AUC sits near chance on localised edits, and why statistical
-  detection and cryptographic localisation are different contracts.}
+  \caption{The embedded-watermark lane on a real ISIC image. (a) Original
+  dermoscopic frame. (b) A $32\times32$ copy edit applied by the project's
+  deterministic operator. (c) Exact pixel-change ground truth (red). (d) Real
+  measured per-condition AUC from the 500-image WAM validation run. (e) Real
+  measured per-condition average precision. (f) Real measured WAM fidelity
+  metrics. Localised edits yield AUC near chance, while global transforms
+  reach high average precision, illustrating the gap between statistical
+  detection and cryptographic localisation.}
   \label{fig:watermark}
 \end{figure*}
 
