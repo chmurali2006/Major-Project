@@ -1,0 +1,1006 @@
+\documentclass[conference]{IEEEtran}
+
+% BUILD-MARKER: 2026-12-19-figure-cleanup-v2
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{siunitx}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage{hyperref}
+
+\newcommand{\cfg}[1]{\textsf{#1}}
+\DeclareSIUnit\byte{B}
+\DeclareSIUnit\decibel{dB}
+\setlength{\emergencystretch}{2.5em}
+
+\title{Evaluating Detached Integrity Proofs and Embedded Watermarks on Dermoscopic Images}
+
+\author{
+\IEEEauthorblockN{Author One\and Author Two}
+\IEEEauthorblockA{Affiliation withheld for double-blind review}
+}
+
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+VERIFY-MARKER-2026-12-19-figure-v2
+When a medical image moves through storage or analysis pipelines, checking
+whether it changed and locating where it changed impose different engineering
+costs. We tested both detached cryptographic sidecars and embedded neural
+watermarks on $512\times512$ RGB dermoscopic images to see how they behave on
+storage overhead, verification speed, change localisation, and downstream
+classifier outputs.
+
+On the detached side, we compared complete signed tile digests, a bounded
+signed-syndrome decoder, and a Merkle-tree baseline. Across 500 ISIC 2019
+validation images, the bounded configuration (\cfg{bounded289}) takes
+\SI{18620}{\byte} per image, down 96.45\,\% from the \SI{524378}{\byte} 4-pixel
+full-digest grid. It returns the exact same 4-pixel maps on local edits up to
+289 changed tiles and refuses to output a map above that limit. Across a
+six-condition edit sweep (15{,}000 records), the refusal rule held with zero
+exceptions on all 2{,}500 audited records.
+
+We also tested two embedded watermarks, WAM and EditGuard, alongside common
+image transforms on DenseNet-121 and ResNet-50 classifiers. On the unaugmented
+DenseNet-121 split, JPEG~$q{=}70$ dropped melanoma sensitivity from 58.9\,\% to
+39.3\,\% even though overall accuracy climbed from 86.4\,\% to 89.2\,\%. WAM
+embedded at \SI{43.34}{\decibel} mean PSNR, though its localisation head scores
+watermark presence instead of exact pixel tampering.
+
+Capacity and latency runs used synthetic RGB frames on one CPU. A separate
+5{,}000-image subset of SIIM-ISIC 2020 (1{,}574 patients) gave patient-clustered
+tile-precision intervals for the five executed detached grids. Because the
+500-image ISIC 2019 split also participated in classifier checkpoint selection,
+and EditGuard metrics come from signed returned records, the classifier numbers
+are exploratory.
+\end{abstract}
+
+\noindent\textbf{Keywords:} image integrity; change localisation; detached
+evidence; signed hashes; bounded decoding; watermarking; dermoscopic imaging
+
+% ------------------------------------------------------------------
+\section{Introduction}
+
+Checking whether an image was altered is easy; a single signed hash does that.
+Finding which pixels changed is harder, and every way of doing it brings a
+different cost. Detached cryptographic sidecars leave every pixel alone, at the
+price of storing and sending extra metadata. Embedded watermarks hide the
+signal inside the pixels themselves, so there is no sidecar file, yet pixel
+modifications can interact with downstream models.
+
+That interaction matters once automated classifiers sit downstream of image
+storage. Routine compression, filtering, or watermark embedding changes the
+pixel values a model sees, even when nobody set out to attack the classifier.
+Detached signatures avoid touching the image, so any shift in classifier output
+under a detached workflow comes from later image transforms alone.
+
+We ran a set of linked experiments on $512\times512$ RGB dermoscopic images to
+measure these trade-offs directly. On detached evidence, we tracked packet byte
+counts, single-CPU verification time, localisation IoU across multiple edit
+geometries, and how bounded decoding behaves right at its 289-tile cutoff. On
+the embedded and downstream side, we measured WAM and EditGuard alongside ten
+deterministic image transforms on DenseNet-121 and ResNet-50 backbones.
+Throughout, ground truth is exact decoded-RGB pixel inequality against the
+source frame; local copy and blur patches are geometric surrogates, not
+simulated clinical lesion removal.
+
+None of the underlying building blocks are new. We use standard SHA-256 tile
+digests, Ed25519 signatures, binary Merkle trees, Berlekamp-Massey decoding in
+$\mathrm{GF}(2^{16})$, and standard CNN classifiers. Our goal is to put all of
+these pieces on one matched comparison grid and document where each setup stops
+working well.
+
+\paragraph{Provenance and reproducibility.}
+The ISIC 2019 validation numbers come from two runs. Version~1 ran on an
+external host; we verified its returned records for row counts, packet framing,
+Ed25519 signatures, and recomputed IoU, and label those numbers \emph{returned
+validation records}. Version~2 added \cfg{full16}, \cfg{full32}, and a compiled
+Numba locator for \cfg{bounded289}, running locally from source pixels under a
+pinned SHA-256 cohort manifest. Synthetic CPU benchmarks stay separate from all
+medical-image tables.
+
+% ------------------------------------------------------------------
+\section{Related Work}
+
+\paragraph{Detached evidence and standards.}
+DICOM PS3.15 Annex~C defines detached digital signatures for medical pixel
+data~\cite{dicomPS315}. C2PA defines an attached manifest for edit and signer
+provenance across benign transforms~\cite{c2pa2024}. Both appear in
+Table~\ref{tab:comparison} as reference standards; we did not re-implement or
+benchmark them under our operator suite. In non-embedding medical
+authentication, Ouda maps ROI block hash bits onto matching non-ROI pixel bits
+and stores encrypted coordinates outside the
+image~\cite{electronics2026nonembed}, trading pixel distortion for an external
+coordinate store and non-ROI stability. Our detached tests stay inside one
+exact-bit trust model and compare full tile grids, a bounded syndrome, and a
+Merkle baseline.
+
+\paragraph{Embedded watermarking.}
+Proactive watermarks embed authentication bits in the pixels and extract a
+change map at verification time. Early block-level fragile schemes include
+Wong~\cite{wong1998}, Yeung and Mintzer~\cite{yeung1997}, Fridrich's security
+analysis~\cite{fridrich2002}, and Celik \emph{et~al.}~\cite{celik2002}. Recent
+learned models pair neural encoders with localisation heads: EditGuard uses an
+invertible network~\cite{zhang2024editguard}, OmniGuard targets
+degradation-aware extraction~\cite{zhang2025omniguard}, and Watermark Anything
+(WAM) predicts region-wise watermark presence~\cite{sander2025wam}. We include
+WAM and EditGuard in our evaluation to observe how embedded methods behave on
+the same 500 dermoscopic images.
+
+\paragraph{Medical datasets and watermarks.}
+We draw images from ISIC 2019, which merges HAM10000~\cite{tschandl2018ham},
+ISIC 2017/2018~\cite{codella2018isic}, and BCN20000~\cite{combalia2019bcn},
+following the duplicate audit by Cassidy \emph{et~al.}~\cite{cassidy2022isic}.
+External patient-clustered checks use SIIM-ISIC 2020~\cite{rotemberg2021siim}.
+Classifier runs use DenseNet-121~\cite{huang2017densenet} and
+ResNet-50~\cite{he2016resnet}. Prior medical watermarking papers such as
+PFF-WM~\cite{khaldi2026pffwm} (97.6\,\% detection precision and 83.2\,\% IoU on
+ISIC~2019) and MedSign~\cite{medsign2025} use different pixel-modification
+contracts and edit masks, so we cite them as context without cross-comparing
+IoU.
+
+\paragraph{Coding foundations.}
+Power-sum syndrome decoding with Berlekamp-Massey over finite fields is
+classical coding theory~\cite{berlekamp1968,massey1969}; we use it to recover
+changed tile indices up to a fixed count $t$. Merkle trees~\cite{merkle1987}
+give the closest detached comparator because both constructions leave pixels
+untouched and work at tile granularity. Merkle proofs grow with the number of
+altered tiles, while the bounded sidecar stays fixed at $124+64t$ bytes and
+abstains above $t$. Signatures use Ed25519~\cite{rfc8032} and tile hashes use
+SHA-256~\cite{fips180}. Table~\ref{tab:comparison} lays out all five contracts.
+
+\begin{table*}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\caption{Evaluated integrity approaches and reference standards (DICOM PS3.15,
+C2PA). Detached methods leave pixels untouched; embedded methods modify pixels.
+Transform survival separates exact-bit checks from transform-tolerant
+provenance.}
+\label{tab:comparison}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.6cm} *{5}{>{\raggedright\arraybackslash}X}}
+\toprule
+Approach & Pixel distortion & Localisation granularity & Evidence overhead &
+Transform survival & Classifier-output effects \\
+\midrule
+Detached signed grids (\cfg{full4}--\cfg{full32}) & zero: pixels untouched &
+tile-granular ($4^{2}$--$32^{2}$ px) & \SI{524378}{\byte}--\SI{8282}{\byte}
+sidecar & exact-bit only; any re-encoding fails integrity & none from the
+evidence contract \\
+\midrule
+Bounded syndrome / Merkle & zero: pixels untouched & tile-granular; Merkle
+exact for any $k$, bounded fixed to $t$ & \SI{18620}{\byte} fixed (bounded);
+$122+482k$\,B (Merkle) & exact-bit only; bounded abstains past $t$ & none from
+the evidence contract \\
+\midrule
+Embedded WAM / EditGuard & nonzero: pixels modified to embed mark &
+region-wise presence head (WAM) or tamper head (EditGuard) & zero sidecar
+bytes; pixel distortion is the cost & survives benign transforms; statistical &
+embedding shifts classifier outputs (measured here) \\
+\midrule
+DICOM PS3.15 Annex~C (standard) & zero: detached signature & object-level;
+profile-dependent & signature bytes; profile-dependent & exact-bit under a
+profile trust model & none from signature \\
+\midrule
+C2PA manifest (standard) & zero: attached manifest & edit/signer-chain level &
+manifest bytes; grows with edit chain & transform-tolerant provenance & none
+from manifest \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+% ------------------------------------------------------------------
+\section{Methods}
+
+\subsection{Evidence configurations and wire format}
+\label{sec:wire}
+
+Every detached configuration keeps the image pixels intact and writes a signed
+binary sidecar. On a $512\times512$ RGB image split into $b\times b$ tiles, a
+full-digest packet packs a 26-byte header, one 32-byte SHA-256 digest per tile,
+and a 64-byte Ed25519 signature:
+\begin{equation}
+  S_{\mathrm{full}}(b) = 26 + 32\left(\frac{512}{b}\right)^{2} + 64,
+  \qquad b\in\{4,8,16,32\}.
+  \label{eq:full}
+\end{equation}
+A bounded-syndrome packet packs a 28-byte header (magic \texttt{BOUND16},
+64-bit image ID, height, width, block size $b$, and budget $t$), a 32-byte
+ordered digest root, $2t$ power-sum moments over sixteen 16-bit digest lanes
+(32 bytes per moment, so 64 bytes per unit of $t$), and a 64-byte Ed25519
+signature:
+\begin{equation}
+  S_{\mathrm{bnd}}(t) = 28 + 32 + 64t + 64,
+  \qquad 1\le t\le 320.
+  \label{eq:bounded}
+\end{equation}
+A unit test checks both formulas against the serializer on every run so
+Table~\ref{tab:bytes} cannot drift from the implementation.
+
+Ed25519 signs the domain separator concatenated with all packet bytes before
+the 64-byte signature: the full header, the ordered digest root, and all $2t$
+syndrome moments (or all tile digests for grid packets, and header plus root
+for Merkle sidecars). Verification checks the signature first. Any bit flip in
+the header, root, or moments returns \texttt{CANNOT\_AUTHENTICATE} before the
+decoder runs, and a mismatch on image ID, height, width, or block size returns
+the same status.
+
+Why $t=289$? On a 4-pixel grid, a $64\times64$ edit hits 256 tiles if aligned
+and up to $17^2 = 289$ tiles when it crosses tile edges. Each 256-bit tile
+digest $h_i$ (original) or $h'_i$ (received) is split into sixteen elements of
+$\mathrm{GF}(2^{16})$ under $x^{16}+x^{12}+x^{3}+x+1$ (hex \texttt{0x1100b}).
+The verifier computes lane differences $\Delta_{i,\ell}$, forms moments
+$S_{j,\ell}=\sum_i i^{\,j} h_{i,\ell}$ for $j=0,\dots,2t-1$ and
+$i=1,\dots,n$, runs Berlekamp-Massey~\cite{berlekamp1968,massey1969} to locate
+candidate tiles, solves for the lane differences, reconstructs candidate
+original digests, and checks the signed ordered root before releasing any map.
+If decoding fails, support exceeds $t$, or the root check fails, the verifier
+returns \texttt{FAILED\_INTEGRITY} with a refusal code and no map.
+
+\subsection{Resolution and finite-field scaling}
+\label{sec:resolution}
+
+Because tile indices sit in $\mathrm{GF}(2^{16})$, \path{src/bounded_syndrome.py}
+caps the grid at $n \le 65{,}535$ tiles. A $512\times512$ frame at $b=4$ has
+$n = 16{,}384$ tiles and fits with room to spare; higher-resolution images need
+a larger block size $b$ or a wider field like $\mathrm{GF}(2^{32})$
+(Appendix~\ref{app:resolution}).
+
+\subsection{Threat model}
+\label{sec:threat}
+
+\textbf{Integrity soundness.} An attacker can change received pixels in any
+way, but cannot forge an Ed25519 signature or edit any field of the sidecar
+without triggering \texttt{CANNOT\_AUTHENTICATE}, assuming the signing key
+stays private.
+
+\textbf{Honest abstention.} Knowing $t$, an attacker can edit more than $t$
+tiles to force a refusal. That denies localisation without forging a false map.
+The decoder either recovers the full changed-tile set or abstains; it never
+returns an all-zero map as a fallback, and we keep abstention counts separate
+from zero-IoU errors.
+
+\textbf{Non-goals.} Detached sidecars do not stop pixel edits and provide no
+privacy or zero-knowledge hiding of pixel content.
+
+\subsection{Operators, ground truth, and Merkle comparator}
+
+Each validation image at index $i$ runs through ten deterministic operators
+seeded at $2301+i$: intact; $32\times32$ patch copy; $32\times32$ local
+Gaussian blur; JPEG at qualities 70, 85, and 95 (4:4:4 sampling); 90\,\% resize
+with bicubic restoration; contrast factors $0.9$ and $1.1$; and global Gaussian
+blur ($\sigma=0.5$). Ground truth is exact pixel-wise RGB inequality against
+the source frame. We expand tile maps to pixels to compute IoU, reporting IoU
+only when a map exists.
+
+Figure~\ref{fig:operators} shows the operators applied to a single
+$512\times512$ dermoscopic frame. The two localised operators touch a compact
+region, so the ground-truth change mask covers a minority of pixels and IoU
+separates configurations cleanly. The seven global operators alter nearly every
+tile, so the mask covers most of the frame and the quality question shifts from
+precision to coverage. This visual split is why localised and global conditions
+are reported in separate subsections.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/edit_operators_showcase.pdf}
+  \caption{The ten deterministic operators applied to a $512\times512$
+  dermoscopic frame, with the exact pixel-change ground truth overlaid in red.
+  Panel (a) is the stored image; (b) shows the two localised operators, whose
+  change masks cover a minority of pixels; (c) shows the seven global
+  transforms, whose masks cover most of the frame. The visual split between
+  localised and global edits is why their results are reported separately.}
+  \label{fig:operators}
+\end{figure*}
+
+Our Merkle baseline (\path{src/merkle_localization.py}) hashes the same 4-pixel
+tiles into a 14-level binary tree with a 122-byte signed sidecar. Localisation
+sends an independent 482-byte authentication path for each altered tile. This
+benchmarks per-tile path transmission; a compressed Merkle multiproof would
+save shared interior nodes and is not what we measured.
+
+\subsection{Classifier and embedded-watermark protocol}
+\label{sec:clf_protocol}
+
+We evaluated three classifiers on the 500-image ISIC 2019 validation split (56
+melanoma images): an adapted DenseNet-121 with no augmentation, an augmented
+DenseNet-121-aug, and an augmented ResNet-50-aug. The stored archive keeps
+two-class probabilities and per-image hashes without raw logits or model
+weights. From two-class softmax probabilities, we recover the exact two-logit
+melanoma margin $\ln(p_{\mathrm{nonMEL}}/p_{\mathrm{MEL}})$, where a positive
+$\Delta$Margin moves predictions toward non-melanoma. We label ranking as
+preserved when $\Delta\mathrm{AUC} > -0.02$ and lost otherwise; this is a
+descriptive cutoff, not a hypothesis test.
+
+For embedded watermarks, we ran the MIT-licensed WAM checkpoint
+(\texttt{wam\_mit.pth}) locally across 15 edit conditions, logging PSNR, SSIM,
+32-bit message recovery, and pixel mask scores. EditGuard results come from
+signed returned validation records across the ten deterministic operators (500
+images, 10{,}000 localisation rows, 5{,}000 diagnostic rows), tracking accuracy,
+balanced accuracy, and class-flip rate on original (\texttt{op}) and
+watermarked (\texttt{emb}) frames.
+
+\subsection{Compiled locator and data discipline}
+\label{sec:data}
+
+A Numba JIT port of the Berlekamp-Massey loop speeds up the $O(t^2)$
+pure-Python locator. Before recording timings, a parity check verifies that
+both backends produce byte-identical packets, bit-identical verdicts and maps,
+and matching locator coefficients. Each run writes OS, Python, NumPy, and Numba
+versions to \texttt{environment.json}; wall-clock times reflect local CPU
+runtime only.
+
+All ISIC 2019 runs use the 500-image validation split under CC BY-NC 4.0. A
+SHA-256 manifest freezes cohort membership, \texttt{test\_accessed = False} is
+hard-coded, and neither the 500-image internal holdout nor PH2 is touched. The
+repository commits only aggregate metrics and digests; no raw medical images,
+model weights, or private keys are included.
+
+% ------------------------------------------------------------------
+\section{Results}
+\label{sec:results}
+
+\subsection{Storage and Verification Costs}
+\label{sec:size}
+
+Packet sizes across the eight detached configurations span more than two orders
+of magnitude (Table~\ref{tab:bytes}). Full tile digests drop from
+\SI{524378}{\byte} on a 4-pixel grid to \SI{8282}{\byte} on a 32-pixel grid.
+Keeping the 4-pixel grid while switching to \cfg{bounded289} brings the sidecar
+down to \SI{18620}{\byte}, saving \SI{505758}{\byte} (96.45\,\%) relative to
+\cfg{full4}. Five configurations ran on all 500 validation images;
+\cfg{bounded64}, \cfg{bounded128}, and \cfg{bounded320} are formula sizes from
+Equation~\eqref{eq:bounded} with no executed runs. Figure~\ref{fig:architecture}
+summarises the three integrity lanes side by side.
+
+\begin{table}[t]
+\centering
+\setlength{\tabcolsep}{3pt}\scriptsize
+\caption{Serialized detached-evidence size for a $512\times512$ RGB image
+(Equations~\eqref{eq:full} and~\eqref{eq:bounded}, verified by unit test).
+``yes'' indicates executed validation outcomes; ``wire-only'' indicates a
+formula calculation with no executed run.}
+\label{tab:bytes}
+\begin{tabular}{llr r r l}
+\toprule
+Config. & Grid / $t$ & Bytes & $\Delta$ vs.\ \cfg{full4} & Saving & Status \\
+\midrule
+\cfg{full4} & $4\times4$ px & 524,378 & +0 & 0.00\,\% & yes \\
+\cfg{full8} & $8\times8$ px & 131,162 & -393,216 & 74.99\,\% & yes \\
+\cfg{full16} & $16\times16$ px & 32,858 & -491,520 & 93.73\,\% & yes \\
+\cfg{full32} & $32\times32$ px & 8,282 & -516,096 & 98.42\,\% & yes \\
+\cfg{bounded64} & $t=64$ & 4,220 & -520,158 & 99.20\,\% & wire-only \\
+\cfg{bounded128} & $t=128$ & 8,316 & -516,062 & 98.41\,\% & wire-only \\
+\cfg{bounded289} & $t=289$ & 18,620 & -505,758 & 96.45\,\% & yes \\
+\cfg{bounded320} & $t=320$ & 20,604 & -503,774 & 96.07\,\% & wire-only \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/contract_architecture.pdf}
+  \caption{The three integrity lanes tested in this study: detached signed
+  grids, the bounded signed syndrome (\cfg{bounded289}), and embedded neural
+  watermarks (WAM and EditGuard).}
+  \label{fig:architecture}
+\end{figure*}
+
+\subsection{Localisation Performance}
+\label{sec:coverage}
+
+On the two $32\times32$ localised edits, all five executed detached methods
+return a map for all 500 images (Table~\ref{tab:coverage}). Grid spacing drives
+map quality. Because \cfg{bounded289} and \cfg{full4} share the 4-pixel grid,
+they produce the same IoU: $0.8373$ on copy and $0.7946$ on local blur.
+
+Coarsening the grid saves bytes fast, yet localisation falls off even faster.
+Mean IoU drops to $0.6797$ and $0.6436$ for \cfg{full8}, $0.4658$ and $0.4409$
+for \cfg{full16}, and $0.2641$ and $0.2498$ for \cfg{full32}. On local edits,
+\cfg{bounded289} (\SI{18620}{\byte}) matches \cfg{full4}'s map at a lower byte
+cost than \cfg{full4}, \cfg{full8}, and \cfg{full16}. Against \cfg{full32}
+(\SI{8282}{\byte}), spending an extra \SI{10338}{\byte} buys $+0.573$ IoU on
+copy and $+0.545$ on blur, cutting extra false-positive pixels by $14\times$
+(205 vs.\ 2{,}953 per image; Figure~\ref{fig:pareto}).
+
+\begin{table*}[t]
+\centering
+\setlength{\tabcolsep}{3.5pt}\footnotesize
+\caption{Coverage and map quality on the 500-image ISIC 2019 validation split.
+IoU is computed only where a map exists; abstention is reported as a count. The
+global block pools the seven global operations ($7\times500=3{,}500$ records
+per configuration).}
+\label{tab:coverage}
+\begin{tabular}{lrrrr rrr}
+\toprule
+& \multicolumn{4}{c}{Copy $32\times32$} & \multicolumn{3}{c}{Global
+operations} \\
+\cmidrule(lr){2-5}\cmidrule(lr){6-8}
+Configuration & Maps & IoU & Extra px & s & Maps & IoU & s \\
+\midrule
+\cfg{full4} & 500/500 & 0.8373 & 102,285 & 0.052 & 3500/3500 & (0.5765) & 0.052 \\
+\cfg{full8} & 500/500 & 0.6797 & 249,405 & 0.020 & 3500/3500 & (0.5677) & 0.020 \\
+\cfg{full16} & 500/500 & 0.4658 & 602,877 & 0.012 & 3500/3500 & (0.5632) & 0.012 \\
+\cfg{full32} & 500/500 & 0.2641 & 1,476,349 & 0.009 & 3500/3500 & (0.5589) & 0.009 \\
+\cfg{bounded289} & 500/500 & 0.8373 & 102,285 & 1.091 & 0/3500 & (--) & 1.152 \\
+\midrule
+Condition & \multicolumn{4}{c}{Local blur surrogate} & \multicolumn{3}{c}{} \\
+\cmidrule(lr){2-5}
+\cfg{full4} & 500/500 & 0.7946 & 123,461 & 0.052 & -- & -- & -- \\
+\cfg{full8} & 500/500 & 0.6436 & 271,909 & 0.020 & -- & -- & -- \\
+\cfg{full16} & 500/500 & 0.4409 & 624,997 & 0.012 & -- & -- & -- \\
+\cfg{full32} & 500/500 & 0.2498 & 1,495,397 & 0.009 & -- & -- & -- \\
+\cfg{bounded289} & 500/500 & 0.7946 & 123,461 & 1.091 & -- & -- & -- \\
+\bottomrule
+\end{tabular}
+\par\smallskip\parbox{\textwidth}{\footnotesize Global IoU shows the Gaussian
+$\sigma=0.5$ condition in parentheses. \cfg{bounded289} abstains on all seven
+global cases, while grid configurations emit a map for every record and record
+unchanged pixels inside touched tiles under Extra px. The $s$ column reports
+mean time on the validation host and is not used for cross-machine latency
+claims.}
+\end{table*}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/bytes_vs_iou.pdf}
+  \caption{Storage and localisation trade-off on the 500-image ISIC 2019
+  validation split (Copy $32\times32$). Coarser complete-digest grids lose IoU
+  rapidly, while \cfg{bounded289} keeps the \cfg{full4} map at a 96.45\,\% byte
+  reduction. Only executed configurations are plotted.}
+  \label{fig:pareto}
+\end{figure*}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/localisation_maps.pdf}
+  \caption{Localisation maps for a single $32\times32$ copy edit on one
+  $512\times512$ dermoscopic frame, produced by the project's own decoders.
+  Panel (a) is the exact pixel-level ground-truth change mask (red); panels (b)
+  show the tile maps from each complete-digest grid, upsampled to pixels
+  (blue); panel (c) shows the bounded-syndrome map. As the grid coarsens from
+  4 to 32 px, false positives spread over a larger area, which is the
+  pixel-level mechanism behind the IoU drop from $0.837$ (\cfg{full4}) to
+  $0.264$ (\cfg{full32}). \cfg{bounded289} reproduces the \cfg{full4} map at
+  a 96.45\,\% byte reduction.}
+  \label{fig:localmaps}
+\end{figure*}
+
+Fixed $32\times32$ squares do not test edge cases, so we ran six edit shapes
+across all five detached methods ($500\times6\times5=15{,}000$ records;
+Table~\ref{tab:multiscale}). Two patterns hold across all six shapes: IoU drops
+monotonically as tiles get coarser, and larger edits score higher IoU (from
+$0.725$ on \texttt{copy16} up to $0.928$ on \texttt{copy80}) because boundary
+quantisation error shrinks relative to interior area.
+
+Four conditions always stay at or below $t=289$ tiles, and \texttt{copy80}
+always exceeds it. Across those $5\times500=2{,}500$ audited records,
+\cfg{bounded289} followed the refusal rule with zero exceptions. We left
+\texttt{ellipse\_inpaint} out of that binary audit because its 186 to 401 tile
+footprint crosses the $t=289$ cutoff on purpose; it answered on 306 images and
+abstained on 194. Four automated invariants recomputed from raw rows caught an
+early bug where a single operator ran under all six condition names, and the
+final 15{,}000-row run passed all four with zero violations.
+
+\begin{table*}[t]
+\centering
+\setlength{\tabcolsep}{3pt}\footnotesize
+\caption{Multi-scale edit evaluation on the 500-image ISIC 2019 validation
+split ($500\times6\times5=15{,}000$ records, zero invariant violations). Tiles
+are counted on the 4-pixel grid; IoU is computed only where a map is returned.}
+\label{tab:multiscale}
+\begin{tabular}{ll rrrrr r}
+\toprule
+Condition & 4-px tiles & \cfg{full4} & \cfg{full8} & \cfg{full16} &
+\cfg{full32} & \cfg{bounded289} & \cfg{bounded289} maps \\
+\midrule
+\texttt{copy16} & 16--25 & 0.725 & 0.498 & 0.279 & 0.146 & 0.725 & 500/500 \\
+\texttt{copy32} & 64--81 & 0.841 & 0.681 & 0.475 & 0.268 & 0.841 & 500/500 \\
+\texttt{copy64} & 256--289 & 0.916 & 0.818 & 0.664 & 0.462 & 0.916 & 500/500 \\
+\texttt{copy80} & 400--441 & 0.928 & 0.846 & 0.715 & 0.546 & -- & 0/500 \\
+\texttt{ellipse\_inpaint} & 186--401 & 0.895 & 0.786 & 0.628 & 0.432 & 0.888 & 306/500 \\
+\texttt{multi\_patch\_3x24} & 92--147 & 0.792 & 0.602 & 0.392 & 0.202 & 0.792 & 500/500 \\
+\bottomrule
+\end{tabular}
+\par\smallskip\parbox{\textwidth}{\footnotesize Across the 2{,}500 audited
+records (excluding the 500 \texttt{ellipse\_inpaint} records that straddle
+$t=289$ by design), \cfg{bounded289} obeys the refusal threshold with 0
+violations, abstaining on all 500 \texttt{copy80} records.}
+\end{table*}
+
+\subsection{Capacity and Abstention}
+\label{sec:capacity}
+
+Global transforms (JPEG 70/85/95, resize, two contrast shifts, and Gaussian
+$\sigma=0.5$) change almost every tile in the frame, well past $t=289$.
+\cfg{bounded289} abstained on all $3{,}500$ global runs
+(Table~\ref{tab:coverage}). The four full-digest grids emitted a map every
+time; since nearly the whole frame changed, grid IoU clustered between $0.5589$
+and $0.9992$. We quote global IoU only for Gaussian $\sigma=0.5$, where
+unchanged pixels still make up most of the frame, and report coverage and extra
+pixels for the rest.
+
+To check the cutoff itself, we swept changed-tile counts $k$ from 0 to 350 on
+synthetic $512\times512$ RGB images at $t\in\{8,64,289\}$
+(Figure~\ref{fig:capacity}(a)). Availability stayed at 100\,\% up to $k=t$ and
+dropped straight to 0\,\% at $k=t+1$.
+
+Figure~\ref{fig:boundary} makes the phase transition concrete on actual frames.
+For a \texttt{copy64} edit, whose 4-px tile footprint sits at the $t=289$ design
+boundary, \cfg{bounded289} returns an exact map matching the ground truth. For a
+\texttt{copy80} edit, whose footprint exceeds $t$, the bounded decoder refuses
+with no map, while the \cfg{full4} grid still emits a map. The refusal is the
+intended contract: a bounded decoder that cannot localise completely says so
+rather than returning a partial or misleading map.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/capacity_boundary.pdf}
+  \caption{The bounded-decoder capacity boundary on actual frames. Row (a) is a
+  \texttt{copy64} edit, whose 4-px tile footprint sits at the $t=289$ boundary:
+  \cfg{bounded289} returns an exact map (left, ground truth in red; centre,
+  bounded map in blue) matching the \cfg{full4} map. Row (b) is a \texttt{copy80}
+  edit, whose footprint exceeds $t=289$: \cfg{bounded289} refuses to emit a map
+  (centre, dimmed with a REFUSED overlay), while \cfg{full4} still returns a map.
+  The refusal is the intended contract, not a failure.}
+  \label{fig:boundary}
+\end{figure*}
+
+\subsection{Verification Performance}
+\label{sec:latency}
+
+On the same synthetic frames, we timed reference Python against compiled Numba
+for \cfg{bounded289} on one CPU (Figure~\ref{fig:capacity}(b),
+Table~\ref{tab:latency}). Intact images ($k=0$) verify the signed root in
+\SI{0.015}{\second} without calling the decoder. Once decoding runs, compiled
+code cuts verification time from \SI{1.786}{\second} to \SI{0.555}{\second} at
+$k=64$ ($3.22\times$) and from \SI{4.240}{\second} to \SI{0.794}{\second} at
+$k=289$ ($5.34\times$). Past $k=289$, decoding aborts early, so times fall back
+to \SI{1.474}{\second} and \SI{0.575}{\second}. Compiled signing also drops
+from \SI{1.38}{\second} to \SI{0.54}{\second} at $t=289$ and from
+\SI{0.33}{\second} to \SI{0.14}{\second} at $t=64$. Parity checks logged
+\textbf{0/18} signing mismatches and \textbf{0/180} verdict or map mismatches
+across the grid. Full-digest grids remain much faster on the same CPU:
+\SI{0.0174}{\second} for \cfg{full4} down to \SI{0.0033}{\second} for
+\cfg{full32}.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/capacity_latency.pdf}
+  \caption{(A) Capacity phase transition for $t\in\{8,64,289\}$ on synthetic
+  $512\times512$ RGB images. (B) Same-CPU median verification latency at
+  $t=289$ for reference Python and compiled Numba backends alongside the
+  \cfg{full4} grid-digest median (\SI{0.0174}{\second}).}
+  \label{fig:capacity}
+\end{figure*}
+
+\begin{table}[t]
+\centering
+\setlength{\tabcolsep}{3.2pt}\scriptsize
+\caption{Measured verification time for \cfg{bounded289} ($t=289$) on seeded
+synthetic $512\times512$ RGB (median of 3 repetitions, single CPU), alongside
+same-CPU grid-digest medians. Both backends produced byte-identical packets and
+bit-identical verdicts and maps.}
+\label{tab:latency}
+\begin{tabular}{rrrrl}
+\toprule
+Changed tiles $k$ & Reference (s) & Compiled (s) & Ratio & Fine map \\
+\midrule
+0 & 0.015 & 0.015 & 1.00$\times$ & yes (intact) \\
+1 & 1.392 & 0.543 & 2.57$\times$ & yes \\
+8 & 1.389 & 0.541 & 2.57$\times$ & yes \\
+32 & 1.566 & 0.553 & 2.83$\times$ & yes \\
+64 & 1.786 & 0.555 & 3.22$\times$ & yes \\
+128 & 2.316 & 0.592 & 3.91$\times$ & yes \\
+256 & 3.736 & 0.722 & 5.18$\times$ & yes \\
+289 & 4.240 & 0.794 & 5.34$\times$ & yes \\
+290 & 1.453 & 0.573 & 2.54$\times$ & no (abstains) \\
+350 & 1.474 & 0.575 & 2.56$\times$ & no (abstains) \\
+\midrule
+\multicolumn{5}{l}{\emph{Grid-digest same-CPU medians (independent of $k$):}} \\
+\midrule
+\cfg{full4} (4 px) & \multicolumn{4}{c}{0.0174 s} \\
+\cfg{full8} (8 px) & \multicolumn{4}{c}{0.0069 s} \\
+\cfg{full16} (16 px) & \multicolumn{4}{c}{0.0041 s} \\
+\cfg{full32} (32 px) & \multicolumn{4}{c}{0.0033 s} \\
+\bottomrule
+\end{tabular}
+\par\smallskip\parbox{\columnwidth}{\footnotesize Environment: Linux 6.1.158
+x86\_64, Python 3.11.2, NumPy 1.26.4, Numba locator backend.}
+\end{table}
+
+We timed the signed Merkle baseline on those same synthetic pixels
+(Figure~\ref{fig:crossover}(a), Table~\ref{tab:merkle},
+Appendix~\ref{app:merkle}). Sending independent 482-byte per-tile paths gives
+$122+482k$ bytes total. Below $k=39$, Merkle uses less bandwidth than
+\cfg{bounded289}'s flat \SI{18620}{\byte}; by $k=289$, Merkle reaches
+\SI{139420}{\byte} ($7.5\times$ larger) and takes \SI{4.731}{\second} to
+verify; at $k=1{,}088$, it passes \cfg{full4} (\SI{524378}{\byte}). A single
+Merkle path proves that one tile changed, yet a sender can omit other changed
+tiles unless the receiver walks all $16{,}384$ leaves.
+
+\begin{table}[t]
+\centering
+\setlength{\tabcolsep}{3.5pt}\scriptsize
+\caption{Signed Merkle manifest on seeded synthetic $512\times512$ RGB using
+independently transmitted per-tile authentication paths (\SI{122}{\byte}
+sidecar plus \SI{482}{\byte} per changed tile).}
+\label{tab:merkle}
+\begin{tabular}{rrrrl}
+\toprule
+Changed tiles $k$ & Sidecar (B) & Proof (B) & Total (B) & Verification (s) \\
+\midrule
+0 & 122 & 0 & 122 & 0.024 \\
+1 & 122 & 482 & 604 & 0.040 \\
+8 & 122 & 3,856 & 3,978 & 0.154 \\
+32 & 122 & 15,424 & 15,546 & 0.541 \\
+64 & 122 & 30,848 & 30,970 & 1.081 \\
+128 & 122 & 61,696 & 61,818 & 2.143 \\
+256 & 122 & 123,392 & 123,514 & 4.208 \\
+289 & 122 & 139,298 & 139,420 & 4.731 \\
+290 & 122 & 139,780 & 139,902 & 4.693 \\
+350 & 122 & 168,700 & 168,822 & 5.716 \\
+\bottomrule
+\end{tabular}
+\par\smallskip\parbox{\columnwidth}{\footnotesize Total bytes cross
+\cfg{bounded289} at $k=39$ and \cfg{full4} at $k=1{,}088$. Single CPU, two
+seeds, three repetitions.}
+\end{table}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/crossover_and_paradox.pdf}
+  \caption{(A) Bandwidth crossover between independently transmitted Merkle
+  paths ($122+482k$), \cfg{bounded289} (\SI{18620}{\byte}), and \cfg{full4}
+  (\SI{524378}{\byte}). (B) Change in overall accuracy versus change in
+  melanoma sensitivity across deterministic transforms and WAM embedding.}
+  \label{fig:crossover}
+\end{figure*}
+
+\subsection{Classifier Behaviour Under Image Transformations}
+\label{sec:classifier}
+
+On the 500-image ISIC 2019 validation split, unaugmented DenseNet-121 moves in
+opposite directions on accuracy and sensitivity under compression
+(Table~\ref{tab:classifier}, Figure~\ref{fig:crossover}(b)). Under
+JPEG~$q{=}70$, raw accuracy climbs from $86.4\,\%$ to $89.2\,\%$ while melanoma
+sensitivity falls from $58.9\,\%$ to $39.3\,\%$. Because an always-nonMEL
+predictor already scores $88.8\,\%$ on this split, raw accuracy hides missed
+melanomas; balanced accuracy catches the drop ($0.744$ down to $0.674$).
+
+Recovering the two-logit margin $\ln(p_{\mathrm{nonMEL}}/p_{\mathrm{MEL}})$
+across the 56 MEL images shows what happened to the decision boundary. Intact
+MEL images average $-0.110$, keeping them on the melanoma side. JPEG~$q{=}70$
+adds $+0.55$, flipping the mean to $+0.442$. Margin shifts do not always hurt
+ranking: Gaussian $\sigma=0.5$ pushes the margin by $+0.33$ (matching
+JPEG~$q{=}85$) yet keeps $\Delta\mathrm{AUC}$ at $-0.010$. On the augmented
+models under JPEG~$q{=}70$ (DenseNet-121-aug: accuracy $81.2\,\%\rightarrow
+83.6\,\%$, MEL sensitivity $76.8\,\%\rightarrow 69.6\,\%$; ResNet-50-aug:
+accuracy $86.0\,\%\rightarrow 89.6\,\%$, MEL sensitivity $62.5\,\%\rightarrow
+41.1\,\%$), ranking holds while the operating point drifts. With 56 MEL images,
+a single flipped case moves sensitivity by $1.8$ percentage points.
+
+\begin{table*}[!ht]
+\centering
+\setlength{\tabcolsep}{5pt}\footnotesize\renewcommand{\arraystretch}{1.05}
+\caption{Classifier outputs on the 500-image ISIC 2019 validation split for
+adapted DenseNet-121 (unaugmented) and DenseNet-121-aug, ordered by
+$\Delta$Margin on MEL images. Margin $\ln(p_{\mathrm{nonMEL}}/p_{\mathrm{MEL}})$
+is recovered directly from returned two-class probabilities. \emph{Reading}
+applies the descriptive rule $\Delta\mathrm{AUC} > -0.02$ (preserved) vs.\
+$\le -0.02$ (lost).}
+\label{tab:classifier}
+\begin{tabular}{l r r r r r l}
+\toprule
+Operator & Acc. & MEL sens. & Margin & $\Delta$Margin & $\Delta$AUC & Reading \\
+\midrule
+JPEG $q{=}70$ & 89.2 & 39.3 & +0.442 & +0.55 & -0.041 & lost \\
+Gaussian $\sigma{=}0.5$ & 89.6 & 50.0 & +0.225 & +0.33 & -0.010 & preserved \\
+JPEG $q{=}85$ & 88.4 & 53.6 & +0.222 & +0.33 & -0.025 & lost \\
+resize $90\%$ & 88.8 & 51.8 & +0.172 & +0.28 & -0.011 & preserved \\
+contrast $0.9$ & 87.2 & 58.9 & +0.012 & +0.12 & -0.003 & preserved \\
+JPEG $q{=}95$ & 87.0 & 60.7 & -0.048 & +0.06 & -0.001 & preserved \\
+local blur\textsuperscript{\S} & 86.6 & 58.9 & -0.107 & 0.00 & -0.001 & preserved \\
+\midrule
+\emph{unmodified} & 86.4 & 58.9 & -0.110 & -- & -- & reference \\
+copy $32^{2}$\textsuperscript{\S} & 86.0 & 58.9 & -0.111 & 0.00 & -0.002 & preserved \\
+contrast $1.1$ & 84.8 & 62.5 & -0.181 & -0.07 & -0.003 & preserved \\
+\midrule
+\multicolumn{7}{l}{\emph{DenseNet121-aug additional operators:}} \\
+Detached (0.000 delta) & 81.2 & 76.8 & -0.638 & 0.00 & 0.000 & reference \\
+WAM + JPEG $q{=}70$\textsuperscript{\ddag} & 83.6 & 62.5 & -0.266 & +0.37 & -0.020 & preserved \\
+WAM watermarked\textsuperscript{\ddag} & 81.6 & 71.4 & -0.521 & +0.12 & -0.002 & preserved \\
+ellipse inpaint\textsuperscript{\dag} & 80.2 & 78.6 & -0.676 & -0.04 & 0.000 & preserved \\
+copy $64^{2}$\textsuperscript{\dag} & 78.8 & 76.8 & -0.738 & -0.10 & +0.003 & preserved \\
+\bottomrule
+\end{tabular}
+\par\smallskip\parbox{\textwidth}{\footnotesize \textsuperscript{\S}Localised
+edits executed inside the classifier run with separate seeds from the detector
+run. \textsuperscript{\dag}Measured on DenseNet-121-aug.
+\textsuperscript{\ddag}Measured with the embedded WAM watermark. Validation
+images participated in checkpoint selection.}
+\end{table*}
+
+\subsection{Evaluation of Embedded Watermarking}
+\label{sec:wam}
+
+Running the MIT-licensed WAM checkpoint locally on the 500 validation images
+gave \SI{43.34}{\decibel} mean PSNR (\SI{37.23}{\decibel} minimum), $0.9783$
+SSIM, and $1.0000$ 32-bit message recovery on intact frames, taking 42.3\,ms to
+embed and 65.7\,ms to detect (Table~\ref{tab:wam}). On DenseNet-121-aug
+(Table~\ref{tab:classifier}), WAM alone shifted the melanoma margin by $+0.12$
+and pulled MEL sensitivity from $76.8\,\%$ down to $71.4\,\%$; adding
+JPEG~$q{=}70$ moved the margin by $+0.37$ and cut MEL sensitivity to $62.5\,\%$.
+
+WAM's localisation head is trained to mark where the watermark \emph{survives},
+not where pixels were altered. On local edits that wipe out the embedded mark,
+its score anti-correlates with the pixel-change mask (mean AUC $0.002$ on
+ellipse inpaint, or $1-\mathrm{AUC}=0.998$). Across all 15 conditions at
+stride 8 ($15.36\times10^{6}$ pixels), pooled pixel AUC is $0.5431$ and pixel
+$F_1$ is $0.0001$ at the 1\,\% false-positive watermark-presence threshold. On
+global transforms, AP climbs to $0.60$--$0.999$ because 150k to 260k of the
+262{,}144 pixels change, so a mask firing across most of the image scores high
+AP. Those numbers reflect a statistical presence detector and cannot be lined
+up one-to-one with cryptographic tile IoU.
+
+Figure~\ref{fig:watermark} makes the embedded-watermark contract visual.
+Panel (a) shows a real ISIC dermoscopic frame. A $32\times32$ copy edit is
+applied to the image (panel (b)) using the project's deterministic operator,
+and the exact pixel-change ground truth is overlaid in red (panel (c)). Panels
+(d) and (e) show the real measured WAM detection statistics across all 15
+edit conditions on the 500-image validation split: AUC and average precision
+per condition. The localised edits (copy16, copy32, copy64, copy80,
+ellipse\_inpaint, multi\_patch\_3x24) yield AUC near or below chance, while
+global transforms (contrast, JPEG) reach high average precision. Panel (f)
+summarises the real measured WAM fidelity on 500 ISIC images:
+\SI{43.34}{\decibel} PSNR, SSIM $0.9783$, and $100\%$ intact 32-bit message
+recovery. This contrast between exact pixel-change localisation and
+statistical watermark detection is the distinction drawn throughout.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/watermark_showcase.pdf}
+  \caption{The embedded-watermark lane on a real ISIC image. (a) Original
+  dermoscopic frame. (b) A $32\times32$ copy edit applied by the project's
+  deterministic operator. (c) Exact pixel-change ground truth (red). (d) Real
+  measured per-condition AUC from the 500-image WAM validation run. (e) Real
+  measured per-condition average precision. (f) Real measured WAM fidelity
+  metrics. Localised edits yield AUC near chance, while global transforms
+  reach high average precision, illustrating the gap between statistical
+  detection and cryptographic localisation.}
+  \label{fig:watermark}
+\end{figure*}
+
+\begin{table}[t]
+\centering
+\setlength{\tabcolsep}{3.2pt}\scriptsize
+\caption{Local WAM (\texttt{wam\_mit.pth}) measurements across 15 conditions on
+the 500-image ISIC 2019 validation split. Mean PSNR is \SI{43.34}{\decibel},
+SSIM $0.9783$, and intact 32-bit message recovery $1.0000$.}
+\label{tab:wam}
+\begin{tabular}{l r rrr}
+\toprule
+Condition & Changed px & Mean AUC & $1-$AUC & Mean AP \\
+\midrule
+Copy $16\times16^{\dagger}$ & 255 & 0.299 & 0.701 & 0.002 \\
+Local blur $32\times32^{\dagger}$ & 1,000 & 0.486 & 0.514 & 0.007 \\
+Copy $32\times32^{\dagger}$ & 1,022 & 0.112 & 0.888 & 0.003 \\
+Copy $32\times32$ (multiscale)$^{\dagger}$ & 1,023 & 0.137 & 0.863 & 0.003 \\
+Multi-patch $3\times24^{\dagger}$ & 1,726 & 0.173 & 0.827 & 0.005 \\
+Ellipse inpaint$^{\dagger}$ & 4,012 & 0.002 & 0.998 & 0.008 \\
+Copy $64\times64^{\dagger}$ & 4,094 & 0.014 & 0.986 & 0.008 \\
+Copy $80\times80^{\dagger}$ & 6,397 & 0.023 & 0.977 & 0.013 \\
+Gaussian $\sigma{=}0.5$ & 156,337 & 0.502 & 0.498 & 0.595 \\
+Resize $90\,\%$ & 183,897 & 0.500 & 0.500 & 0.699 \\
+JPEG $q{=}95$ & 251,016 & 0.502 & 0.498 & 0.957 \\
+JPEG $q{=}85$ & 256,086 & 0.506 & 0.494 & 0.977 \\
+JPEG $q{=}70$ & 258,991 & 0.508 & 0.492 & 0.988 \\
+Contrast $1.1$ & 260,955 & 0.634 & 0.366 & 0.996 \\
+Contrast $0.9$ & 261,933 & 0.587 & 0.413 & 0.999 \\
+\bottomrule
+\end{tabular}
+\par\smallskip\parbox{\columnwidth}{\footnotesize $^{\dagger}$WAM predicts
+watermark survival, so edits that erase the mark anti-correlate with the
+ground-truth change mask. Pooled pixel AUC at stride 8 is $0.5431$.}
+\end{table}
+
+EditGuard was evaluated separately from signed returned validation records
+across the ten deterministic operators (500 images, 10{,}000 localisation rows,
+5{,}000 diagnostic rows, checked against an external public key; upstream code
+and checkpoints have no root redistribution licence and are not redistributed).
+In Table~\ref{tab:editguard}, embedding alone flips $8.0\,\%$ of predicted
+classes on intact frames, while operator-only flips stay at or below $8.4\,\%$.
+Under JPEG~$q{=}70$, watermarked accuracy rises from $86.4\,\%$ to $89.2\,\%$
+and balanced accuracy drops from $74.4\,\%$ to $67.4\,\%$, repeating the same
+direction seen on DenseNet-121 and WAM.
+
+\begin{table*}[!ht]
+\centering
+\setlength{\tabcolsep}{6pt}\footnotesize\renewcommand{\arraystretch}{1.05}
+\caption{EditGuard embedded-watermark results on the 500-image validation split
+from signed returned validation records. \texttt{op} applies the operator to
+the original image; \texttt{emb} applies it to the watermarked image;
+\texttt{flip} is the percentage of images changing predicted class.}
+\label{tab:editguard}
+\begin{tabular}{l r r r r r r}
+\toprule
+Operator & op acc. & op BA & emb acc. & emb BA & op flip & emb flip \\
+\midrule
+intact & 86.4 & 74.4 & 86.4 & 74.4 & 0.0 & 8.0 \\
+copy $32^{2}$\textsuperscript{\S} & 86.4 & 74.4 & 86.0 & 74.2 & 0.8 & 7.6 \\
+local blur\textsuperscript{\S} & 86.4 & 74.4 & 86.6 & 74.5 & 0.2 & 7.6 \\
+JPEG $q{=}70$ & 86.4 & 74.4 & 89.2 & 67.4 & 8.4 & 3.8 \\
+JPEG $q{=}85$ & 86.4 & 74.4 & 88.4 & 73.2 & 4.0 & 6.0 \\
+JPEG $q{=}95$ & 86.4 & 74.4 & 87.0 & 75.5 & 1.4 & 8.0 \\
+resize $90\%$ & 86.4 & 74.4 & 88.8 & 72.6 & 4.4 & 6.6 \\
+contrast $0.9$ & 86.4 & 74.4 & 87.2 & 74.8 & 1.2 & 7.6 \\
+contrast $1.1$ & 86.4 & 74.4 & 84.8 & 75.1 & 2.8 & 9.4 \\
+Gaussian $\sigma{=}0.5$ & 86.4 & 74.4 & 89.6 & 72.3 & 5.2 & 5.6 \\
+\bottomrule
+\end{tabular}
+\par\smallskip\parbox{\textwidth}{\footnotesize \textsuperscript{\S}Localised
+edit inside the classifier run, separate from the detector run. Reported from
+returned validation records only.}
+\end{table*}
+
+\subsection{Evaluation on an External Image Cohort}
+\label{sec:siim}
+
+Multiple dermoscopic images can come from one patient, so image-level intervals
+on ISIC 2019 can underestimate sampling variance. We ran the five executed
+detached grids on 5{,}000 images from SIIM-ISIC 2020~\cite{rotemberg2021siim}
+(1{,}574 patients) and computed 2{,}000 patient-clustered bootstrap replicates
+(seed 20201127). This run checks detached tile precision only; neither
+classifiers nor watermarks ran on SIIM-ISIC 2020. For \cfg{full4}, the
+patient-clustered interval is $0.8330$--$0.8361$ around $0.8345$, next to an
+image-level interval of $0.8330$--$0.8362$ (width ratio $0.97$). All five
+intervals are stored in
+\texttt{deliverables/}\allowbreak\texttt{siim-patient-bootstrap-export/}\allowbreak\texttt{intervals.json}.
+
+% ------------------------------------------------------------------
+\section{Limitations}
+\label{sec:limitations}
+
+\paragraph{Four unpooled evidence streams.}
+Our tables draw from four separate sources: local Version~2 runs on the 500
+ISIC 2019 validation images (Tables~\ref{tab:coverage}, \ref{tab:multiscale},
+\ref{tab:wam}), signed returned validation records for Version~1 and EditGuard
+(Tables~\ref{tab:classifier}, \ref{tab:editguard}), single-CPU synthetic
+benchmarks for capacity, latency, and Merkle paths (Tables~\ref{tab:latency},
+\ref{tab:merkle}), and the SIIM-ISIC 2020 patient-clustered precision run.
+Three bounded budgets (\cfg{bounded64}, \cfg{bounded128}, \cfg{bounded320}) are
+wire-format calculations with no executed runs.
+
+\paragraph{Validation split and surrogate edits.}
+The 500-image ISIC 2019 split lacks patient grouping here and took part in
+classifier checkpoint selection, keeping the classifier findings exploratory
+and image-level. Both the 500-image internal holdout and PH2 remain untouched.
+Every multi-scale edit is a deterministic pixel surrogate, not a clinical
+lesion removal, and we did not run OmniGuard because neither EditGuard nor
+OmniGuard carries a root redistribution licence.
+
+\paragraph{Mechanism limits.}
+Perceptual hashing flags likely near-duplicates without guaranteeing zero
+overlap. Wall-clock timestamps log local runtime, not cryptographic
+attestation. Binding a public key to an issuer still needs an out-of-band
+trusted fingerprint, and tile-level maps mark changed tiles, not exact pixels.
+
+% ------------------------------------------------------------------
+\section{Conclusion}
+
+Putting detached cryptographic sidecars and embedded watermarks on the same
+$512\times512$ dermoscopic testbed lays out the practical costs of each choice.
+Coarse full-digest grids shrink storage at a steep cost in localisation IoU.
+At the 4-pixel grid, \cfg{bounded289} cuts sidecar size by 96.45\,\% to
+\SI{18620}{\byte}, matches \cfg{full4} on local edits up to $k=289$ tiles, and
+abstains above that cutoff. Compiling the Berlekamp-Massey locator cuts
+boundary verification time by $5.3\times$ with identical outputs, while
+independent Merkle paths cross the bounded byte budget at $k=39$. On SIIM-ISIC
+2020, patient clustering barely changes detached tile-precision intervals
+(width ratio $0.97$ for \cfg{full4}).
+
+On downstream classification, JPEG~$q{=}70$ and embedded watermarks (WAM and
+EditGuard) both shift operating points in ways raw accuracy hides, pulling down
+melanoma sensitivity even when overall accuracy rises. Detached proofs add
+storage and refusal boundaries without touching pixels; embedded watermarks
+drop sidecar files at the cost of pixel perturbation and statistical detection.
+Next steps are testing on a multi-site clinical cohort, moving tile indexing to
+$\mathrm{GF}(2^{32})$ for larger images, and wiring detached packets into PKI
+and DICOM pipelines.
+
+% ------------------------------------------------------------------
+\appendix
+
+\section{Supplement: Protocol Details, Seeds and Artifact Hashes}
+\label{app:supplement}
+
+\subsection{Track D negative stop-gate (excluded from main results)}
+A 12-image TRAIN-only QIM pilot failed its pre-registered localisation check
+and is recorded here as a negative wiring test only.
+
+\subsection{Per-operator seed rule}
+Validation image $i$ uses seed $2301+i$ across all ten operators in fixed order
+(intact, patch copy, local blur surrogate, JPEG 70/85/95, resize-restore,
+contrast 0.9/1.1, Gaussian $\sigma=0.5$), keeping patch coordinates identical
+across runs.
+
+\subsection{Wire-format derivation}
+One script builds Table~\ref{tab:bytes} from Equations~\eqref{eq:full}
+and~\eqref{eq:bounded}, checked by a unit test. Grid packets use a 26-byte
+header (magic, identifier, height, width, block, 8-byte pad); bounded packets
+use a 28-byte header (magic, identifier, height, width, block, $t$). Each
+packet appends payload bytes and a 64-byte Ed25519 signature over the domain
+separator and full payload.
+
+\subsection{Artifact manifest}
+Every table and figure traces to the committed files below; check hashes with
+\texttt{sha256sum}.
+
+\begin{small}
+\begin{itemize}\raggedright\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}
+\item \path{deliverables/track_a_serialized_costs.csv}
+\item \path{deliverables/track_a_returned_validation_summary.csv}
+\item \path{deliverables/verification-evidence/adapted-validation500-v1/analysis.json}
+\item \path{deliverables/verification-evidence/bounded-acceleration-benchmark-v2.json}
+\item \path{deliverables/track_a_capacity_latency_figure.svg}
+\item \path{deliverables/verification-evidence/adapted-isic2019-cohort-v1.json}
+\item \path{deliverables/verification-evidence/merkle-comparator-v1.json}
+\item \path{deliverables/verification-evidence/classifier-mechanism-v1.json}
+\item \path{deliverables/verification-evidence/kaggle-returns-2026-12-16-complete/classifier-missing-cases-export/probabilities.json}
+\item \path{deliverables/verification-evidence/kaggle-returns-2026-12-16-complete/digest.json}
+\item \path{deliverables/verification-evidence/kaggle-returns-2026-12-16-complete/classifier-missing-cases-export/manifest.json}
+\item \path{deliverables/siim-patient-bootstrap-export/intervals.json}
+\item \path{deliverables/siim-patient-bootstrap-export/manifest.json}
+\item \path{deliverables/verification-evidence/paper-compile-measured.json}
+\item \path{deliverables/verification-evidence/v2-run-2026-12-06/public-key.bin}
+\end{itemize}
+
+The Ed25519 public key at
+\path{deliverables/verification-evidence/v2-run-2026-12-06/public-key.bin} has
+SHA-256 digest
+\texttt{09411043\hspace{0pt}3e82206b\hspace{0pt}b32f98b1\hspace{0pt}59bf0a88\hspace{0pt}dfb22d06\hspace{0pt}6cfc1f9e\hspace{0pt}bf4ea30d\hspace{0pt}566678fd}.
+Log this digest out of band alongside the release tag to bind signatures to the
+key.
+\end{small}
+
+\subsection{Merkle baseline: construction and per-tile proof cost}
+\label{app:merkle}
+The Merkle implementation (\path{src/merkle_localization.py}, measured in
+\path{deliverables/verification-evidence/merkle-comparator-v1.json}) hashes the
+same 4-pixel SHA-256 tile digests as \cfg{full4} into a 14-level binary tree
+(16{,}384 leaves). The sidecar packs a 26-byte header, 32-byte signed root, and
+64-byte Ed25519 signature (122 bytes). Each independent changed-tile proof
+carries a 2-byte index, 32-byte original leaf, and 14 sibling hashes (448
+bytes), giving 482 bytes per tile ($S_{\mathrm{merkle}}(k)=122+482k$). Forged
+paths fail root checks by construction, and verification scales linearly with
+$k$ (0.024\,s at $k=0$ to 4.731\,s at $k=289$ on one CPU).
+
+\subsection{Resolution and finite-field scaling}
+\label{app:resolution}
+Tile indices $i \in \{1, \dots, n\}$ sit in $\mathrm{GF}(2^{16})$ under
+$x^{16}+x^{12}+x^{3}+x+1$ (hex \texttt{0x1100b}), capping $n \le 65{,}535$:
+\begin{itemize}
+  \item $512\times512$ at $b=4 \implies n = 16{,}384 \le 65{,}535$
+        (\emph{fits $\mathrm{GF}(2^{16})$}).
+  \item $1024\times1024$ at $b=4 \implies n = 65{,}536 > 65{,}535$
+        (\emph{overflows by 1 tile}), needing $b=8$ ($n = 16{,}384$) or
+        $\mathrm{GF}(2^{32})$.
+  \item $2^{11}\times2^{11}$ at $b=4 \implies n = 262{,}144$, needing
+        $b \ge 32$ ($n = 4096$) or $\mathrm{GF}(2^{32})$.
+\end{itemize}
+At $1024\times1024$, \cfg{full4} takes $2{,}097{,}242$\,B ($>2$\,MB/image),
+while the bounded sidecar stays at \SI{18620}{\byte}. Against an uncompressed
+$512\times512$ 24-bit RGB frame (\SI{786432}{\byte}), \cfg{full4} adds
+$66.7\,\%$ overhead and \cfg{bounded289} adds $2.37\,\%$.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+\end{document}
+

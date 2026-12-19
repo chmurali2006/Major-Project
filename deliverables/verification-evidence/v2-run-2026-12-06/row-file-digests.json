@@ -1,0 +1,13 @@
+{
+  "schema": "v2-returned-row-digests",
+  "files": {
+    "rows.jsonl": {
+      "sha256": "b918145a53e05b133db0ead354185239c21d1e264ac3bd3e63e38fec76b81d85",
+      "bytes": 15153775
+    },
+    "setup.jsonl": {
+      "sha256": "852bfed2008ca75452844fd57bf83acc97a24b0668b57f967ae43ce8c3a087fb",
+      "bytes": 246854
+    }
+  }
+}

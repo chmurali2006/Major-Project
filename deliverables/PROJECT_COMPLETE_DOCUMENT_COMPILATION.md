@@ -125,14 +125,14 @@ Do not claim a new clinically reliable method, clinical benefit/safety, patient-
 
 ### Methods and roadmap
 - [`PROTOCOL_V2.md`](PROTOCOL_V2.md) — separate RGB-HMAC/learned-localization protocol; do not confuse it with T1.
-- [`project-context/FINAL_PROJECT_OVERHAUL_MASTER_INSTRUCTIONS.md`](project-context/FINAL_PROJECT_OVERHAUL_MASTER_INSTRUCTIONS.md) — user's controlling proposal/targets; remaining unchecked work is not completed evidence.
+- [`project-context/archive/FINAL_PROJECT_OVERHAUL_MASTER_INSTRUCTIONS.md`](project-context/archive/FINAL_PROJECT_OVERHAUL_MASTER_INSTRUCTIONS.md) — user's controlling proposal/targets; remaining unchecked work is not completed evidence.
 - [`docs/LITERATURE.md`](docs/LITERATURE.md) — references, with bibliographic/licensing verification still required.
 - [`deliverables/PRESENTATION_DEFENSE_PACK.md`](deliverables/PRESENTATION_DEFENSE_PACK.md) — oral-defense language aligned to current boundaries.
 - [`deliverables/PROJECT_COMPLETE_DOCUMENT_COMPILATION.md`](deliverables/PROJECT_COMPLETE_DOCUMENT_COMPILATION.md) — compiled narrative snapshot; regenerate after source-doc updates.
 
 ## Context-package contents and exclusions
 
-A curated project context package has been built at [`deliverables/PROJECT_CONTEXT_BUNDLE_2026-10-19.zip`](deliverables/PROJECT_CONTEXT_BUNDLE_2026-10-19.zip). It contains source, tests, protocols, current and historical status documents, source-only sanitized notebooks, and derived text/JSON/CSV audit records with a SHA-256 manifest. It intentionally excludes original medical pixels, restricted model weights, credentials/private keys, image-bearing/raw result ZIPs (including the T1 return archive with visual panels), opaque NPZ/map binaries, full-text papers, images, and Git internals. It is a complete **project-context and reproducibility-source package within privacy/licensing limits**, not a byte-for-byte clone or data/model package. Exact included paths/hashes are in `deliverables/PACKAGE_MANIFEST.csv`; exclusions are described in the archive-root `PACKAGE_EXCLUSIONS.md` and `deliverables/PROJECT_CONTEXT_PACKAGE_README.md`.
+A curated project context package has been built at `deliverables/PROJECT_CONTEXT_BUNDLE_2026-10-19.zip` (Release-only; rebuild with `python scripts/build_context_package.py`). It contains source, tests, protocols, current and historical status documents, source-only sanitized notebooks, and derived text/JSON/CSV audit records with a SHA-256 manifest. It intentionally excludes original medical pixels, restricted model weights, credentials/private keys, image-bearing/raw result ZIPs (including the T1 return archive with visual panels), opaque NPZ/map binaries, full-text papers, images, and Git internals. It is a complete **project-context and reproducibility-source package within privacy/licensing limits**, not a byte-for-byte clone or data/model package. Exact included paths/hashes are in `deliverables/PACKAGE_MANIFEST.csv`; exclusions are described in the archive-root `PACKAGE_EXCLUSIONS.md` and `deliverables/PROJECT_CONTEXT_PACKAGE_README.md`.
 ```
 
 ### 02. deliverables/PROJECT_CONTEXT_PACKAGE_README.md
@@ -626,7 +626,7 @@ Do **not** claim:
 | File/location | Role |
 |---|---|
 | `PROJECT_CONTEXT_MASTER.md` | Authoritative crosswalk/status snapshot; start here. |
-| `deliverables/PROJECT_CONTEXT_BUNDLE_2026-10-19.zip` and `deliverables/PACKAGE_MANIFEST.csv` | Curated source/context/evidence package with per-file SHA-256 inventory; raw pixels, weights and unscreened archives excluded. |
+| `deliverables/PROJECT_CONTEXT_BUNDLE_2026-10-19.zip` (Release-only; rebuild with `python scripts/build_context_package.py`) and `deliverables/PACKAGE_MANIFEST.csv` | Curated source/context/evidence package with per-file SHA-256 inventory; raw pixels, weights and unscreened archives excluded. |
 | `README.md`, `RUNNING.md`, `PROTOCOL_V2.md` | Root project entry point, safe current run guidance, and the separate RGB-HMAC v2 protocol. Legacy `heldout` workflow is revoked. |
 | `src/`, `scripts/`, `tests/` | Implementation, runners, audits and software verification. Tests are engineering evidence, not research outcomes. |
 | `deliverables/TEST_SPLIT_RECOVERY_DECISION.md` | Controlling recovery-closed decision and condition for reopening. |
@@ -1138,7 +1138,7 @@ Historical PH2 work is also present in this repository; we do not describe PH2 a
 - [Open technical questions](docs/DESIGN_REVIEW.md#5-open-questions)
 - [References and bibliography caveats](docs/LITERATURE.md)
 - [Complete narrative compilation](deliverables/PROJECT_COMPLETE_DOCUMENT_COMPILATION.md) (documentation-only compilation).
-- [Curated full project context/source bundle](deliverables/PROJECT_CONTEXT_BUNDLE_2026-10-19.zip) with included-file hashes and documented exclusions; not a raw-data or weights package. See [package guide](deliverables/PROJECT_CONTEXT_PACKAGE_README.md).
+- Curated full project context/source bundle (Release-only, not tracked; rebuild with `python scripts/build_context_package.py`) with included-file hashes and documented exclusions; not a raw-data or weights package. See [package guide](deliverables/PROJECT_CONTEXT_PACKAGE_README.md).
 
 The current fragile verifier uses block-local RGB HMAC tags. The main learned
 model estimates pixel localisation; the attention-enhanced model and seven
@@ -1964,7 +1964,7 @@ Reproduction ambiguities, not allegations:
   is unresolved; Table5 units64kbits differ from per-location64channels.
 - Eq10 lower/upper=.15/.35*512 yields76.8..179.2; local8x8DCT u+v<=14, empty
   literal band. Need actual index scaling before implementing a reproduction.
-Arithmetic checked locally; durable numeric evidence pff-wm-literature-arithmetic.json.
+Arithmetic checked locally; durable numeric evidence literature-arithmetic-pffwm.json.
 No claim that ambiguities disprove published experiments. Do not silently fix them
 and label our implementation “official PFF-WM”.
 
@@ -3134,7 +3134,7 @@ The correction successfully preserves carriers and improves its guide objective,
 
 ## Prior art and claim boundary
 
-- PFF-WM: https://www.sciencedirect.com/science/article/pii/S2667305326000591 — local extracted paper `project-context/papers/pff-wm.txt`, saliency embedding around lines 505–526 and classifier-explanation alignment around 820–850. Generic diagnostic-aware watermarking is already covered.
+- PFF-WM: https://www.sciencedirect.com/science/article/pii/S2667305326000591 — own-words reference notes `project-context/papers/PFF-WM_REFERENCE_NOTES.md` (copyrighted full text and extraction removed from the repository on 2026-12-16). Generic diagnostic-aware watermarking is already covered.
 - MedSign: https://arxiv.org/html/2503.08346v1 — primary page reviewed; pathology localization, adaptive watermark strength and diagnostic-region preservation for generated medical images already exist. Its generation setting differs, but that does not establish our novelty.
 
 The narrower fixed-carrier correction formulation is an implemented candidate for further comparison, not established differentiation from all prior work. No SOTA, clinical safety or novelty claim is currently supported.

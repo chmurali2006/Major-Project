@@ -387,7 +387,7 @@ Reproduction ambiguities, not allegations:
   is unresolved; Table5 units64kbits differ from per-location64channels.
 - Eq10 lower/upper=.15/.35*512 yields76.8..179.2; local8x8DCT u+v<=14, empty
   literal band. Need actual index scaling before implementing a reproduction.
-Arithmetic checked locally; durable numeric evidence pff-wm-literature-arithmetic.json.
+Arithmetic checked locally; durable numeric evidence literature-arithmetic-pffwm.json.
 No claim that ambiguities disprove published experiments. Do not silently fix them
 and label our implementation “official PFF-WM”.
 
