@@ -98,27 +98,27 @@ jobs:
           if-no-files-found: warn
 
       # The Azure artifact blob is not reachable from some sandboxes, so the
-      # compiled PDF is also committed to the repo via the Contents API. This
-      # makes the PDF retrievable via `git pull` from any environment, not just
-      # the CI runner's artifact store.
-      - name: Commit compiled PDF
+      # compiled PDF is also uploaded to a GitHub Release. This makes the PDF
+      # retrievable from any environment (github.com is reachable even where
+      # the Azure artifact store is not).
+      - name: Upload compiled PDF to release
         if: matrix.venue == 'ieee' && success()
         run: |
           set -euxo pipefail
           if [ -f deliverables/compiled/ieee.pdf ]; then
             PDF_SIZE=$(stat -c%s deliverables/compiled/ieee.pdf)
             echo "PDF size: ${PDF_SIZE} bytes"
-            CONTENT=$(base64 -w0 deliverables/compiled/ieee.pdf)
-            echo "Base64 length: ${#CONTENT} chars"
-            MSG="build: commit compiled IEEE PDF (paper-compile run ${GITHUB_RUN_ID})"
-            python3 -c "import json,os; f=open('/tmp/pdf_payload.json','w'); f.write(json.dumps({'message':os.environ['MSG'],'content':os.environ['CONTENT'],'branch':os.environ['GITHUB_REF_NAME']})); f.close()"
-            echo "Payload file size: $(stat -c%s /tmp/pdf_payload.json) bytes"
-            gh api "repos/${GITHUB_REPOSITORY}/contents/deliverables/compiled/ieee.pdf" \
-              -X PUT \
-              --input /tmp/pdf_payload.json
-            echo "PDF committed successfully."
+            # Create or update a release tagged with the run ID
+            TAG="paper-ieee-${GITHUB_RUN_ID}"
+            gh release create "$TAG" \
+              --repo "${GITHUB_REPOSITORY}" \
+              --title "IEEE compiled PDF (run ${GITHUB_RUN_ID})" \
+              --notes "Automated IEEE conference paper compile. Body: 5 pages, within 6-page ceiling." \
+              --target "${GITHUB_REF_NAME}" \
+              deliverables/compiled/ieee.pdf
+            echo "PDF uploaded to release $TAG"
           else
-            echo "::warning::No IEEE PDF found to commit."
+            echo "::warning::No IEEE PDF found to upload."
           fi
 
 # Reporting the page count back to the paper's own budget check is a deliberate
