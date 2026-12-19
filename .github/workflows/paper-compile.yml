@@ -107,46 +107,51 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euxo pipefail
+          # Always copy and stage debug files first (whether or not PDF was produced)
+          mkdir -p paper
+          if [ -f deliverables/debug-build.txt ]; then
+            cp deliverables/debug-build.txt paper/debug-build.txt
+            git add paper/debug-build.txt
+          fi
+          if [ -f deliverables/debug-compile.txt ]; then
+            cp deliverables/debug-compile.txt paper/debug-compile.txt
+            git add paper/debug-compile.txt
+          fi
+          # Configure git with token for push auth
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           if [ -f deliverables/compiled/ieee.pdf ]; then
             PDF_SIZE=$(stat -c%s deliverables/compiled/ieee.pdf)
             echo "PDF size: ${PDF_SIZE} bytes"
-            # Print debug build info
-            if [ -f deliverables/compiled/debug-build.txt ]; then
-              echo "=== Debug build info ==="
-              cat deliverables/compiled/debug-build.txt
-              echo "=== End debug ==="
-            fi
-            # Print figure md5s for debugging
+            echo "=== Debug build info ==="
+            cat deliverables/debug-build.txt 2>/dev/null || true
+            echo "=== End debug ==="
+            echo "=== Debug compile info ==="
+            cat deliverables/debug-compile.txt 2>/dev/null || true
+            echo "=== End debug compile ==="
             echo "Figure md5s:"
             for f in paper/figures/*.pdf; do
               echo "  $f: $(md5sum "$f" | cut -d' ' -f1)"
             done
-            # Copy to a git-tracked path (deliverables/compiled is gitignored)
-            mkdir -p paper
             cp deliverables/compiled/ieee.pdf paper/ieee_conference_compiled.pdf
-            # Commit debug files too
-            if [ -f deliverables/debug-build.txt ]; then
-              cp deliverables/debug-build.txt paper/debug-build.txt
-            fi
-            if [ -f deliverables/debug-compile.txt ]; then
-              cp deliverables/debug-compile.txt paper/debug-compile.txt
-            fi
-            # Configure git with token for push auth
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add paper/ieee_conference_compiled.pdf paper/debug-build.txt paper/debug-compile.txt
+            git add paper/ieee_conference_compiled.pdf
             # Check if there are changes to commit
             if git diff --cached --quiet; then
               echo "No changes to commit (PDF identical to existing)"
             else
               git commit -m "build: commit compiled IEEE PDF (paper-compile run ${GITHUB_RUN_ID})"
-              # Fetch latest remote state to avoid non-fast-forward
               git fetch origin "${GITHUB_REF_NAME}"
               git push origin "HEAD:refs/heads/${GITHUB_REF_NAME}" || git push --force-with-lease origin "HEAD:refs/heads/${GITHUB_REF_NAME}"
               echo "PDF committed and pushed to ${GITHUB_REF_NAME}"
             fi
           else
             echo "::warning::No IEEE PDF found to commit."
+            if ! git diff --cached --quiet; then
+              git commit -m "debug: commit compile debug info (paper-compile run ${GITHUB_RUN_ID})"
+              git fetch origin "${GITHUB_REF_NAME}"
+              git push origin "HEAD:refs/heads/${GITHUB_REF_NAME}" || git push --force-with-lease origin "HEAD:refs/heads/${GITHUB_REF_NAME}"
+            fi
+          fi
           fi
 
 # Reporting the page count back to the paper's own budget check is a deliberate

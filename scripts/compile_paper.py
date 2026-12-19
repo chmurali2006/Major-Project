@@ -299,7 +299,7 @@ def compile_one(name: str, keep: bool, workdir: Path) -> dict:
                    f"cmd: {argv}",
                    f"returncode: {result.returncode}",
                    f"stdout (last 2000): {(result.stdout or '')[-2000:]}",
-                   f"stderr (last 2000): {(result.stderr or '')[-2000:}"]
+                   f"stderr (last 2000): {(result.stderr or '')[-2000:]}"]
     if ok:
         debug_lines.append(f"PDF md5: {hashlib.md5(pdf.read_bytes()).hexdigest()} size={pdf.stat().st_size}")
     else:
