@@ -111,14 +111,7 @@ jobs:
             CONTENT=$(base64 -w0 deliverables/compiled/ieee.pdf)
             echo "Base64 length: ${#CONTENT} chars"
             MSG="build: commit compiled IEEE PDF (paper-compile run ${GITHUB_RUN_ID})"
-            python3 -c "
-import json, sys
-msg = sys.argv[1]
-content = sys.argv[2]
-branch = sys.argv[3]
-with open('/tmp/pdf_payload.json', 'w') as f:
-    json.dump({'message': msg, 'content': content, 'branch': branch}, f)
-" "${MSG}" "${CONTENT}" "${GITHUB_REF_NAME}"
+            python3 -c "import json,os; f=open('/tmp/pdf_payload.json','w'); f.write(json.dumps({'message':os.environ['MSG'],'content':os.environ['CONTENT'],'branch':os.environ['GITHUB_REF_NAME']})); f.close()"
             echo "Payload file size: $(stat -c%s /tmp/pdf_payload.json) bytes"
             gh api "repos/${GITHUB_REPOSITORY}/contents/deliverables/compiled/ieee.pdf" \
               -X PUT \
