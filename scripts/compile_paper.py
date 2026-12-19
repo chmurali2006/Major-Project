@@ -160,7 +160,7 @@ def build_variant(target: Path, name: str) -> Path:
         shutil.copytree(PAPER / item, target / item)
     # DEBUG: verify figure md5s and TEXINPUTS
     import hashlib, os
-    debug_path = ROOT / "deliverables/compiled/debug-build.txt"
+    debug_path = ROOT / "deliverables/debug-build.txt"
     debug_path.parent.mkdir(parents=True, exist_ok=True)
     debug_lines = [f"TEXINPUTS={os.environ.get('TEXINPUTS', 'not set')}",
                    f"PAPER={PAPER}", f"TARGET={target}"]
