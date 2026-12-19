@@ -278,6 +278,26 @@ blur ($\sigma=0.5$). Ground truth is exact pixel-wise RGB inequality against
 the source frame. We expand tile maps to pixels to compute IoU, reporting IoU
 only when a map exists.
 
+Figure~\ref{fig:operators} shows the operators applied to a single
+$512\times512$ dermoscopic frame. The two localised operators touch a compact
+region, so the ground-truth change mask covers a minority of pixels and IoU
+separates configurations cleanly. The seven global operators alter nearly every
+tile, so the mask covers most of the frame and the quality question shifts from
+precision to coverage. This visual split is why localised and global conditions
+are reported in separate subsections.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/edit_operators_showcase.pdf}
+  \caption{The ten deterministic operators applied to a $512\times512$
+  dermoscopic frame, with the exact pixel-change ground truth overlaid in red.
+  Panel (a) is the stored image; (b) shows the two localised operators, whose
+  change masks cover a minority of pixels; (c) shows the seven global
+  transforms, whose masks cover most of the frame. The visual split between
+  localised and global edits is why their results are reported separately.}
+  \label{fig:operators}
+\end{figure*}
+
 Our Merkle baseline (\path{src/merkle_localization.py}) hashes the same 4-pixel
 tiles into a 14-level binary tree with a 122-byte signed sidecar. Localisation
 sends an independent 482-byte authentication path for each altered tile. This
@@ -436,6 +456,21 @@ claims.}
   \label{fig:pareto}
 \end{figure*}
 
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/localisation_maps.pdf}
+  \caption{Localisation maps for a single $32\times32$ copy edit on one
+  $512\times512$ dermoscopic frame, produced by the project's own decoders.
+  Panel (a) is the exact pixel-level ground-truth change mask (red); panels (b)
+  show the tile maps from each complete-digest grid, upsampled to pixels
+  (blue); panel (c) shows the bounded-syndrome map. As the grid coarsens from
+  4 to 32 px, false positives spread over a larger area, which is the
+  pixel-level mechanism behind the IoU drop from $0.837$ (\cfg{full4}) to
+  $0.264$ (\cfg{full32}). \cfg{bounded289} reproduces the \cfg{full4} map at
+  a 96.45\,\% byte reduction.}
+  \label{fig:localmaps}
+\end{figure*}
+
 Fixed $32\times32$ squares do not test edge cases, so we ran six edit shapes
 across all five detached methods ($500\times6\times5=15{,}000$ records;
 Table~\ref{tab:multiscale}). Two patterns hold across all six shapes: IoU drops
@@ -494,6 +529,27 @@ To check the cutoff itself, we swept changed-tile counts $k$ from 0 to 350 on
 synthetic $512\times512$ RGB images at $t\in\{8,64,289\}$
 (Figure~\ref{fig:capacity}(a)). Availability stayed at 100\,\% up to $k=t$ and
 dropped straight to 0\,\% at $k=t+1$.
+
+Figure~\ref{fig:boundary} makes the phase transition concrete on actual frames.
+For a \texttt{copy64} edit, whose 4-px tile footprint sits at the $t=289$ design
+boundary, \cfg{bounded289} returns an exact map matching the ground truth. For a
+\texttt{copy80} edit, whose footprint exceeds $t$, the bounded decoder refuses
+with no map, while the \cfg{full4} grid still emits a map. The refusal is the
+intended contract: a bounded decoder that cannot localise completely says so
+rather than returning a partial or misleading map.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/capacity_boundary.pdf}
+  \caption{The bounded-decoder capacity boundary on actual frames. Row (a) is a
+  \texttt{copy64} edit, whose 4-px tile footprint sits at the $t=289$ boundary:
+  \cfg{bounded289} returns an exact map (left, ground truth in red; centre,
+  bounded map in blue) matching the \cfg{full4} map. Row (b) is a \texttt{copy80}
+  edit, whose footprint exceeds $t=289$: \cfg{bounded289} refuses to emit a map
+  (centre, dimmed with a REFUSED overlay), while \cfg{full4} still returns a map.
+  The refusal is the intended contract, not a failure.}
+  \label{fig:boundary}
+\end{figure*}
 
 \subsection{Verification Performance}
 \label{sec:latency}
@@ -691,6 +747,30 @@ global transforms, AP climbs to $0.60$--$0.999$ because 150k to 260k of the
 262{,}144 pixels change, so a mask firing across most of the image scores high
 AP. Those numbers reflect a statistical presence detector and cannot be lined
 up one-to-one with cryptographic tile IoU.
+
+Figure~\ref{fig:watermark} makes the embedded-watermark contract visual. Panel
+(a) shows the original frame and the WAM-watermarked frame at the measured
+\SI{43.34}{\decibel} PSNR. A $32\times32$ copy edit is then applied to the
+watermarked image (panel (b)). The pixel-change ground truth (panel (c)) is
+compact, but the WAM presence head (panel (d)) fires across most of the frame,
+because the mark survives everywhere except inside the edited patch. Panel (e)
+overlays both: the red mask is the exact pixel change, the blue mask is the
+presence head, and the mismatch is the statistical-detection versus
+cryptographic-localisation distinction drawn throughout.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/watermark_showcase.pdf}
+  \caption{The embedded-watermark lane made visual. (a) Original frame and the
+  WAM-watermarked frame at \SI{43.34}{\decibel} PSNR. (b) A $32\times32$ copy
+  edit applied to the watermarked image. (c) Exact pixel-change ground truth
+  (red). (d) WAM presence-head output (blue). (e) Both overlaid: the compact
+  red change region is where the mark is erased, while the presence head fires
+  across most of the frame where the mark survives. This mismatch is why WAM's
+  pooled pixel AUC sits near chance on localised edits, and why statistical
+  detection and cryptographic localisation are different contracts.}
+  \label{fig:watermark}
+\end{figure*}
 
 \begin{table}[t]
 \centering

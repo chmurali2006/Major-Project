@@ -99,6 +99,28 @@ availability, available-only mean pixel IoU, aggregate missed and extra pixels f
 available maps, and verification time. Paired latency differences resample source
 images, not records.
 
+Figure~\ref{fig:operators} shows the ten operators applied to a single
+$512\times512$ dermoscopic frame. The two localised operators (patch copy, local
+blur surrogate) touch a compact region, so the ground-truth change mask covers a
+minority of pixels and IoU separates configurations cleanly. The seven global
+operators (JPEG at three qualities, resize-restore, two contrast shifts, Gaussian
+$\sigma=0.5$) alter nearly every tile, so the ground-truth mask covers most of the
+frame and the map quality question shifts from precision to coverage. This visual
+split is why the localised and global conditions are reported separately
+throughout.
+
+\iftwocol\begin{figure*}[t]\else\begin{figure}[t]\fi
+  \centering
+  \includegraphics[width=\iftwocol\linewidth\else0.7\linewidth\fi]{figures/edit_operators_showcase.pdf}
+  \caption{The ten deterministic operators applied to a $512\times512$ dermoscopic
+  frame, with the exact pixel-change ground truth overlaid in red. Panel (a) is the
+  stored image; (b) shows the two localised operators, whose change masks cover a
+  minority of pixels; (c) shows the seven global transforms, whose masks cover most
+  of the frame. The visual split between localised and global edits is why their
+  results are reported in separate subsections.}
+  \label{fig:operators}
+\iftwocol\end{figure*}\else\end{figure}\fi
+
 \subsection{Compiled locator and parity contract}
 
 The pure-Python locator is $O(t^2)$ per non-zero lane. A compiled translation of
